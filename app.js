@@ -191,7 +191,7 @@
           '<div class="bar"><i style="width:' + p + '%"></i></div><div class="muted">' + p + "% done</div></td>";
         ["topics", "videos", "build", "depth", "problems", "done"].forEach(function (sec) {
           var items = list(d, sec);
-          h += "<td><ul class=\"cell\">" + items.map(function (html, i) {
+          h += "<td class=\"c-" + sec + "\"><ul class=\"cell\">" + items.map(function (html, i) {
             return '<li class="' + (state.checks[sid(d, sec, i)] ? "ok" : "") + '">' + html + "</li>";
           }).join("") + "</ul>" + (sec === "depth" ? chipsHTML(d) : "") + "</td>";
         });
@@ -254,7 +254,7 @@
     }
 
     SECTIONS.forEach(function (s) {
-      var card = el("section", { "class": "card" });
+      var card = el("section", { "class": "card sec sec-" + s[0] });
       var sl = secLabel(d, s), sn = secNote(d, s);
       card.appendChild(el("div", { "class": "sec-h" }, "<h3>" + sl + "</h3>" + (sn ? "<small>" + sn + "</small>" : "")));
       var ul = el("ul", { "class": "items" });
