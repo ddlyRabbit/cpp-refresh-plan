@@ -8,7 +8,20 @@ export const COURSES = [
     title: "C++ refresh",
     tagline: "Modern C++17/20 with a robotics flavor. Four warm-up days rebuild the basics by hand, then two weeks take you from move semantics and concurrency to estimation, planning, control and ROS 2.",
     stats: [["18", "days"], ["6 to 8 h", "a day"], ["92", "videos"], ["9", "builds, one project"]],
-    topics: ["RAII and move semantics", "Templates and concepts", "Concurrency", "Real-time C++", "Quaternions", "State estimation", "Planning", "Control", "ROS 2", "Interview practice"]
+    topics: ["RAII and move semantics", "Templates and concepts", "Concurrency", "Real-time C++", "Quaternions", "State estimation", "Planning", "Control", "ROS 2", "Interview practice"],
+    code: "auto pose = filter.update(z);\nfor (auto& [id, wp] : route)\n  co_await reach(wp);"
+  },
+  {
+    // Placeholder card: no course page yet, so it is not a link.
+    soon: true,
+    theme: "py",
+    mark: "Py",
+    eyebrow: "14-day course \u00b7 coming soon",
+    title: "Python for Robotics refresh",
+    tagline: "A two-week Python refresh for robotics work. The day-by-day plan is being written.",
+    stats: [["14", "days"], ["6 to 8 h", "a day"]],
+    topics: ["Coming soon"],
+    code: "pose = ekf.update(z)\nfor wp in route:\n    await reach(wp)"
   }
 ];
 
@@ -16,15 +29,16 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function card(c, i) {
+function card(c) {
+  const tag = c.soon ? "div" : "a";
+  const attrs = c.soon ? ' aria-disabled="true"' : ` href="${esc(c.path)}" data-key="${esc(c.progressKey || "")}"`;
+  const cta = c.soon ? '<span class="go off">Coming soon</span>' : '<span class="go">Start the course</span><span class="prog"></span>';
   return `
-  <a class="course${i === 0 ? " big" : ""}" href="${esc(c.path)}" data-key="${esc(c.progressKey || "")}">
+  <${tag} class="course${c.soon ? " is-soon" : ""}${c.theme ? " t-" + esc(c.theme) : ""}"${attrs}>
     <div class="art" aria-hidden="true">
       <div class="grid"></div>
       <span class="mark">${esc(c.mark)}</span>
-      <pre class="code">auto pose = filter.update(z);
-for (auto&amp; [id, wp] : route)
-  co_await reach(wp);</pre>
+      <pre class="code">${esc(c.code || "")}</pre>
     </div>
     <div class="body">
       <div class="eyebrow">${esc(c.eyebrow)}</div>
@@ -32,9 +46,9 @@ for (auto&amp; [id, wp] : route)
       <p class="tag">${esc(c.tagline)}</p>
       <dl class="stats">${c.stats.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
       <ul class="topics">${c.topics.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      <div class="cta"><span class="go">Start the course</span><span class="prog"></span></div>
+      <div class="cta">${cta}</div>
     </div>
-  </a>`;
+  </${tag}>`;
 }
 
 export function homePage() {
@@ -60,18 +74,19 @@ header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
 .brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#4338ca);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;box-shadow:0 4px 12px rgba(67,56,202,.35)}
 .brand span{color:var(--mute);font-weight:600}
-.hero{padding:clamp(44px,7vw,88px) 0 clamp(32px,4vw,48px)}
+.hero{padding:clamp(14px,2.2vw,28px) 0 clamp(26px,3vw,36px)}
 .hero h1{font-size:clamp(34px,5.4vw,60px);line-height:1.05;letter-spacing:-.035em;margin:0 0 14px;font-weight:800;max-width:16ch}
 .hero p{font-size:clamp(16px,1.6vw,19px);color:var(--ink2);max-width:60ch;margin:0}
-.courses{display:grid;gap:22px;padding-bottom:40px}
-.course{display:grid;grid-template-columns:minmax(260px,5fr) 7fr;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding-bottom:40px;align-items:stretch}
+.course{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
 .course:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--line2)}
 .course:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.art{position:relative;min-height:340px;background:radial-gradient(120% 90% at 0% 0%,#6d6af7 0%,#4338ca 45%,#1e1b4b 100%);overflow:hidden;display:grid;place-items:center}
+.art{position:relative;min-height:240px;background:radial-gradient(120% 90% at 0% 0%,#6d6af7 0%,#4338ca 45%,#1e1b4b 100%);overflow:hidden;display:grid;place-items:center}
 .art .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(80% 80% at 50% 45%,#000 40%,transparent 100%)}
 .art .mark{position:relative;font:800 clamp(72px,9vw,120px)/1 var(--sans);letter-spacing:-.05em;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.35)}
 .art .code{position:absolute;left:22px;right:22px;bottom:18px;margin:0;font:12.5px/1.55 var(--mono);color:rgba(255,255,255,.72);background:rgba(10,10,30,.35);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;white-space:pre;overflow:hidden}
-.body{padding:clamp(22px,3vw,40px)}
+.body{padding:clamp(22px,2.6vw,34px);display:flex;flex-direction:column;flex:1}
+.cta{margin-top:auto}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .course h2{font-size:clamp(28px,3.2vw,40px);line-height:1.1;letter-spacing:-.03em;margin:6px 0 10px;font-weight:800}
 .tag{color:var(--ink2);margin:0 0 20px;max-width:62ch}
@@ -86,6 +101,11 @@ header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16
 .go::after{content:"→";transition:transform .18s}
 .course:hover .go::after{transform:translateX(3px)}
 .prog{font-size:14px;color:var(--ok);font-weight:600}
+.course.is-soon:hover{transform:none;box-shadow:var(--shadow);border-color:var(--line)}
+.course.t-py .art{background:radial-gradient(120% 90% at 0% 0%,#2dd4bf 0%,#0f766e 45%,#042f2e 100%)}
+.go.off{background:var(--bg);color:var(--mute);box-shadow:none;border:1px solid var(--line2)}
+.go.off::after{content:none}
+.course.t-py .topics li{background:var(--bg);color:var(--mute)}
 .soon{border:1.5px dashed var(--line2);border-radius:22px;padding:26px;color:var(--mute);text-align:center;font-weight:600}
 footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 .acct{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:8px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none;white-space:nowrap;transition:box-shadow .15s,border-color .15s}
@@ -94,7 +114,8 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 .acct.in{background:var(--card);color:var(--ink);border-color:var(--line2);padding:4px 14px 4px 4px}
 .acct.in img{width:26px;height:26px;border-radius:50%}
 .acct-msg{font-size:13px;color:#b91c1c;margin-top:8px}
-@media (max-width:820px){.course{grid-template-columns:1fr}.art{min-height:220px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.courses{grid-template-columns:1fr}.art{min-height:200px}}
 @media (prefers-reduced-motion:reduce){.course,.go::after{transition:none}.course:hover{transform:none}}
 </style>
 </head>
@@ -107,7 +128,6 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
   </section>
   <section class="courses" aria-label="Courses">
     ${COURSES.map(card).join("")}
-    <div class="soon">More courses are on the way.</div>
   </section>
 </main>
 <footer class="wrap">Society of Mind</footer>

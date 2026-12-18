@@ -167,7 +167,11 @@
     var t = todayN();
     document.body.classList.add("wide");
     v.appendChild(el("h1", null, PLAN.title));
-    v.appendChild(el("ul", { "class": "sub lead-list" }, (PLAN.leadList || [PLAN.lead]).map(function (x) { return "<li>" + x + "</li>"; }).join("")));
+    if (PLAN.leadGroups) {
+      v.appendChild(el("div", { "class": "lead-groups" }, PLAN.leadGroups.map(function (g) {
+        return '<section class="lg"><h3>' + g.title + '</h3><ul class="lead-list">' + g.items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></section>";
+      }).join("")));
+    } else v.appendChild(el("ul", { "class": "sub lead-list" }, (PLAN.leadList || [PLAN.lead]).map(function (x) { return "<li>" + x + "</li>"; }).join("")));
     var row = el("div", { "class": "row" });
     if (t) row.appendChild(el("a", { "class": "btn primary", href: dayHref(byKey(t)) }, "Go to today: " + byKey(t).label));
     else row.appendChild(el("a", { "class": "btn primary", href: dayHref(PLAN.days[0]) }, "Start " + PLAN.days[0].label));

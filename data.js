@@ -1357,6 +1357,29 @@ window.PLAN = {
   "Each day's first video is the most visual way in.",
   "Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026."
  ],
+ "leadGroups": [
+  {
+   "title": "Schedule",
+   "items": [
+    "Every day is a 6 to 8 hour day.",
+    "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
+    "Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice."
+   ]
+  },
+  {
+   "title": "Showcase project",
+   "items": [
+    "Nine of the builds join into one showcase project, Waypoint; the rest are practice."
+   ]
+  },
+  {
+   "title": "Resources",
+   "items": [
+    "Each day's first video is the most visual way in.",
+    "Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026."
+   ]
+  }
+ ],
  "books": {
   "head": [
    "Book",

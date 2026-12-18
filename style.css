@@ -339,3 +339,10 @@ td.c-done ul.cell>li:not(.ok){padding-left:0}
 td.c-done ul.cell>li:not(.ok)::before{display:none}
 td.c-done ul.cell ul.bl{padding-left:16px}
 details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{display:none}
+
+.lead-groups{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin:6px 0 22px}
+.lead-groups .lg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px 12px}
+.lead-groups h3{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead-groups ul.lead-list{margin:0;font-size:15px}
+.lead-groups ul.lead-list li{margin:0 0 6px}
+@media (max-width:900px){.lead-groups{grid-template-columns:1fr}}
