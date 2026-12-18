@@ -1,7 +1,7 @@
 /* C++ refresh: design v2 */
 :root{
   --bg:#f6f5f1;--bg2:#efede7;--card:#fff;--ink:#16181d;--ink2:#3a3f4b;--mute:#6b7080;--line:#e4e1d9;--line2:#d6d2c8;
-  --accent:#4a4f9c;--accent-ink:#3c4088;--accent-soft:#eeeff8;--accent-glow:rgba(74,79,156,.16);
+  --accent:#4338ca;--accent-ink:#3730a3;--accent-soft:#eef0ff;--accent-glow:rgba(67,56,202,.18);
   --ok:#15803d;--ok-soft:#e7f6ec;--warn:#b45309;--warn-soft:#fdf3e4;--code:#f1efe9;--code-ink:#6a4a3c;
   --c-topics:#4769a3;--c-videos:#b2525f;--c-depth:#7660a6;--c-build:#a87628;--c-problems:#38818a;--c-done:#4d8559;
   --shadow:0 1px 2px rgba(20,20,30,.04),0 2px 8px rgba(20,20,30,.04);
@@ -11,9 +11,9 @@
   --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0f1218;--bg2:#141821;--card:#171b24;--ink:#e8eaf0;--ink2:#c3c8d4;--mute:#8d94a5;--line:#252b37;--line2:#323a49;
-  --accent:#9a9de0;--accent-ink:#b0b3ea;--accent-soft:#1e2136;--accent-glow:rgba(154,157,224,.2);
-  --ok:#4ade80;--ok-soft:#13291c;--warn:#f0a94b;--warn-soft:#2a2013;--code:#1f2430;--code-ink:#e0bfa0;
+  --bg:#24272d;--bg2:#2a2d34;--card:#2f333a;--ink:#dfe2e7;--ink2:#c2c6ce;--mute:#9aa0aa;--line:#3d424b;--line2:#4a505a;
+  --accent:#9d9bff;--accent-ink:#b4b2ff;--accent-soft:#383a52;--accent-glow:rgba(157,155,255,.22);
+  --ok:#4ade80;--ok-soft:#13291c;--warn:#f0a94b;--warn-soft:#2a2013;--code:#3a3e46;--code-ink:#e6c9ad;
   --c-topics:#86a6d8;--c-videos:#dc8f99;--c-depth:#ab98d6;--c-build:#d3ad6b;--c-problems:#7fbcc2;--c-done:#8cc096;
   --shadow:0 1px 2px rgba(0,0,0,.3);--shadow-lg:0 10px 34px rgba(0,0,0,.45);
 }}
@@ -519,3 +519,45 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
   .dtile .dn{text-shadow:none}
 }
 @media print{.dtile{background:none!important;border:1px solid #999}}
+
+/* ===== Full plan, palette v3.2: the home page's purple and green, grey surfaces, 1.5x text ===== */
+.plan-page{--p1:#6d6af7;--p2:#4338ca;--p3:#1e1b4b;--g1:#2dd4bf;--g2:#0f766e;--g3:#042f2e;
+  --tile:#f1f1f3;--tile-line:#e2e2e6;--lift:#f6f6f7}
+@media (prefers-color-scheme:dark){.plan-page{--tile:#3a3e45;--tile-line:#4a4f58;--lift:#363a41}}
+.plan-hero{background:radial-gradient(120% 140% at 0% 0%,var(--p1) 0%,var(--p2) 42%,var(--p3) 100%)}
+.plan-hero .ph-grid{opacity:1}
+.plan-hero .ph-mark,.plan-hero h1,.week-band h2{color:#fff}
+.plan-page .lead-groups .lg::before{background:linear-gradient(90deg,var(--p1),var(--p2))}
+.plan-page .lead-groups .lg:nth-child(2)::before{background:linear-gradient(90deg,var(--g1),var(--g2))}
+.plan-page .lead-groups .lg:nth-child(3)::before{background:linear-gradient(90deg,var(--p1),var(--p2))}
+.week .week-band,.week.w1 .week-band{--g1:var(--p1);--g2:var(--p2);--g3:var(--p3)}
+.week.w0 .week-band,.week.w2 .week-band{--g1:#2dd4bf;--g2:#0f766e;--g3:#042f2e}
+.week-band::after{opacity:1}
+/* rows: plain light grey when lifted, no purple tint */
+.plan-page table.plan tr:hover td,.plan-page table.plan tbody tr:hover td{background:var(--lift)}
+.plan-page table.plan tr.today td{background:var(--lift)}
+/* day tiles: neutral grey card, the number keeps the week's color */
+.dtile,.dtile.k-warmup,.dtile.k-practice,.dtile.k-project{background:var(--tile);border:1px solid var(--tile-line);
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 6px 14px -9px rgba(20,20,40,.35)}
+.week.w0 .dtile,.week.w2 .dtile{--tc:var(--g2);--td:var(--ink)}
+.week.w1 .dtile{--tc:var(--p2);--td:var(--ink)}
+.dtile .badge{background:var(--card);color:var(--ink2);border-color:var(--tile-line)}
+.dtile .dp .bar{background:var(--tile-line)}
+@media (prefers-color-scheme:dark){
+  .dtile,.dtile.k-warmup,.dtile.k-practice,.dtile.k-project{box-shadow:0 6px 14px -9px rgba(0,0,0,.6)}
+  .week.w0 .dtile,.week.w2 .dtile{--tc:#5eead4;--td:var(--ink)}
+  .week.w1 .dtile{--tc:#a5a3ff;--td:var(--ink)}
+}
+/* 1.5x text in the plan body; section headers stay as they were */
+.plan-page .lead-groups ul.lead-list{font-size:22.5px;line-height:1.5}
+.plan-page .lead-groups ul.lg-chips li{font-size:18px}
+.plan-page table.plan{font-size:21px;line-height:1.45;min-width:1900px}
+.plan-page table.plan thead th{font-size:16px}
+.plan-page td.c-build,.plan-page td.c-done{font-size:20px}
+.plan-page .bref{font-size:17px}
+.plan-page table.plan td:first-child{min-width:270px;max-width:300px}
+.plan-page .dtile{min-height:200px}
+.plan-page .dtile .t{font-size:21px}
+.plan-page .dtile .dl,.plan-page .dtile .badge,.plan-page .dtile .dd,.plan-page .dtile .dp{font-size:16px}
+.plan-page .dtile .dn{font-size:44px}
+.plan-page ul.cell li::before{top:.62em}
