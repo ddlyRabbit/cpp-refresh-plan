@@ -467,7 +467,7 @@
       li.appendChild(cb);
       var ans = (PLAN.answers || {})[r[0]];
       li.appendChild(el("div", { "class": "txt" }, "<strong>" + r[0] + ".</strong> " + r[1] + ' <span class="muted">· ' + r[2] + "</span>" +
-        (ans ? '<details class="ans"><summary>Show answer</summary><p>' + ans + "</p></details>" : "")));
+        (ans ? '<details class="ans"><summary><span class="sa">Show answer</span><span class="ha">Hide answer</span></summary><p>' + ans + "</p></details>" : "")));
       ul.appendChild(li);
     });
     card.appendChild(ul); v.appendChild(card);

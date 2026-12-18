@@ -300,7 +300,7 @@ table.plan tbody tr[data-href]{cursor:pointer}
 details.ans{margin-top:6px}
 details.ans summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--accent);width:max-content;list-style:none}
 details.ans summary::-webkit-details-marker{display:none}
-details.ans summary::before{content:"▸ ";display:inline-block;transition:transform .15s}
+details.ans summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s}
 details.ans[open] summary::before{transform:rotate(90deg)}
 details.ans p{margin:6px 0 2px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0;color:var(--ink2);max-width:80ch}
 figure.wp{margin:0 0 16px;padding:14px}
@@ -334,3 +334,8 @@ figure.wp figcaption{font-size:13px;color:var(--mute);margin:10px 4px 2px;max-wi
 @media (max-width:900px){.home-link b{display:none}.home-link{padding:4px}}
 @media (max-width:760px){.top-row{flex-wrap:wrap;row-gap:8px}.pomo{order:3;margin-left:0}.overall{min-width:80px}}
 @media print{.pomo,.home-link,details.ans summary{display:none}details.ans p{display:block}}
+/* "Done when" in the plan table is already a list: no extra dot in front of it. */
+td.c-done ul.cell>li:not(.ok){padding-left:0}
+td.c-done ul.cell>li:not(.ok)::before{display:none}
+td.c-done ul.cell ul.bl{padding-left:16px}
+details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{display:none}
