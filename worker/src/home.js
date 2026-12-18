@@ -56,11 +56,11 @@ export function homePage() {
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
-header{padding:22px 0 8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:30px 0 26px;border-bottom:1px solid var(--line)}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
 .brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#4338ca);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;box-shadow:0 4px 12px rgba(67,56,202,.35)}
 .brand span{color:var(--mute);font-weight:600}
-.hero{padding:clamp(36px,7vw,84px) 0 clamp(24px,4vw,40px)}
+.hero{padding:clamp(44px,7vw,88px) 0 clamp(32px,4vw,48px)}
 .hero h1{font-size:clamp(34px,5.4vw,60px);line-height:1.05;letter-spacing:-.035em;margin:0 0 14px;font-weight:800;max-width:16ch}
 .hero p{font-size:clamp(16px,1.6vw,19px);color:var(--ink2);max-width:60ch;margin:0}
 .courses{display:grid;gap:22px;padding-bottom:40px}
@@ -88,12 +88,18 @@ header{padding:22px 0 8px}
 .prog{font-size:14px;color:var(--ok);font-weight:600}
 .soon{border:1.5px dashed var(--line2);border-radius:22px;padding:26px;color:var(--mute);text-align:center;font-weight:600}
 footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
+.acct{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:8px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none;white-space:nowrap;transition:box-shadow .15s,border-color .15s}
+.acct:hover{box-shadow:0 0 0 3px var(--accent-glow)}
+.acct svg{width:16px;height:16px;fill:currentColor}
+.acct.in{background:var(--card);color:var(--ink);border-color:var(--line2);padding:4px 14px 4px 4px}
+.acct.in img{width:26px;height:26px;border-radius:50%}
+.acct-msg{font-size:13px;color:#b91c1c;margin-top:8px}
 @media (max-width:820px){.course{grid-template-columns:1fr}.art{min-height:220px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.course,.go::after{transition:none}.course:hover{transform:none}}
 </style>
 </head>
 <body>
-<header class="wrap"><a class="brand" href="/"><i>S</i>Society of Mind <span>Learn</span></a></header>
+<header class="wrap"><a class="brand" href="/"><i>S</i>Society of Mind <span>Learn</span></a><a class="acct" id="acct" href="https://api.societyofmind.co/login?return=https%3A%2F%2Flearn.societyofmind.co%2F"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Sign in</span></a></header>
 <main class="wrap">
   <section class="hero">
     <h1>Learn by doing, one day at a time.</h1>
@@ -106,6 +112,35 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 </main>
 <footer class="wrap">Society of Mind</footer>
 <script>
+(function () {
+  var API = "https://api.societyofmind.co", AKEY = "cpp-refresh-account-v1";
+  var b = document.getElementById("acct");
+  function get() { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } }
+  function paint() {
+    var a = get();
+    if (!a.token) return;
+    var u = a.user || {};
+    b.textContent = "";
+    if (u.avatar && /^https:\/\//.test(u.avatar)) { var i = document.createElement("img"); i.src = u.avatar; i.alt = ""; b.appendChild(i); }
+    var s = document.createElement("span"); s.textContent = u.login || "Account"; b.appendChild(s);
+    b.href = "/c++/#/settings"; b.title = "Signed in with GitHub. Open your progress and account."; b.classList.add("in");
+  }
+  function msg(t) { var m = document.createElement("div"); m.className = "acct-msg"; m.textContent = t; document.querySelector(".hero").appendChild(m); }
+  var h = location.hash, m = h.match(/^#login=([A-Za-z0-9_-]+)$/), e = h.match(/^#login-error=(\w+)$/);
+  if (m || e) history.replaceState(null, "", location.pathname + location.search);
+  if (e) msg(e[1] === "cancelled" ? "Sign-in was cancelled." : "GitHub sign-in didn't finish. Try again.");
+  if (m) {
+    fetch(API + "/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1] }) })
+      .then(function (r) { return r.json().then(function (x) { if (!r.ok) throw new Error(x.error || "sign-in failed"); return x; }); })
+      .then(function (x) {
+        // The course merges this browser's progress with the account the next time it opens.
+        localStorage.setItem(AKEY, JSON.stringify({ token: x.token, user: x.user, dirty: true, first: true, synced: 0 }));
+        paint();
+      })
+      .catch(function (err) { msg("Sign-in didn't finish: " + err.message); });
+  }
+  paint();
+})();
 document.querySelectorAll(".course[data-key]").forEach(function (a) {
   try {
     var s = JSON.parse(localStorage.getItem(a.getAttribute("data-key")) || "{}");

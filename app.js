@@ -167,7 +167,7 @@
     var t = todayN();
     document.body.classList.add("wide");
     v.appendChild(el("h1", null, PLAN.title));
-    v.appendChild(el("p", { "class": "sub" }, PLAN.lead));
+    v.appendChild(el("ul", { "class": "sub lead-list" }, (PLAN.leadList || [PLAN.lead]).map(function (x) { return "<li>" + x + "</li>"; }).join("")));
     var row = el("div", { "class": "row" });
     if (t) row.appendChild(el("a", { "class": "btn primary", href: dayHref(byKey(t)) }, "Go to today: " + byKey(t).label));
     else row.appendChild(el("a", { "class": "btn primary", href: dayHref(PLAN.days[0]) }, "Start " + PLAN.days[0].label));
@@ -184,7 +184,7 @@
         head.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
       PLAN.days.filter(function (d) { return d.week === w; }).forEach(function (d) {
         var p = dayPct(d);
-        h += '<tr class="' + (d.n === t ? "today" : "") + '"><td class="dcell">' +
+        h += '<tr class="' + (d.n === t ? "today" : "") + '" data-href="' + dayHref(d) + '"><td class="dcell">' +
           '<a class="dlink" href="' + dayHref(d) + '">' + d.label + "</a>" +
           '<div class="muted">' + dateFor(d) + "</div>" +
           '<div class="t">' + d.theme + "</div>" +
@@ -198,11 +198,24 @@
         });
         h += "</tr>";
       });
-      v.appendChild(el("div", { "class": "card flush" }, h + "</tbody></table></div>"));
+      var tcard = el("div", { "class": "card flush" }, h + "</tbody></table></div>");
+      // A click anywhere on a day's row opens the day; links, buttons and selected text keep their own behavior.
+      tcard.addEventListener("click", function (e) {
+        var tr = e.target.closest && e.target.closest("tr[data-href]");
+        if (!tr || e.target.closest("a, button, input, summary")) return;
+        if (window.getSelection && String(window.getSelection()).length) return;
+        location.hash = tr.getAttribute("data-href");
+      });
+      v.appendChild(tcard);
     });
     var sc = el("h2", { id: "showcase" }, "Showcase project: Waypoint");
     v.appendChild(sc);
     v.appendChild(el("p", null, PLAN.showcase.intro));
+    if (PLAN.showcase.visual) {
+      v.appendChild(el("figure", { "class": "card wp" }, PLAN.showcase.visual +
+        "<figcaption>Roughly what the finished demo shows: the vehicle follows the A* plan, GPS drops out in the shaded stretch, and landmarks keep the filter's error small while IMU alone drifts. " +
+        "An illustration, not real output; your Day 17 plot will differ.</figcaption>"));
+    }
     v.appendChild(el("div", { "class": "card" }, tableHTML(PLAN.showcase)));
   }
 
@@ -419,7 +432,15 @@
         return;
       }
       var a = e.target.closest && e.target.closest("a[href]");
-      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      if (!a) {
+        // A click anywhere else on a checklist item opens it, apart from its checkbox and buttons.
+        var hit = e.target.closest && e.target.closest(".checklist li[data-k]");
+        if (hit && !e.target.closest("input, button, textarea, summary") && !(window.getSelection && String(window.getSelection()).length)) {
+          open(parseInt(hit.getAttribute("data-k"), 10));
+        }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
       if (a.closest(".p-tools") || a.closest(".p-hint") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
       var r = resource(a.href);
       if (!r || r.kind === "external") return;
@@ -437,14 +458,16 @@
 
   function bank(v) {
     v.appendChild(el("h1", null, "C++ rapid-fire bank"));
-    v.appendChild(el("p", { "class": "sub" }, "Answer each out loud in under a minute, then tick it."));
+    v.appendChild(el("p", { "class": "sub" }, "Answer each out loud in under a minute, then check yourself against the short answer and tick it."));
     var card = el("section", { "class": "card" }), ul = el("ul", { "class": "items" });
     PLAN.bank.rows.forEach(function (r) {
       var id = "bank-" + r[0], li = el("li"), cb = el("input", { type: "checkbox", "aria-label": "Question " + r[0] });
       cb.checked = !!state.checks[id];
       cb.addEventListener("change", function () { if (cb.checked) state.checks[id] = 1; else delete state.checks[id]; save(); });
       li.appendChild(cb);
-      li.appendChild(el("div", { "class": "txt" }, "<strong>" + r[0] + ".</strong> " + r[1] + ' <span class="muted">· ' + r[2] + "</span>"));
+      var ans = (PLAN.answers || {})[r[0]];
+      li.appendChild(el("div", { "class": "txt" }, "<strong>" + r[0] + ".</strong> " + r[1] + ' <span class="muted">· ' + r[2] + "</span>" +
+        (ans ? '<details class="ans"><summary>Show answer</summary><p>' + ans + "</p></details>" : "")));
       ul.appendChild(li);
     });
     card.appendChild(ul); v.appendChild(card);
@@ -992,4 +1015,52 @@
   window.addEventListener("resize", setTopH);
   cloudStart();
   render();
+
+  // ---------- pomodoro: a silent timer in the header ----------
+  (function pomodoro() {
+    var box = document.getElementById("pomo");
+    if (!box) return;
+    var PK = "cpp-refresh-pomo-v1";
+    var p = (function () { try { return JSON.parse(localStorage.getItem(PK)) || {}; } catch (e) { return {}; } })();
+    if (!(p.min >= 1 && p.min <= 120)) p.min = 25;
+    // p.end: when a running timer ends (ms). p.left: ms left on a paused timer.
+    function savep() { try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) {} }
+    var minus = el("button", { "class": "pm-adj", type: "button", "aria-label": "Five minutes less", title: "Five minutes less (Shift: one)" }, "−");
+    var time = el("span", { "class": "pm-time", role: "timer", "aria-live": "off" });
+    var plus = el("button", { "class": "pm-adj", type: "button", "aria-label": "Five minutes more", title: "Five minutes more (Shift: one)" }, "+");
+    var go = el("button", { "class": "pm-go", type: "button" });
+    var stop = el("button", { "class": "pm-stop", type: "button", "aria-label": "Stop and reset", title: "Stop and reset" }, "■");
+    [minus, time, plus, go, stop].forEach(function (x) { box.appendChild(x); });
+    var tick = null;
+    function left() {
+      if (p.end) return Math.max(0, p.end - Date.now());
+      if (p.left != null) return p.left;
+      return p.min * 60000;
+    }
+    function fmt(ms) { var t = Math.ceil(ms / 1000), m = Math.floor(t / 60), sec = t % 60; return (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec; }
+    function paint() {
+      var ms = left();
+      if (p.end && ms <= 0) { p.end = null; p.left = 0; savep(); }   // ends silently at 00:00
+      var running = !!p.end, paused = !running && p.left != null;
+      time.textContent = fmt(left());
+      go.textContent = running ? "Pause" : (paused && p.left > 0 ? "Resume" : "Start");
+      go.setAttribute("aria-label", go.textContent + " the timer");
+      minus.disabled = plus.disabled = running || paused;
+      stop.disabled = !running && !paused;
+      box.classList.toggle("on", running);
+      if (running && !tick) tick = setInterval(paint, 500);
+      if (!running && tick) { clearInterval(tick); tick = null; }
+    }
+    function adj(d) { p.min = Math.max(1, Math.min(120, p.min + d)); savep(); paint(); }
+    minus.addEventListener("click", function (e) { adj(e.shiftKey ? -1 : (p.min > 5 ? -5 : -1)); });
+    plus.addEventListener("click", function (e) { adj(e.shiftKey ? 1 : (p.min < 5 ? 1 : 5)); });
+    go.addEventListener("click", function () {
+      if (p.end) { p.left = Math.max(0, p.end - Date.now()); p.end = null; }
+      else { var ms = (p.left != null && p.left > 0) ? p.left : p.min * 60000; p.end = Date.now() + ms; p.left = null; }
+      savep(); paint();
+    });
+    stop.addEventListener("click", function () { p.end = null; p.left = null; savep(); paint(); });
+    window.addEventListener("storage", function (e) { if (e.key === PK) { try { p = JSON.parse(e.newValue) || p; } catch (x) {} paint(); } });
+    paint();
+  })();
 })();

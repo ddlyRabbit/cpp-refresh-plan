@@ -5,7 +5,7 @@ import { signS3, sha256Hex } from "./s3.js";
 import { homePage } from "./home.js";
 
 const BOOK_IDS = ["emc", "tour", "ccia", "pr", "labbe", "lav", "mr"];
-const DEFAULT_SITES = ["https://learn.societyofmind.co/c++/", "https://ddlyrabbit.github.io/knowledge_fountain/"];
+const DEFAULT_SITES = ["https://learn.societyofmind.co/c++/", "https://ddlyrabbit.github.io/knowledge_fountain/", "https://learn.societyofmind.co/"];
 // learn.societyofmind.co is the course home page; /c++/ serves the C++ site from GitHub Pages, which stays the source.
 const SITE_HOST = "learn.societyofmind.co";
 const SITE_PREFIX = "/c++/";
