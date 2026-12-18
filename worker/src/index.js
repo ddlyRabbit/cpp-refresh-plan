@@ -230,7 +230,7 @@ async function deleteBook(env, req, user, book) {
 }
 
 function redirect(to, status) {
-  return new Response(null, { status: status || 301, headers: { Location: to } });
+  return new Response(null, { status: status || 302, headers: { Location: to, "Cache-Control": "no-store" } });
 }
 async function serveSite(req, env, url) {
   const pages = env.PAGES_BASE || PAGES_BASE;
