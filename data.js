@@ -52,7 +52,9 @@ window.PLAN = {
    "videos": [
     "<a href=\"https://www.youtube.com/watch?v=St0MNEU5b0o\" target=\"_blank\" rel=\"noopener\">Move semantics part 1 (Iglberger)</a>: <a href=\"https://www.youtube.com/watch?v=St0MNEU5b0o&amp;t=1031\" target=\"_blank\" rel=\"noopener\">17:11</a> rvalue refs, <a href=\"https://www.youtube.com/watch?v=St0MNEU5b0o&amp;t=2002\" target=\"_blank\" rel=\"noopener\">33:22</a> move ctor and assignment, <a href=\"https://www.youtube.com/watch?v=St0MNEU5b0o&amp;t=2886\" target=\"_blank\" rel=\"noopener\">48:06</a> generated members",
     "<a href=\"https://www.youtube.com/watch?v=pIzaZbKUw2s\" target=\"_blank\" rel=\"noopener\">Part 2</a>: <a href=\"https://www.youtube.com/watch?v=pIzaZbKUw2s&amp;t=441\" target=\"_blank\" rel=\"noopener\">07:21</a> perfect forwarding, <a href=\"https://www.youtube.com/watch?v=pIzaZbKUw2s&amp;t=797\" target=\"_blank\" rel=\"noopener\">13:17</a> std::forward",
-    "<a href=\"https://www.youtube.com/watch?v=YokY6HzLkXs\" target=\"_blank\" rel=\"noopener\">Smart pointers (Olsen)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=YokY6HzLkXs\" target=\"_blank\" rel=\"noopener\">Smart pointers (Olsen)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=d7CzCSrPp60\" target=\"_blank\" rel=\"noopener\">Why move needs noexcept (C++ Insights 74)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=dNaQoz1jCCg\" target=\"_blank\" rel=\"noopener\">weak_ptr and cycles (Mike Shah)</a>"
    ],
    "build": "<strong>Practice.</strong> Write your own <code>UniquePtr&lt;T&gt;</code> and a <code>SharedPtr&lt;T&gt;</code> with an atomic refcount control block (<a href=\"https://akcube.github.io/blog/smart-pointers\" target=\"_blank\" rel=\"noopener\">smart pointer walkthrough</a> · <a href=\"https://devblogs.microsoft.com/oldnewthing/20230814-00/?p=108597\" target=\"_blank\" rel=\"noopener\">shared_ptr layout</a>). Then a template <code>HashMap&lt;K, V&gt;</code> with open addressing, tombstones and rehash, a common interview question (<a href=\"https://craftinginterpreters.com/hash-tables.html\" target=\"_blank\" rel=\"noopener\">hash tables</a>).",
    "depth": "Effective Modern C++ Items 14, 18–21, 23–25, 29",
@@ -84,7 +86,8 @@ window.PLAN = {
     "<a href=\"https://www.youtube.com/watch?v=OJzmWqCCZaM\" target=\"_blank\" rel=\"noopener\">optional and variant (O'Dwyer)</a>",
     "<a href=\"https://www.youtube.com/watch?v=J02S50z5zEo\" target=\"_blank\" rel=\"noopener\">span (Ciura)</a>",
     "<a href=\"https://www.youtube.com/watch?v=eJCA2fynzME\" target=\"_blank\" rel=\"noopener\">Range algorithms (Iglberger)</a>",
-    "<a href=\"https://www.youtube.com/watch?v=QoaVRQvA6hI\" target=\"_blank\" rel=\"noopener\">Effective ranges and views (Garland)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=QoaVRQvA6hI\" target=\"_blank\" rel=\"noopener\">Effective ranges and views (Garland)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=MW9Cs4cCyTI\" target=\"_blank\" rel=\"noopener\">Iterator invalidation (Knowledge Center)</a>"
    ],
    "build": "<strong>Waypoint: map.</strong> Create the <code>waypoint</code> repo (CMake, GoogleTest, sanitizer presets, GitHub Actions running tests). Add <code>map::OccupancyGrid</code> (row-major <code>std::vector&lt;uint8_t&gt;</code>, world-to-cell, <code>span</code> row access) and a lidar ray-cast that marks free and occupied cells (<a href=\"https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm\" target=\"_blank\" rel=\"noopener\">Bresenham</a> · <a href=\"https://www.eecs.yorku.ca/~amana/research/grid.pdf\" target=\"_blank\" rel=\"noopener\">fast voxel traversal</a>).",
    "depth": "A Tour of C++ ch. 12–14; Effective Modern C++ Item 42",
@@ -143,7 +146,8 @@ window.PLAN = {
    "videos": [
     "<a href=\"https://www.youtube.com/watch?v=F6Ipn7gCOsY\" target=\"_blank\" rel=\"noopener\">Concurrency basics (O'Dwyer)</a>",
     "<a href=\"https://www.youtube.com/watch?v=A8eCGOqgvH4\" target=\"_blank\" rel=\"noopener\">atomic Weapons 1</a> and <a href=\"https://www.youtube.com/watch?v=KeLBd2EJLOU\" target=\"_blank\" rel=\"noopener\">2</a> (Sutter): acquire and release",
-    "<a href=\"https://www.youtube.com/watch?v=BP6NxVxDQIs\" target=\"_blank\" rel=\"noopener\">Know your hardware (Doumler)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=BP6NxVxDQIs\" target=\"_blank\" rel=\"noopener\">Know your hardware (Doumler)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=XgYBJT7R1es\" target=\"_blank\" rel=\"noopener\">False sharing (Parallel C++)</a>"
    ],
    "build": "<strong>Waypoint: middleware.</strong> <code>bus::SpscRing&lt;T, N&gt;</code> lock-free ring buffer for IMU samples, benchmarked against a mutex queue (<a href=\"https://rigtorp.se/ringbuffer/\" target=\"_blank\" rel=\"noopener\">ring buffer</a>), and <code>bus::Bus</code>, a typed pub/sub with a bounded queue per subscriber and clean shutdown (<a href=\"https://justsoftwaresolutions.co.uk/threading/implementing-a-thread-safe-queue-using-condition-variables.html\" target=\"_blank\" rel=\"noopener\">thread-safe queue</a>). Every later module talks through it. TSan clean.",
    "depth": "C++ Concurrency in Action ch. 3–5, skim ch. 7; Effective Modern C++ Item 40",
@@ -176,7 +180,9 @@ window.PLAN = {
     "<a href=\"https://www.youtube.com/watch?v=SShSV_iV1Ko\" target=\"_blank\" rel=\"noopener\">Class layout and padding (Dewhurst)</a>",
     "<a href=\"https://www.youtube.com/watch?v=oCZ1Rn-4AQE\" target=\"_blank\" rel=\"noopener\">MISRA C++:2023 (Sommerlad)</a>",
     "<a href=\"https://www.youtube.com/watch?v=HFgq6EtVbDM\" target=\"_blank\" rel=\"noopener\">C++ in embedded systems (Vishnevskii)</a>",
-    "volatile: atomic Weapons 2 from Day 5"
+    "volatile: atomic Weapons 2 from Day 5",
+    "<a href=\"https://www.youtube.com/watch?v=NcaiHcBvDR4\" target=\"_blank\" rel=\"noopener\">Endianness explained (Computerphile)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=F321087yYy4\" target=\"_blank\" rel=\"noopener\">What is an RTOS, vs bare metal (DigiKey)</a>"
    ],
    "build": "<strong>Waypoint: runtime and telemetry.</strong> <code>rt::RateLoop</code> runs a task at a fixed rate with <code>sleep_until</code> on <code>steady_clock</code> and logs jitter (min, max, p99) (<a href=\"https://en.cppreference.com/cpp/thread/sleep_until\" target=\"_blank\" rel=\"noopener\">sleep_until</a>); message pool on a <code>pmr</code> buffer so the loop never allocates. <code>telemetry::</code> packs and unpacks state messages with explicit endianness, used later for logging and replay.",
    "depth": "C++ Concurrency in Action ch. 6; A Tour of C++ ch. 4",
@@ -236,7 +242,9 @@ window.PLAN = {
     "<a href=\"https://www.youtube.com/watch?v=99G-APJkMc0\" target=\"_blank\" rel=\"noopener\">Eigen guide (Hanson)</a>",
     "<a href=\"https://www.youtube.com/watch?v=OZucG1DY_sY\" target=\"_blank\" rel=\"noopener\">Rotation matrices part 1</a> and <a href=\"https://www.youtube.com/watch?v=6KIPusOv5fA\" target=\"_blank\" rel=\"noopener\">part 2</a> (Lynch)",
     "<a href=\"https://www.youtube.com/watch?v=zjMuIxRvygQ\" target=\"_blank\" rel=\"noopener\">Quaternions explained (3Blue1Brown)</a>",
-    "<a href=\"https://www.youtube.com/watch?v=0rlvvYgmTvI\" target=\"_blank\" rel=\"noopener\">Orientation from IMU, NED frame (MATLAB)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=0rlvvYgmTvI\" target=\"_blank\" rel=\"noopener\">Orientation from IMU, NED frame (MATLAB)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=oxr8df96tWk\" target=\"_blank\" rel=\"noopener\">Coordinate frames and the right-hand rule in ROS 2 (Automatic Addison)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=3e9FGTQemi0\" target=\"_blank\" rel=\"noopener\">Error-state Kalman filter lecture (TengHu Cheng)</a>"
    ],
    "build": "<strong>Waypoint: geometry.</strong> <code>geom::Transform</code> on Eigen (compose, inverse, apply to points) and <code>geom::integrate_gyro</code> for quaternion attitude with renormalization, tested against known rotations (<a href=\"https://docs.huihoo.com/eigen/3/group__TutorialGeometry.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry tutorial</a> · <a href=\"https://libeigen.gitlab.io/eigen/docs-3.4/group__Geometry__Module.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry module</a>). Be ready to explain quaternions in an EKF.",
    "depth": "Modern Robotics ch. 3 (<a href=\"https://hades.mech.northwestern.edu/index.php/Modern_Robotics\" target=\"_blank\" rel=\"noopener\">free PDF</a>); Solà paper above",
@@ -353,7 +361,8 @@ window.PLAN = {
     "<a href=\"https://vimeo.com/379127762\" target=\"_blank\" rel=\"noopener\">QoS policies (ROSCon 2019)</a>",
     "<a href=\"https://vimeo.com/649649793\" target=\"_blank\" rel=\"noopener\">ROS 2 and DDS networks</a>",
     "<a href=\"https://vimeo.com/649648070\" target=\"_blank\" rel=\"noopener\">ROS 2 with PX4 (Auterion)</a>",
-    "<a href=\"https://www.youtube.com/watch?v=i7twT3x5yv8\" target=\"_blank\" rel=\"noopener\">System design interview steps (ByteByteGo)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=i7twT3x5yv8\" target=\"_blank\" rel=\"noopener\">System design interview steps (ByteByteGo)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=orvng_11ngQ\" target=\"_blank\" rel=\"noopener\">PX4 module flow, sensors to motors (PX4 Summit 2020)</a>"
    ],
    "build": "<strong>Waypoint: integration.</strong> Run the full loop on the Day 6 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim. Inject a GPS dropout and show the EKF and landmarks holding the track. Add logging and replay with the Day 6 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea). Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.",
    "depth": "C++ Concurrency in Action ch. 8",
