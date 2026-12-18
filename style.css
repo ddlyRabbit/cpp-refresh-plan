@@ -551,11 +551,11 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
 /* 1.5x text in the plan body; section headers stay as they were */
 .plan-page .lead-groups ul.lead-list{font-size:22.5px;line-height:1.5}
 .plan-page .lead-groups ul.lg-chips li{font-size:18px}
-.plan-page table.plan{font-size:21px;line-height:1.45;min-width:1900px}
+.plan-page table.plan{font-size:21px;line-height:1.45;min-width:1400px;width:100%}
 .plan-page table.plan thead th{font-size:16px}
 .plan-page td.c-build,.plan-page td.c-done{font-size:20px}
 .plan-page .bref{font-size:17px}
-.plan-page table.plan td:first-child{min-width:270px;max-width:300px}
+.plan-page table.plan td:first-child{min-width:230px;max-width:260px}
 .plan-page .dtile{min-height:200px}
 .plan-page .dtile .t{font-size:21px}
 .plan-page .dtile .dl,.plan-page .dtile .badge,.plan-page .dtile .dd,.plan-page .dtile .dp{font-size:16px}
