@@ -2,7 +2,7 @@
   "use strict";
   var PLAN = window.PLAN;
   var KEY = "cpp-refresh-progress-v1";
-  var DEFAULT_START = "2026-12-15";
+  var DEFAULT_START = PLAN.default_start || "2026-12-19";
   var SECTIONS = [
     ["topics", "Read", "Short pages for the day's topics"],
     ["videos", "Watch", "Plays here; timestamps jump to the part"],
@@ -18,7 +18,10 @@
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY) || "{}");
-      return { checks: s.checks || {}, notes: s.notes || {}, start: s.start || DEFAULT_START };
+      // The plan used to start on Day 1 (15 Dec). It now starts with the warm-up days,
+      // so the old default start moves to the new one. A date you picked yourself stays.
+      var st = (!s.start || s.start === PLAN.old_start) ? DEFAULT_START : s.start;
+      return { checks: s.checks || {}, notes: s.notes || {}, start: st };
     } catch (e) {
       return { checks: {}, notes: {}, start: DEFAULT_START };
     }
@@ -37,7 +40,24 @@
   }
   function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
   function list(d, key) { return Array.isArray(d[key]) ? d[key] : [d[key]]; }
-  function sid(d, sec, i) { return "d" + d.n + "-" + sec + "-" + i; }
+  // Video ticks use a stable slot number, so reordering videos keeps ticks on the same video.
+  function sid(d, sec, i) { return "d" + d.n + "-" + sec + "-" + (sec === "videos" && d.vk ? d.vk[i] : i); }
+  function secLabel(d, s) {
+    if (d.kind === "warmup" && s[0] === "build") return "Hands-on";
+    if (d.kind === "warmup" && s[0] === "problems") return "Problems";
+    return s[1];
+  }
+  function secNote(d, s) {
+    if (d.kind === "warmup" && s[0] === "build") return "Small exercises, no project";
+    if (d.kind === "warmup" && s[0] === "problems") return "Easy LeetCode, no timer";
+    return s[2];
+  }
+  function badgeText(d, long) {
+    if (d.kind === "warmup") return "Warm-up";
+    return d.kind === "project" ? (long ? "Waypoint module" : "Waypoint") : "Practice";
+  }
+  function idx(d) { return PLAN.days.indexOf(d); }
+  function byKey(k) { return PLAN.days.filter(function (x) { return String(x.n) === String(k); })[0]; }
   function ids(d) {
     var out = [];
     SECTIONS.forEach(function (s) {
@@ -49,15 +69,17 @@
     var all = ids(d), n = all.filter(function (id) { return state.checks[id]; }).length;
     return all.length ? Math.round(100 * n / all.length) : 0;
   }
+  // Returns the key (n) of today's day, or 0 on a day off or outside the plan.
   function todayN() {
     var start = new Date(state.start + "T00:00:00");
     var now = new Date(); now.setHours(0, 0, 0, 0);
-    var n = Math.floor((now - start) / 86400000) + 1;
-    return n >= 1 && n <= PLAN.days.length ? n : 0;
+    var off = Math.round((now - start) / 86400000);
+    var d = PLAN.days.filter(function (x) { return x.off === off; })[0];
+    return d ? d.n : 0;
   }
-  function dateFor(n) {
+  function dateFor(dd) {
     var d = new Date(state.start + "T00:00:00");
-    d.setDate(d.getDate() + n - 1);
+    d.setDate(d.getDate() + dd.off);
     return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
   }
   function overall() {
@@ -104,7 +126,7 @@
     var tabs = document.getElementById("tabs"), t = todayN();
     tabs.innerHTML = "";
     var links = [["#/", "Full plan"]];
-    PLAN.days.forEach(function (d) { links.push(["#/day/" + d.n, "Day " + d.n, d]); });
+    PLAN.days.forEach(function (d) { links.push(["#/day/" + d.n, d.short, d]); });
     links.push(["#/bank", "Rapid-fire"], ["#/books", "Books"], ["#/settings", "Progress"]);
     links.forEach(function (l) {
       var a = el("a", { href: l[0] }, l[1]);
@@ -126,25 +148,27 @@
     v.appendChild(el("h1", null, PLAN.title));
     v.appendChild(el("p", { "class": "sub" }, PLAN.lead));
     var row = el("div", { "class": "row" });
-    if (t) row.appendChild(el("a", { "class": "btn primary", href: "#/day/" + t }, "Go to today: Day " + t));
-    else row.appendChild(el("a", { "class": "btn primary", href: "#/day/1" }, "Start Day 1"));
+    if (t) row.appendChild(el("a", { "class": "btn primary", href: "#/day/" + t }, "Go to today: " + byKey(t).label));
+    else row.appendChild(el("a", { "class": "btn primary", href: "#/day/" + PLAN.days[0].n }, "Start " + PLAN.days[0].label));
     var scBtn = el("button", { "class": "btn" }, "Showcase project");
     scBtn.addEventListener("click", function () { document.getElementById("showcase").scrollIntoView({ behavior: "smooth" }); });
     row.appendChild(scBtn);
     v.appendChild(row);
 
-    var head = ["Day", "Read", "Watch", "Build (2.5 h)", "Depth", "Problems", "Done when"];
-    [1, 2].forEach(function (w) {
-      v.appendChild(el("h2", null, w === 1 ? "Week 1: modern C++ core" : "Week 2: robotics in C++ and interview prep"));
+    var WT = { 0: "Warm-up: the basics by hand, 3 to 4 hours a day", 1: "Week 1: modern C++ core", 2: "Week 2: robotics in C++ and interview prep" };
+    [0, 1, 2].forEach(function (w) {
+      var head = ["Day", "Read", "Watch", w === 0 ? "Hands-on" : "Build (2.5 h)", "Depth", "Problems", "Done when"];
+      v.appendChild(el("h2", null, WT[w]));
+      if (w === 1) v.appendChild(el("p", { "class": "muted" }, "Wed 23 Dec is a day off for the TOEFL."));
       var h = '<div class="tbl"><table class="plan"><thead><tr>' +
         head.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
       PLAN.days.filter(function (d) { return d.week === w; }).forEach(function (d) {
         var p = dayPct(d);
         h += '<tr class="' + (d.n === t ? "today" : "") + '"><td class="dcell">' +
-          '<a class="dlink" href="#/day/' + d.n + '">Day ' + d.n + "</a>" +
-          '<div class="muted">' + dateFor(d.n) + "</div>" +
+          '<a class="dlink" href="#/day/' + d.n + '">' + d.label + "</a>" +
+          '<div class="muted">' + dateFor(d) + "</div>" +
           '<div class="t">' + d.theme + "</div>" +
-          '<span class="badge ' + d.kind + '">' + (d.kind === "project" ? "Waypoint" : "Practice") + "</span>" +
+          '<span class="badge ' + d.kind + '">' + badgeText(d) + "</span>" +
           '<div class="bar"><i style="width:' + p + '%"></i></div><div class="muted">' + p + "% done</div></td>";
         ["topics", "videos", "build", "depth", "problems", "done"].forEach(function (sec) {
           var items = list(d, sec);
@@ -164,13 +188,15 @@
 
   // ---------- day: checklist on the left, the resource on the right ----------
   function dayView(v, n) {
-    var d = PLAN.days.filter(function (x) { return x.n === n; })[0];
+    var d = byKey(n);
     if (!d) { v.appendChild(el("p", null, "No such day.")); return; }
+    n = d.n;
+    var di = idx(d), prevD = PLAN.days[di - 1], nextD = PLAN.days[di + 1];
 
     var steps = [];
     SECTIONS.forEach(function (s) {
       list(d, s[0]).forEach(function (html, i) {
-        steps.push({ id: sid(d, s[0], i), sec: s[0], label: s[1], i: i, html: html, href: firstHref(html) });
+        steps.push({ id: sid(d, s[0], i), sec: s[0], label: secLabel(d, s), i: i, html: html, href: firstHref(html) });
       });
     });
 
@@ -180,10 +206,9 @@
     layout.appendChild(left); layout.appendChild(pane);
     v.appendChild(layout);
 
-    left.appendChild(el("p", { "class": "muted" }, "Day " + d.n + " of " + PLAN.days.length + " · " + dateFor(d.n) +
+    left.appendChild(el("p", { "class": "muted" }, d.label + " · " + (di + 1) + " of " + PLAN.days.length + " · " + dateFor(d) +
       (todayN() === d.n ? " · today" : "")));
-    left.appendChild(el("h1", null, d.theme + '<span class="badge ' + d.kind + '">' +
-      (d.kind === "project" ? "Waypoint module" : "Practice") + "</span>"));
+    left.appendChild(el("h1", null, d.theme + '<span class="badge ' + d.kind + '">' + badgeText(d, true) + "</span>"));
     var pctLine = el("p", { "class": "sub" });
     left.appendChild(pctLine);
     var startBtn = el("button", { "class": "btn primary" });
@@ -211,19 +236,20 @@
 
     SECTIONS.forEach(function (s) {
       var card = el("section", { "class": "card" });
-      card.appendChild(el("div", { "class": "sec-h" }, "<h3>" + s[1] + "</h3>" + (s[2] ? "<small>" + s[2] + "</small>" : "")));
+      var sl = secLabel(d, s), sn = secNote(d, s);
+      card.appendChild(el("div", { "class": "sec-h" }, "<h3>" + sl + "</h3>" + (sn ? "<small>" + sn + "</small>" : "")));
       var ul = el("ul", { "class": "items" });
       steps.forEach(function (step, k) {
         if (step.sec !== s[0]) return;
         var li = el("li", { "data-k": k });
-        var cb = el("input", { type: "checkbox", "aria-label": s[1] + " item " + (step.i + 1) });
+        var cb = el("input", { type: "checkbox", "aria-label": sl + " item " + (step.i + 1) });
         cb.checked = !!state.checks[step.id];
         if (cb.checked) li.classList.add("checked");
         cb.addEventListener("change", function () { setCheck(step, cb.checked); });
         li.appendChild(cb);
         var txt = el("div", { "class": "txt" }, step.html);
         li.appendChild(txt);
-        var go = el("button", { "class": "open", title: "Open here", "aria-label": "Open " + s[1] + " item " + (step.i + 1) + " here" }, "▸");
+        var go = el("button", { "class": "open", title: "Open here", "aria-label": "Open " + sl + " item " + (step.i + 1) + " here" }, "▸");
         go.addEventListener("click", function () { open(k); });
         li.appendChild(go);
         lis[step.id] = li;
@@ -241,8 +267,8 @@
     left.appendChild(notes);
 
     var pager = el("div", { "class": "pager" });
-    pager.appendChild(n > 1 ? el("a", { "class": "btn", href: "#/day/" + (n - 1) }, "← Day " + (n - 1)) : el("span"));
-    pager.appendChild(n < PLAN.days.length ? el("a", { "class": "btn primary", href: "#/day/" + (n + 1) }, "Day " + (n + 1) + " →") : el("a", { "class": "btn", href: "#/" }, "Full plan"));
+    pager.appendChild(prevD ? el("a", { "class": "btn", href: "#/day/" + prevD.n }, "← " + prevD.label) : el("span"));
+    pager.appendChild(nextD ? el("a", { "class": "btn primary", href: "#/day/" + nextD.n }, nextD.label + " →") : el("a", { "class": "btn", href: "#/" }, "Full plan"));
     left.appendChild(pager);
 
     // ----- pane -----
@@ -255,7 +281,7 @@
       var r = href ? resource(href) : null;
       pBody.innerHTML = "";
       var step = steps[cur];
-      var title = href ? plain(step.html).split(":")[0] : step.label;
+      var title = href ? plain(step.html).replace(/^Start here:\s*/, "").split(":")[0] : step.label;
       pHead.innerHTML = '<div class="p-crumb">' + esc(step.label) + " · item " + (step.i + 1) + " of " + list(d, step.sec).length +
         '</div><div class="p-title">' + esc(title) + "</div>";
       var tools = el("div", { "class": "p-tools" });
@@ -310,12 +336,12 @@
       pFoot.appendChild(prev); pFoot.appendChild(tick); pFoot.appendChild(nxt);
     }
     function finished() {
-      pHead.innerHTML = '<div class="p-title">Day ' + d.n + " complete</div>";
+      pHead.innerHTML = '<div class="p-title">' + d.label + " complete</div>";
       var tools = el("div", { "class": "p-tools" }), x = el("button", { "class": "btn" }, "✕");
       x.addEventListener("click", close); tools.appendChild(x); pHead.appendChild(tools);
       pBody.className = "p-body text";
       pBody.innerHTML = '<div class="p-card"><p>Every item for today is ticked.</p>' +
-        (n < PLAN.days.length ? '<p><a class="btn primary" href="#/day/' + (n + 1) + '">Go to Day ' + (n + 1) + " →</a></p>" : "") + "</div>";
+        (nextD ? '<p><a class="btn primary" href="#/day/' + nextD.n + '">Go to ' + nextD.label + " →</a></p>" : "") + "</div>";
       pFoot.innerHTML = "";
       Object.keys(lis).forEach(function (k) { lis[k].classList.remove("current"); });
     }
@@ -386,7 +412,7 @@
     v.appendChild(el("h1", null, "Your progress"));
     v.appendChild(el("p", { "class": "sub" }, "Everything is stored in this browser only. Nothing is sent anywhere."));
 
-    var c1 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Start date</h3><small>Sets which day is "today"</small></div>');
+    var c1 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Start date</h3><small>The date of Warm-up 1. Day 1 comes five days later, after the TOEFL day off.</small></div>');
     var inp = el("input", { type: "date", value: state.start });
     inp.addEventListener("change", function () { if (inp.value) { state.start = inp.value; save(); nav("#/settings"); } });
     c1.appendChild(inp); v.appendChild(c1);
@@ -408,7 +434,7 @@
         try {
           var s = JSON.parse(txt);
           if (typeof s !== "object" || !s.checks) throw new Error("bad file");
-          state = { checks: s.checks || {}, notes: s.notes || {}, start: s.start || DEFAULT_START };
+          state = { checks: s.checks || {}, notes: s.notes || {}, start: (!s.start || s.start === PLAN.old_start) ? DEFAULT_START : s.start };
           save(); render(); alert("Progress imported.");
         } catch (e) { alert("That file is not a progress export."); }
       });
@@ -431,8 +457,8 @@
     var v = document.getElementById("view");
     v.innerHTML = "";
     document.body.classList.remove("wide", "viewing");
-    var m = route.match(/^#\/day\/(\d+)$/);
-    if (m) dayView(v, parseInt(m[1], 10));
+    var m = route.match(/^#\/day\/(w?\d+)$/);
+    if (m) dayView(v, m[1]);
     else if (route === "#/bank") bank(v);
     else if (route === "#/books") books(v);
     else if (route === "#/settings") settings(v);
