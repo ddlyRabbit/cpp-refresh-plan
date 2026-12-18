@@ -165,8 +165,22 @@
   // ---------- full plan ----------
   function overview(v) {
     var t = todayN();
-    document.body.classList.add("wide");
-    v.appendChild(el("h1", null, PLAN.title));
+    document.body.classList.add("wide", "plan-page");
+    // Hero band in the style of the course card on the home page.
+    var vids = {}, nProj = 0, nWarm = 0;
+    PLAN.days.forEach(function (d) {
+      if (d.kind === "project") nProj++;
+      if (d.kind === "warmup") nWarm++;
+      list(d, "videos").join(" ").replace(/(?:v=|youtu\.be\/)([\w-]{11})/g, function (_, id) { vids[id] = 1; });
+    });
+    var allIds = []; PLAN.days.forEach(function (d) { allIds = allIds.concat(ids(d)); });
+    var donePct = allIds.length ? Math.round(100 * allIds.filter(function (id) { return state.checks[id]; }).length / allIds.length) : 0;
+    var stats = [[PLAN.days.length, "days"], ["6 to 8 h", "a day"], [Object.keys(vids).length, "videos"], [nProj, "Waypoint builds"], [donePct + "%", "done"]];
+    v.appendChild(el("section", { "class": "plan-hero" },
+      '<div class="ph-grid" aria-hidden="true"></div><div class="ph-mark" aria-hidden="true">C++</div>' +
+      '<div class="ph-text"><div class="ph-eyebrow">' + PLAN.days.length + "-day course · " + nWarm + " warm-up days, then two weeks</div>" +
+      "<h1>" + PLAN.title + "</h1>" +
+      '<dl class="ph-stats">' + stats.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("") + "</dl></div>"));
     if (PLAN.leadGroups) {
       v.appendChild(el("div", { "class": "lead-groups" }, PLAN.leadGroups.map(function (g) {
         return '<section class="lg"><h3>' + g.title + '</h3><ul class="lead-list">' + g.items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" + (g.chips && g.chips.length ? '<ul class="lg-chips">' + g.chips.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>" : "") + "</section>";
@@ -183,17 +197,27 @@
     var WT = { 0: "Warm-up: the basics by hand", 1: "Week 1: modern C++ core", 2: "Week 2: robotics in C++ and interview prep" };
     [0, 1, 2].forEach(function (w) {
       var head = ["Day", "Read", "Watch", w === 0 ? "Hands-on" : "Build (2.5 h)", "Depth", "Problems", "Done when"];
-      v.appendChild(el("h2", null, WT[w]));
+      var wd = PLAN.days.filter(function (d) { return d.week === w; });
+      var wIds = []; wd.forEach(function (d) { wIds = wIds.concat(ids(d)); });
+      var wp = wIds.length ? Math.round(100 * wIds.filter(function (id) { return state.checks[id]; }).length / wIds.length) : 0;
+      var WS = { 0: "Rebuild the basics by hand, no project yet", 1: "C++17/20 core: value model, templates, concurrency", 2: "Estimation, planning, control, ROS 2 and interview practice" };
+      var week = el("section", { "class": "week w" + w });
+      week.appendChild(el("div", { "class": "week-band" },
+        '<div class="wb-text"><div class="wb-eyebrow">' + wd[0].label + " to " + wd[wd.length - 1].label + " · " + wd.length + " days</div>" +
+        "<h2>" + WT[w].replace(/^[^:]+:\s*/, function (m) { return '<span class="wb-k">' + m.replace(/:\s*$/, "") + "</span> "; }) + "</h2>" +
+        '<p class="wb-sub">' + WS[w] + "</p></div>" +
+        '<div class="wb-prog"><div class="wb-pct">' + wp + '%</div><div class="wb-bar"><i style="width:' + wp + '%"></i></div><div class="wb-lbl">done</div></div>'));
       var h = '<div class="tbl"><table class="plan"><thead><tr>' +
         head.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
       PLAN.days.filter(function (d) { return d.week === w; }).forEach(function (d) {
         var p = dayPct(d);
         h += '<tr class="' + (d.n === t ? "today" : "") + '" data-href="' + dayHref(d) + '"><td class="dcell">' +
-          '<a class="dlink" href="' + dayHref(d) + '">' + d.label + "</a>" +
-          '<div class="muted">' + dateFor(d) + "</div>" +
-          '<div class="t">' + d.theme + "</div>" +
+          '<div class="dtile k-' + d.kind + '">' +
+          '<a class="dlink" href="' + dayHref(d) + '"><span class="dl">Day</span><span class="dn">' + d.num + "</span></a>" +
           '<span class="badge ' + d.kind + '">' + badgeText(d) + "</span>" +
-          '<div class="bar"><i style="width:' + p + '%"></i></div><div class="muted">' + p + "% done</div></td>";
+          (dateFor(d) ? '<div class="dd">' + dateFor(d) + "</div>" : "") +
+          '<div class="t">' + d.theme + "</div>" +
+          '<div class="dp"><div class="bar"><i style="width:' + p + '%"></i></div><span>' + p + "%</span></div></div></td>";
         ["topics", "videos", "build", "depth", "problems", "done"].forEach(function (sec) {
           var items = list(d, sec);
           h += "<td class=\"c-" + sec + "\"><ul class=\"cell\">" + items.map(function (html, i) {
@@ -202,7 +226,7 @@
         });
         h += "</tr>";
       });
-      var tcard = el("div", { "class": "card flush" }, h + "</tbody></table></div>");
+      var tcard = el("div", { "class": "week-body" }, h + "</tbody></table></div>");
       // A click anywhere on a day's row opens the day; links, buttons and selected text keep their own behavior.
       tcard.addEventListener("click", function (e) {
         var tr = e.target.closest && e.target.closest("tr[data-href]");
@@ -210,7 +234,8 @@
         if (window.getSelection && String(window.getSelection()).length) return;
         location.hash = tr.getAttribute("data-href");
       });
-      v.appendChild(tcard);
+      week.appendChild(tcard);
+      v.appendChild(week);
     });
     var sc = el("h2", { id: "showcase" }, "Showcase project: Waypoint");
     v.appendChild(sc);
@@ -1018,7 +1043,7 @@
     var route = location.hash || "#/";
     var v = document.getElementById("view");
     v.innerHTML = "";
-    document.body.classList.remove("wide", "viewing");
+    document.body.classList.remove("wide", "viewing", "plan-page");
     var m = route.match(/^#\/day\/(w?\d+)$/);
     if (m && /^w/.test(m[1]) && byKey(m[1])) { location.replace(dayHref(byKey(m[1]))); return; }
     if (m) dayView(v, m[1]);
