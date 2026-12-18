@@ -5,11 +5,11 @@ import { signS3, sha256Hex } from "./s3.js";
 import { homePage } from "./home.js";
 
 const BOOK_IDS = ["emc", "tour", "ccia", "pr", "labbe", "lav", "mr"];
-const DEFAULT_SITES = ["https://learn.societyofmind.co/c++/", "https://ddlyrabbit.github.io/cpp-refresh-plan/"];
+const DEFAULT_SITES = ["https://learn.societyofmind.co/c++/", "https://ddlyrabbit.github.io/knowledge_fountain/"];
 // learn.societyofmind.co is the course home page; /c++/ serves the C++ site from GitHub Pages, which stays the source.
 const SITE_HOST = "learn.societyofmind.co";
 const SITE_PREFIX = "/c++/";
-const PAGES_BASE = "https://ddlyrabbit.github.io/cpp-refresh-plan/";
+const PAGES_BASE = "https://ddlyrabbit.github.io/knowledge_fountain/";
 const MAX_BOOK = 100 * 1024 * 1024;          // Workers request body limit on the free plan
 const MAX_TOTAL = 9 * 1024 * 1024 * 1024;    // stay inside B2's 10 GB free storage
 const MAX_STATE = 256 * 1024;
