@@ -17,7 +17,7 @@ export const COURSES = [
     theme: "py",
     mark: "Py",
     eyebrow: "14-day course \u00b7 coming soon",
-    title: "Python for Robotics refresh",
+    title: "Python for robotics refresh",
     tagline: "A two-week Python refresh for robotics work. The day-by-day plan is being written.",
     stats: [["14", "days"], ["6 to 8 h", "a day"]],
     topics: [],

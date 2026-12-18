@@ -194,7 +194,7 @@
     row.appendChild(scBtn);
     v.appendChild(row);
 
-    var WT = { 0: "Warm-up: the basics by hand", 1: "Week 1: modern C++ core", 2: "Week 2: robotics in C++ and interview prep" };
+    var WT = { 0: "Warm-up: The basics by hand", 1: "Week 1: Modern C++ core", 2: "Week 2: Robotics in C++" };
     [0, 1, 2].forEach(function (w) {
       var head = ["Day", "Read", "Watch", w === 0 ? "Hands-on" : "Build (2.5 h)", "Depth", "Problems", "Done when"];
       var wd = PLAN.days.filter(function (d) { return d.week === w; });

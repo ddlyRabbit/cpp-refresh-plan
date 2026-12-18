@@ -1,6 +1,6 @@
 window.PLAN = {
  "title": "C++ refresher with a robotics flavor",
- "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in.",
+ "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in.",
  "days": [
   {
    "n": "w1",
@@ -281,7 +281,7 @@ window.PLAN = {
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/rvalue-references/\" target=\"_blank\" rel=\"noopener\">Rvalue references</a>",
     "<a href=\"https://www.learncpp.com/cpp-tutorial/stdmove/\" target=\"_blank\" rel=\"noopener\">std::move</a>",
-    "<a href=\"https://bajamircea.github.io/coding/cpp/2016/04/07/move-forward.html\" target=\"_blank\" rel=\"noopener\">move vs forward</a>",
+    "<a href=\"https://bajamircea.github.io/coding/cpp/2016/04/07/move-forward.html\" target=\"_blank\" rel=\"noopener\">std::move vs std::forward</a>",
     "<a href=\"https://www.learncpp.com/cpp-tutorial/stdmove_if_noexcept/\" target=\"_blank\" rel=\"noopener\">move_if_noexcept</a>",
     "<a href=\"https://www.learncpp.com/cpp-tutorial/stdunique_ptr/\" target=\"_blank\" rel=\"noopener\">unique_ptr</a>",
     "<a href=\"https://www.learncpp.com/cpp-tutorial/stdshared_ptr/\" target=\"_blank\" rel=\"noopener\">shared_ptr</a>",
@@ -415,7 +415,7 @@ window.PLAN = {
     5
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: map.</strong></span><ul class=\"bl\"><li>Create the <code>waypoint</code> repo (CMake, GoogleTest, sanitizer presets, GitHub Actions running tests).</li><li>Add <code>map::OccupancyGrid</code> (row-major <code>std::vector&lt;uint8_t&gt;</code>, world-to-cell, <code>span</code> row access) and a lidar ray-cast that marks free and occupied cells (<a href=\"https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm\" target=\"_blank\" rel=\"noopener\">Bresenham</a> · <a href=\"https://www.eecs.yorku.ca/~amana/research/grid.pdf\" target=\"_blank\" rel=\"noopener\">fast voxel traversal</a>).</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Map.</strong></span><ul class=\"bl\"><li>Create the <code>waypoint</code> repo (CMake, GoogleTest, sanitizer presets, GitHub Actions running tests).</li><li>Add <code>map::OccupancyGrid</code> (row-major <code>std::vector&lt;uint8_t&gt;</code>, world-to-cell, <code>span</code> row access) and a lidar ray-cast that marks free and occupied cells (<a href=\"https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm\" target=\"_blank\" rel=\"noopener\">Bresenham</a> · <a href=\"https://www.eecs.yorku.ca/~amana/research/grid.pdf\" target=\"_blank\" rel=\"noopener\">fast voxel traversal</a>).</li></ul>",
    "depth": "A Tour of C++ ch. 12–14; Effective Modern C++ Item 42",
    "refs": [
     {
@@ -488,7 +488,7 @@ window.PLAN = {
     4
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: control.</strong></span><ul class=\"bl\"><li><code>control::Pid&lt;T&gt;</code> constrained by <code>std::floating_point</code>, with clamping, anti-windup, derivative on measurement and a D-term low-pass; test on a first-order plant (<a href=\"http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction/\" target=\"_blank\" rel=\"noopener\">Improving the beginner's PID</a>, follow the series).</li><li>Practice extra: a compile-time <code>constexpr</code> sine table.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Control.</strong></span><ul class=\"bl\"><li><code>control::Pid&lt;T&gt;</code> constrained by <code>std::floating_point</code>, with clamping, anti-windup, derivative on measurement and a D-term low-pass; test on a first-order plant (<a href=\"http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction/\" target=\"_blank\" rel=\"noopener\">Improving the beginner's PID</a>, follow the series).</li><li>Practice extra: a compile-time <code>constexpr</code> sine table.</li></ul>",
    "depth": "A Tour of C++ ch. 7–8; Effective Modern C++ Item 15",
    "refs": [
     {
@@ -534,7 +534,7 @@ window.PLAN = {
     "<a href=\"https://www.modernescpp.com/index.php/condition-variables/\" target=\"_blank\" rel=\"noopener\">Condition variables</a>",
     "<a href=\"https://preshing.com/20120913/acquire-and-release-semantics/\" target=\"_blank\" rel=\"noopener\">Acquire and release</a>",
     "<a href=\"https://coffeebeforearch.github.io/2019/12/28/false-sharing-tutorial.html\" target=\"_blank\" rel=\"noopener\">False sharing</a>",
-    "<a href=\"https://en.cppreference.com/cpp/thread/hardware_destructive_interference_size\" target=\"_blank\" rel=\"noopener\">interference size</a>"
+    "<a href=\"https://en.cppreference.com/cpp/thread/hardware_destructive_interference_size\" target=\"_blank\" rel=\"noopener\">Interference size</a>"
    ],
    "videos": [
     "<strong>Start here:</strong> <a href=\"https://www.youtube.com/watch?v=F6Ipn7gCOsY\" target=\"_blank\" rel=\"noopener\">Concurrency basics (O'Dwyer)</a>",
@@ -551,7 +551,7 @@ window.PLAN = {
     1
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: middleware.</strong></span><ul class=\"bl\"><li><code>bus::SpscRing&lt;T, N&gt;</code> lock-free ring buffer for IMU samples, benchmarked against a mutex queue (<a href=\"https://rigtorp.se/ringbuffer/\" target=\"_blank\" rel=\"noopener\">ring buffer</a>), and <code>bus::Bus</code>, a typed pub/sub with a bounded queue per subscriber and clean shutdown (<a href=\"https://justsoftwaresolutions.co.uk/threading/implementing-a-thread-safe-queue-using-condition-variables.html\" target=\"_blank\" rel=\"noopener\">thread-safe queue</a>).</li><li>Every later module talks through it.</li><li>TSan clean.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Middleware.</strong></span><ul class=\"bl\"><li><code>bus::SpscRing&lt;T, N&gt;</code> lock-free ring buffer for IMU samples, benchmarked against a mutex queue (<a href=\"https://rigtorp.se/ringbuffer/\" target=\"_blank\" rel=\"noopener\">ring buffer</a>), and <code>bus::Bus</code>, a typed pub/sub with a bounded queue per subscriber and clean shutdown (<a href=\"https://justsoftwaresolutions.co.uk/threading/implementing-a-thread-safe-queue-using-condition-variables.html\" target=\"_blank\" rel=\"noopener\">thread-safe queue</a>).</li><li>Every later module talks through it.</li><li>TSan clean.</li></ul>",
    "depth": "C++ Concurrency in Action ch. 3–5, skim ch. 7; Effective Modern C++ Item 40",
    "refs": [
     {
@@ -636,7 +636,7 @@ window.PLAN = {
     5
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: runtime and telemetry.</strong></span><ul class=\"bl\"><li><code>rt::RateLoop</code> runs a task at a fixed rate with <code>sleep_until</code> on <code>steady_clock</code> and logs jitter (min, max, p99) (<a href=\"https://en.cppreference.com/cpp/thread/sleep_until\" target=\"_blank\" rel=\"noopener\">sleep_until</a>); message pool on a <code>pmr</code> buffer so the loop never allocates.</li><li><code>telemetry::</code> packs and unpacks state messages with explicit endianness, used later for logging and replay.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Runtime and telemetry.</strong></span><ul class=\"bl\"><li><code>rt::RateLoop</code> runs a task at a fixed rate with <code>sleep_until</code> on <code>steady_clock</code> and logs jitter (min, max, p99) (<a href=\"https://en.cppreference.com/cpp/thread/sleep_until\" target=\"_blank\" rel=\"noopener\">sleep_until</a>); message pool on a <code>pmr</code> buffer so the loop never allocates.</li><li><code>telemetry::</code> packs and unpacks state messages with explicit endianness, used later for logging and replay.</li></ul>",
    "depth": "C++ Concurrency in Action ch. 6; A Tour of C++ ch. 4",
    "refs": [
     {
@@ -722,7 +722,7 @@ window.PLAN = {
     "<a href=\"https://leetcode.com/problems/implement-trie-prefix-tree/\" target=\"_blank\" rel=\"noopener\">208 Implement Trie</a>",
     "<a href=\"https://leetcode.com/problems/insert-delete-getrandom-o1/\" target=\"_blank\" rel=\"noopener\">380 Insert Delete GetRandom O(1)</a>",
     "<a href=\"https://leetcode.com/problems/lfu-cache/\" target=\"_blank\" rel=\"noopener\">460 LFU Cache</a>",
-    "rapid-fire bank out loud"
+    "Rapid-fire bank out loud"
    ],
    "done": "<ul class=\"bl\"><li>Rapid-fire bank answered once.</li><li>Week 1 gaps written down.</li></ul>"
   },
@@ -759,7 +759,7 @@ window.PLAN = {
     5
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: geometry.</strong></span><ul class=\"bl\"><li><code>geom::Transform</code> on Eigen (compose, inverse, apply to points) and <code>geom::integrate_gyro</code> for quaternion attitude with renormalization, tested against known rotations (<a href=\"https://docs.huihoo.com/eigen/3/group__TutorialGeometry.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry tutorial</a> · <a href=\"https://libeigen.gitlab.io/eigen/docs-3.4/group__Geometry__Module.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry module</a>).</li><li>Be ready to explain quaternions in an EKF.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Geometry.</strong></span><ul class=\"bl\"><li><code>geom::Transform</code> on Eigen (compose, inverse, apply to points) and <code>geom::integrate_gyro</code> for quaternion attitude with renormalization, tested against known rotations (<a href=\"https://docs.huihoo.com/eigen/3/group__TutorialGeometry.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry tutorial</a> · <a href=\"https://libeigen.gitlab.io/eigen/docs-3.4/group__Geometry__Module.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry module</a>).</li><li>Be ready to explain quaternions in an EKF.</li></ul>",
    "depth": "Modern Robotics ch. 3 (<a href=\"https://hades.mech.northwestern.edu/index.php/Modern_Robotics\" target=\"_blank\" rel=\"noopener\">free PDF</a>); Solà paper above",
    "refs": [
     {
@@ -806,7 +806,7 @@ window.PLAN = {
     2
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: estimation.</strong></span><ul class=\"bl\"><li><code>est::KalmanFilter&lt;NX, NZ&gt;</code> with fixed-size Eigen matrices and no heap, tested on a constant-velocity tracker; then <code>est::Ekf2d</code> fusing IMU from the bus with GPS, and range-bearing landmarks for when GPS drops (<a href=\"https://bstaber.github.io/cppxplorers/kf_linear.html\" target=\"_blank\" rel=\"noopener\">templated KF in C++</a>).</li><li>Prepare EKF vs UKF and a GPS-denied answer.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Estimation.</strong></span><ul class=\"bl\"><li><code>est::KalmanFilter&lt;NX, NZ&gt;</code> with fixed-size Eigen matrices and no heap, tested on a constant-velocity tracker; then <code>est::Ekf2d</code> fusing IMU from the bus with GPS, and range-bearing landmarks for when GPS drops (<a href=\"https://bstaber.github.io/cppxplorers/kf_linear.html\" target=\"_blank\" rel=\"noopener\">templated KF in C++</a>).</li><li>Prepare EKF vs UKF and a GPS-denied answer.</li></ul>",
    "depth": "Probabilistic Robotics ch. 3 (3.2 KF, 3.3 EKF, 3.4 UKF) and 7.4 EKF localization; <a href=\"https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python\" target=\"_blank\" rel=\"noopener\">Labbe's free book</a> ch. 10–11",
    "refs": [
     {
@@ -896,7 +896,7 @@ window.PLAN = {
     3
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: planning.</strong></span><ul class=\"bl\"><li><code>plan::AStar</code> on the Day 7 grid with <code>std::priority_queue</code>, 8-connected moves and an octile heuristic (<a href=\"https://www.redblobgames.com/pathfinding/a-star/implementation.html\" target=\"_blank\" rel=\"noopener\">A* in C++</a>); then <code>plan::Rrt</code> with obstacle checks.</li><li>Profile both on the same map and publish the path on the bus.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Planning.</strong></span><ul class=\"bl\"><li><code>plan::AStar</code> on the Day 7 grid with <code>std::priority_queue</code>, 8-connected moves and an octile heuristic (<a href=\"https://www.redblobgames.com/pathfinding/a-star/implementation.html\" target=\"_blank\" rel=\"noopener\">A* in C++</a>); then <code>plan::Rrt</code> with obstacle checks.</li><li>Profile both on the same map and publish the path on the bus.</li></ul>",
    "depth": "Planning Algorithms <a href=\"https://lavalle.pl/planning/node35.html\" target=\"_blank\" rel=\"noopener\">ch. 2.2</a> and <a href=\"https://lavalle.pl/planning/node181.html\" target=\"_blank\" rel=\"noopener\">ch. 5.5</a>; Modern Robotics ch. 10",
    "refs": [
     {
@@ -956,7 +956,7 @@ window.PLAN = {
     3
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: sim and guidance</strong> (timed 3 h, like a take-home).</span><ul class=\"bl\"><li><code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 8 PID.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Sim and guidance</strong> (timed 3 h, like a take-home).</span><ul class=\"bl\"><li><code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 8 PID.</li></ul>",
    "depth": "Modern Robotics ch. 11 and 13; Probabilistic Robotics ch. 5",
    "refs": [
     {
@@ -1026,7 +1026,7 @@ window.PLAN = {
     5
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: integration.</strong></span><ul class=\"bl\"><li>Run the full loop on the Day 10 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim.</li><li>Inject a GPS dropout and show the EKF and landmarks holding the track.</li><li>Add logging and replay with the Day 10 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea).</li><li>Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Integration.</strong></span><ul class=\"bl\"><li>Run the full loop on the Day 10 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim.</li><li>Inject a GPS dropout and show the EKF and landmarks holding the track.</li><li>Add logging and replay with the Day 10 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea).</li><li>Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.</li></ul>",
    "depth": "C++ Concurrency in Action ch. 8",
    "refs": [
     {
@@ -1066,7 +1066,7 @@ window.PLAN = {
     1
    ],
    "starthere": false,
-   "build": "<span class=\"lead\"><strong>Waypoint: package it (first 1.5 h).</strong></span><ul class=\"bl\"><li>README with the architecture diagram, build steps and results; CI badge with tests and sanitizers green; a demo plot or GIF of the GPS-dropout run with jitter and error numbers; tag v0.1 and pin the repo.</li><li><strong>Then (1 h):</strong> the 45 to 60 min past-work talk on two projects, with Waypoint as the live demo: problem, constraints, design, hard bugs, results.</li><li>Rehearse with a timer; write six STAR stories in the review block.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Package it (first 1.5 h).</strong></span><ul class=\"bl\"><li>README with the architecture diagram, build steps and results; CI badge with tests and sanitizers green; a demo plot or GIF of the GPS-dropout run with jitter and error numbers; tag v0.1 and pin the repo.</li><li><strong>Then (1 h):</strong> the 45 to 60 min past-work talk on two projects, with Waypoint as the live demo: problem, constraints, design, hard bugs, results.</li><li>Rehearse with a timer; write six STAR stories in the review block.</li></ul>",
    "depth": "None",
    "refs": [],
    "problems": [
@@ -1228,7 +1228,7 @@ window.PLAN = {
    [
     "1",
     "What does <code>std::move</code> actually do?",
-    "<a href=\"https://bajamircea.github.io/coding/cpp/2016/04/07/move-forward.html\" target=\"_blank\" rel=\"noopener\">move vs forward</a>"
+    "<a href=\"https://bajamircea.github.io/coding/cpp/2016/04/07/move-forward.html\" target=\"_blank\" rel=\"noopener\">std::move vs std::forward</a>"
    ],
    [
     "2",
@@ -1352,7 +1352,7 @@ window.PLAN = {
  "leadList": [
   "Every day is a 6 to 8 hour day.",
   "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
-  "Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice.",
+  "Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice.",
   "Nine of the builds join into one showcase project, Waypoint; the rest are practice.",
   "Each day's first video is the most visual way in."
  ],
@@ -1362,7 +1362,7 @@ window.PLAN = {
    "items": [
     "Every day is a 6 to 8 hour day.",
     "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
-    "Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice."
+    "Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice."
    ],
    "chips": []
   },

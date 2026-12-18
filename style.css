@@ -1,9 +1,9 @@
 /* C++ refresh: design v2 */
 :root{
   --bg:#f6f5f1;--bg2:#efede7;--card:#fff;--ink:#16181d;--ink2:#3a3f4b;--mute:#6b7080;--line:#e4e1d9;--line2:#d6d2c8;
-  --accent:#4338ca;--accent-ink:#3730a3;--accent-soft:#eef0ff;--accent-glow:rgba(67,56,202,.18);
+  --accent:#4a4f9c;--accent-ink:#3c4088;--accent-soft:#eeeff8;--accent-glow:rgba(74,79,156,.16);
   --ok:#15803d;--ok-soft:#e7f6ec;--warn:#b45309;--warn-soft:#fdf3e4;--code:#f1efe9;--code-ink:#7c2d12;
-  --c-topics:#2563eb;--c-videos:#dc2626;--c-depth:#7c3aed;--c-build:#d97706;--c-problems:#0891b2;--c-done:#15803d;
+  --c-topics:#4769a3;--c-videos:#b2525f;--c-depth:#7660a6;--c-build:#a87628;--c-problems:#38818a;--c-done:#4d8559;
   --shadow:0 1px 2px rgba(20,20,30,.04),0 2px 8px rgba(20,20,30,.04);
   --shadow-lg:0 8px 30px rgba(20,20,30,.08),0 2px 6px rgba(20,20,30,.05);
   --r:14px;--r-sm:9px;
@@ -12,9 +12,9 @@
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0f1218;--bg2:#141821;--card:#171b24;--ink:#e8eaf0;--ink2:#c3c8d4;--mute:#8d94a5;--line:#252b37;--line2:#323a49;
-  --accent:#8b8cff;--accent-ink:#a5a6ff;--accent-soft:#1d2040;--accent-glow:rgba(139,140,255,.22);
+  --accent:#9a9de0;--accent-ink:#b0b3ea;--accent-soft:#1e2136;--accent-glow:rgba(154,157,224,.2);
   --ok:#4ade80;--ok-soft:#13291c;--warn:#f0a94b;--warn-soft:#2a2013;--code:#1f2430;--code-ink:#fdba74;
-  --c-topics:#60a5fa;--c-videos:#f87171;--c-depth:#a78bfa;--c-build:#fbbf24;--c-problems:#22d3ee;--c-done:#4ade80;
+  --c-topics:#86a6d8;--c-videos:#dc8f99;--c-depth:#ab98d6;--c-build:#d3ad6b;--c-problems:#7fbcc2;--c-done:#8cc096;
   --shadow:0 1px 2px rgba(0,0,0,.3);--shadow-lg:0 10px 34px rgba(0,0,0,.45);
 }}
 *{box-sizing:border-box}
@@ -461,3 +461,61 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
 .week-band .wb-k{opacity:1;font-weight:800}
 .week-band .wb-sep{opacity:.55;margin:0 10px;font-weight:400}
 .week-band h2{font-weight:650}
+
+/* ===== Full plan, palette v3.1: calmer colors =====
+   One muted indigo carries the structure. The three weeks use an analogous
+   sage, indigo and plum at the same low saturation; strong color stays in the
+   headers, and the 18 day tiles become light tints so the rows stay quiet. */
+.plan-page{--h-ind1:#6a6eb0;--h-ind2:#4a4f94;--h-ind3:#2b2f5a;
+  --h-sage1:#77a493;--h-sage2:#4f7d6c;--h-sage3:#2e4c42;
+  --h-plum1:#9c82b3;--h-plum2:#6f5792;--h-plum3:#3c2f56;
+  --h-slate1:#8c94a3;--h-slate2:#5c6677;--h-slate3:#343b48}
+.plan-hero{background:radial-gradient(120% 140% at 0% 0%,var(--h-ind1) 0%,var(--h-ind2) 45%,var(--h-ind3) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 -1px 0 rgba(0,0,0,.2) inset,0 20px 44px -20px rgba(43,47,90,.45),0 4px 12px rgba(20,20,40,.08)}
+.plan-hero .ph-grid{opacity:.6}
+.plan-hero .ph-mark{text-shadow:0 2px 0 rgba(0,0,0,.12),0 10px 30px rgba(0,0,0,.25);color:#f4f3fb}
+.plan-hero h1{color:#f7f6fc;text-shadow:none}
+.ph-stats div{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.14)}
+.plan-page .lead-groups .lg::before{background:var(--h-ind2)}
+.plan-page .lead-groups .lg:nth-child(2)::before{background:#b8913f}
+.plan-page .lead-groups .lg:nth-child(3)::before{background:var(--h-sage2)}
+.plan-page .lead-groups .lg{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 12px 26px -18px rgba(43,47,90,.22),0 1px 3px rgba(20,20,40,.04)}
+.week{box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 22px 48px -30px rgba(43,47,90,.28),0 3px 10px rgba(20,20,40,.05)}
+.week-band{--g1:var(--h-ind1);--g2:var(--h-ind2);--g3:var(--h-ind3)}
+.week.w0 .week-band{--g1:var(--h-sage1);--g2:var(--h-sage2);--g3:var(--h-sage3)}
+.week.w2 .week-band{--g1:var(--h-plum1);--g2:var(--h-plum2);--g3:var(--h-plum3)}
+.week-band::after{opacity:.6}
+.week-band h2{text-shadow:none;color:#f7f6fc}
+.plan-page table.plan tbody tr{box-shadow:0 1px 0 var(--line),0 8px 20px -16px rgba(43,47,90,.28)}
+.plan-page table.plan tbody tr:hover{box-shadow:0 1px 0 var(--line2),0 14px 28px -16px rgba(43,47,90,.36)}
+.plan-page table.plan td{color:var(--ink2)}
+.plan-page table.plan tr:hover td{background:color-mix(in srgb,var(--accent-soft) 40%,var(--card))}
+/* day tiles: light tint of the kind's hue, color only in the number and bar */
+.dtile{--tc:var(--h-ind2);--td:var(--h-ind3);color:var(--ink);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 15%,var(--card)) 0%,color-mix(in srgb,var(--tc) 6%,var(--card)) 100%);
+  border:1px solid color-mix(in srgb,var(--tc) 22%,var(--line));
+  box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 -2px 0 color-mix(in srgb,var(--tc) 10%,transparent) inset,0 6px 14px -8px color-mix(in srgb,var(--tc) 40%,transparent)}
+.dtile.k-warmup{--tc:var(--h-sage2);--td:var(--h-sage3)}
+.dtile.k-practice{--tc:var(--h-slate2);--td:var(--h-slate3)}
+.dtile.k-project{--tc:var(--h-ind2);--td:var(--h-ind3)}
+.dtile::after{display:none}
+.plan-page .dtile .dlink{color:var(--td)}
+.dtile .dl{opacity:.7}
+.dtile .dn{text-shadow:0 1px 0 rgba(255,255,255,.7);color:var(--tc)}
+.dtile .badge{background:color-mix(in srgb,var(--tc) 12%,var(--card));color:var(--td);border-color:color-mix(in srgb,var(--tc) 28%,transparent)}
+.plan-page .dtile .t{color:var(--ink)}
+.dtile .dd{color:var(--mute);opacity:1}
+.dtile .dp{color:var(--td);opacity:.85}
+.dtile .dp .bar{background:color-mix(in srgb,var(--tc) 16%,transparent)}
+.dtile .dp .bar i{background:var(--tc)}
+.plan-page tr.today .dtile{outline:2px solid #c89b3c}
+@media (prefers-color-scheme:dark){
+  .plan-page{--h-ind1:#5a5e9c;--h-ind2:#3e4280;--h-ind3:#23264a;--h-sage1:#5f8a7b;--h-sage2:#416a5b;--h-sage3:#243d35;
+    --h-plum1:#86709c;--h-plum2:#5d4a7c;--h-plum3:#322846;--h-slate1:#788091;--h-slate2:#4f5869;--h-slate3:#2c323d}
+  .dtile{--tc:#9a9de0;--td:#c3c5ee;background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 14%,var(--card)),color-mix(in srgb,var(--tc) 5%,var(--card)));box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+  .dtile.k-warmup{--tc:#8cc0ae;--td:#b9dccf}
+  .dtile.k-practice{--tc:#a3abbb;--td:#c9cfda}
+  .dtile.k-project{--tc:#9a9de0;--td:#c3c5ee}
+  .dtile .dn{text-shadow:none}
+}
+@media print{.dtile{background:none!important;border:1px solid #999}}
