@@ -237,15 +237,44 @@
       week.appendChild(tcard);
       v.appendChild(week);
     });
-    var sc = el("h2", { id: "showcase" }, "Showcase project: Waypoint");
+    // Showcase: a panel in the same family as the week panels, with one card per module.
+    var scDays = PLAN.showcase.rows.map(function (r) { return byNum(r[0]); }).filter(Boolean);
+    var scPct = scDays.length ? Math.round(scDays.reduce(function (a, d) { return a + dayPct(d); }, 0) / scDays.length) : 0;
+    var sc = el("section", { id: "showcase", "class": "week wp-sec" });
+    sc.appendChild(el("div", { "class": "week-band" },
+      '<div class="wb-text"><div class="wb-eyebrow">Showcase project · Day 7 to Day 17 · ' + PLAN.showcase.rows.length + ' steps</div>' +
+      '<h2><span class="wb-k">Waypoint</span><span class="wb-sep" aria-hidden="true">·</span>A GPS-denied navigation stack in C++20</h2>' +
+      '<p class="wb-sub">Nine builds become its modules; Day 17 turns it into a public repo you can demo</p></div>' +
+      '<div class="wb-prog"><div class="wb-pct">' + scPct + '%</div><div class="wb-bar"><i style="width:' + scPct + '%"></i></div><div class="wb-lbl">built</div></div>'));
+    var body = el("div", { "class": "week-body wp-body" });
+    var top = el("div", { "class": "wp-top" });
+    top.appendChild(el("div", { "class": "wp-intro" },
+      "<p>" + PLAN.showcase.intro + "</p>" +
+      (PLAN.showcase.visual ? '<p class="wp-cap">The picture shows roughly what the finished demo looks like: the vehicle follows the A* plan, GPS drops out in the shaded stretch, and landmarks keep the filter\'s error small while the IMU alone drifts. It is an illustration, not real output.</p>' : "")));
+    if (PLAN.showcase.visual) top.appendChild(el("figure", { "class": "wp-figcard" }, PLAN.showcase.visual));
+    body.appendChild(top);
+    var grid = el("ol", { "class": "wp-mods" });
+    PLAN.showcase.rows.forEach(function (r, i) {
+      var d = byNum(r[0]);
+      var li = el("li", { "class": "wp-mod" },
+        '<div class="wm-head"><span class="wm-step">' + (i + 1) + '</span><span class="wm-day">Day ' + r[0] + "</span></div>" +
+        '<div class="wm-name">' + r[1] + "</div>" +
+        '<p class="wm-adds">' + r[2] + "</p>" +
+        '<p class="wm-feeds"><span aria-hidden="true">→</span> ' + r[3] + "</p>");
+      if (d) {
+        li.setAttribute("data-href", dayHref(d));
+        li.setAttribute("tabindex", "0");
+        li.setAttribute("role", "link");
+        li.setAttribute("aria-label", "Open Day " + r[0]);
+        var go = function () { location.hash = dayHref(d); };
+        li.addEventListener("click", go);
+        li.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+      }
+      grid.appendChild(li);
+    });
+    body.appendChild(grid);
+    sc.appendChild(body);
     v.appendChild(sc);
-    v.appendChild(el("p", null, PLAN.showcase.intro));
-    if (PLAN.showcase.visual) {
-      v.appendChild(el("figure", { "class": "card wp" }, PLAN.showcase.visual +
-        "<figcaption>Roughly what the finished demo shows: the vehicle follows the A* plan, GPS drops out in the shaded stretch, and landmarks keep the filter's error small while IMU alone drifts. " +
-        "An illustration, not real output; your Day 17 plot will differ.</figcaption>"));
-    }
-    v.appendChild(el("div", { "class": "card" }, tableHTML(PLAN.showcase)));
   }
 
   // ---------- day: checklist on the left, the resource on the right ----------

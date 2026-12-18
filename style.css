@@ -11,9 +11,9 @@
   --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#24272d;--bg2:#2a2d34;--card:#2f333a;--ink:#dfe2e7;--ink2:#c2c6ce;--mute:#9aa0aa;--line:#3d424b;--line2:#4a505a;
+  --bg:#16181c;--bg2:#1b1e23;--card:#23262c;--ink:#e6e8ec;--ink2:#cdd1d8;--mute:#9aa0aa;--line:#33373f;--line2:#40454e;
   --accent:#9d9bff;--accent-ink:#b4b2ff;--accent-soft:#383a52;--accent-glow:rgba(157,155,255,.22);
-  --ok:#4ade80;--ok-soft:#13291c;--warn:#f0a94b;--warn-soft:#2a2013;--code:#3a3e46;--code-ink:#e6c9ad;
+  --ok:#4ade80;--ok-soft:#13291c;--warn:#f0a94b;--warn-soft:#2a2013;--code:#30343b;--code-ink:#e6c9ad;
   --c-topics:#86a6d8;--c-videos:#dc8f99;--c-depth:#ab98d6;--c-build:#d3ad6b;--c-problems:#7fbcc2;--c-done:#8cc096;
   --shadow:0 1px 2px rgba(0,0,0,.3);--shadow-lg:0 10px 34px rgba(0,0,0,.45);
 }}
@@ -561,3 +561,58 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
 .plan-page .dtile .dl,.plan-page .dtile .badge,.plan-page .dtile .dd,.plan-page .dtile .dp{font-size:16px}
 .plan-page .dtile .dn{font-size:44px}
 .plan-page ul.cell li::before{top:.62em}
+
+/* ===== Full plan v3.3: deeper ground, slim day cards, bold build notes, Waypoint panel ===== */
+/* Ground: the page sits a clear step below the cards in both modes. */
+body.plan-page{--bg:#e9e7e1;background:var(--bg)}
+.plan-page{--tile:#ececef;--tile-line:#dcdce2;--lift:#f4f4f6}
+@media (prefers-color-scheme:dark){
+  body.plan-page{--bg:#121418;background:var(--bg)}
+  .plan-page{--tile:#2c3037;--tile-line:#3b4048;--lift:#2a2e35}
+}
+/* Hands-on and Done when read as instructions, so they carry weight. */
+.plan-page td.c-build,.plan-page td.c-done{font-weight:600;color:var(--ink)}
+.plan-page td.c-build strong{font-weight:800}
+/* Day column at half width; the card runs the full height of its row. */
+.plan-page table.plan td:first-child{min-width:122px;max-width:132px;width:132px;height:1px;padding:8px}
+.plan-page .dtile{height:100%;min-height:0;display:flex;flex-direction:column;align-items:flex-start;padding:14px 12px 12px;border-radius:12px}
+.plan-page .dtile .dlink{flex-direction:column;align-items:flex-start;gap:2px}
+.plan-page .dtile .dl{font-size:12px;letter-spacing:.12em}
+.plan-page .dtile .dn{font-size:46px;line-height:.95}
+.plan-page .dtile .badge{position:static;margin:12px 0 0;font-size:12.5px;padding:2px 8px}
+.plan-page table.plan td.dcell .dtile div.t{font-size:17px;line-height:1.28;margin:12px 0 14px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+.plan-page .dtile .dd{font-size:13px}
+.plan-page .dtile .dp{margin-top:auto;width:100%;font-size:13px}
+/* Waypoint: the same panel family as the weeks, in the home page purple. */
+.wp-sec{scroll-margin-top:calc(var(--top-h,96px) + 16px)}
+.wp-sec .week-band{--g1:var(--p1);--g2:var(--p2);--g3:var(--p3)}
+.wp-body{padding:22px clamp(18px,2vw,28px) 26px}
+.wp-top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,2.2vw,32px);align-items:start}
+.wp-intro p{margin:0 0 16px;font-size:21px;line-height:1.5;color:var(--ink)}
+.wp-intro p.wp-cap{font-size:17px;color:var(--ink2);padding-left:14px;border-left:3px solid var(--p2)}
+.wp-figcard{margin:0;padding:12px;background:var(--tile);border:1px solid var(--tile-line);border-radius:16px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 12px 26px -18px rgba(20,20,40,.35)}
+.wp-figcard .wp-fig{max-width:none}
+.wp-mods{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.wp-mod{position:relative;display:flex;flex-direction:column;padding:16px 16px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  box-shadow:0 1px 0 var(--line),0 10px 22px -16px rgba(20,20,40,.35);cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s}
+.wp-mod:hover,.wp-mod:focus-visible{transform:translateY(-2px);background:var(--lift);box-shadow:0 1px 0 var(--line2),0 16px 30px -16px rgba(20,20,40,.45);outline:none}
+.wm-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wm-step{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;font:800 14px/1 var(--sans);color:#fff;
+  background:linear-gradient(135deg,var(--p1),var(--p2));box-shadow:0 4px 10px -4px rgba(67,56,202,.6)}
+.wm-day{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.wm-name{margin:14px 0 6px;font-size:21px;font-weight:750;letter-spacing:-.01em;color:var(--ink)}
+.wm-name code{font-size:.9em;background:none;padding:0;color:var(--p2)}
+.wm-adds{margin:0 0 12px;font-size:17px;line-height:1.45;color:var(--ink2);font-weight:550}
+.wm-feeds{margin:auto 0 0;padding-top:10px;border-top:1px dashed var(--line2);font-size:15px;line-height:1.4;color:var(--mute)}
+.wm-feeds span{color:var(--g2);font-weight:800;margin-right:2px}
+@media (prefers-color-scheme:dark){
+  .wp-figcard{box-shadow:0 12px 26px -18px rgba(0,0,0,.7)}
+  .wp-mod{box-shadow:0 10px 22px -16px rgba(0,0,0,.7)}
+  .wm-name code{color:#a5a3ff}.wm-feeds span{color:#5eead4}
+  .wp-intro p.wp-cap{border-left-color:#a5a3ff}
+}
+@media (max-width:1300px){.wp-mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1000px){.wp-top{grid-template-columns:1fr}}
+@media (max-width:700px){.wp-mods{grid-template-columns:1fr}}
+@media print{.wp-mod{box-shadow:none;break-inside:avoid}.wm-step{color:#000;background:none;border:1px solid #999}}
