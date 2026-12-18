@@ -20,7 +20,7 @@ export const COURSES = [
     title: "Python for Robotics refresh",
     tagline: "A two-week Python refresh for robotics work. The day-by-day plan is being written.",
     stats: [["14", "days"], ["6 to 8 h", "a day"]],
-    topics: ["Coming soon"],
+    topics: [],
     code: "pose = ekf.update(z)\nfor wp in route:\n    await reach(wp)"
   }
 ];
@@ -45,7 +45,7 @@ function card(c) {
       <h2>${esc(c.title)}</h2>
       <p class="tag">${esc(c.tagline)}</p>
       <dl class="stats">${c.stats.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
-      <ul class="topics">${c.topics.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      ${c.topics.length ? `<ul class="topics">${c.topics.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
       <div class="cta">${cta}</div>
     </div>
   </${tag}>`;
@@ -105,7 +105,9 @@ header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16
 .course.t-py .art{background:radial-gradient(120% 90% at 0% 0%,#2dd4bf 0%,#0f766e 45%,#042f2e 100%)}
 .go.off{background:var(--bg);color:var(--mute);box-shadow:none;border:1px solid var(--line2)}
 .go.off::after{content:none}
-.course.t-py .topics li{background:var(--bg);color:var(--mute)}
+.art{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px;padding:30px 22px 18px;min-height:0!important}
+.art .mark{font-size:clamp(64px,6.5vw,104px)!important}
+.art .code{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;align-self:stretch}
 .soon{border:1.5px dashed var(--line2);border-radius:22px;padding:26px;color:var(--mute);text-align:center;font-weight:600}
 footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 .acct{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:8px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none;white-space:nowrap;transition:box-shadow .15s,border-color .15s}
