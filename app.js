@@ -254,11 +254,16 @@
     if (PLAN.showcase.visual) top.appendChild(el("figure", { "class": "wp-figcard" }, PLAN.showcase.visual));
     body.appendChild(top);
     var grid = el("ol", { "class": "wp-mods" });
+    // A plain heading for each step; the module's code name stays beside it as a small tag.
+    var WPT = { "7": "Occupancy map", "8": "PID controller", "9": "Message bus", "10": "Real-time loop and telemetry",
+      "12": "Frames and attitude", "13": "State estimator", "14": "Path planner", "15": "Vehicle sim and guidance",
+      "16": "Full-stack integration", "17": "Package and demo" };
     PLAN.showcase.rows.forEach(function (r, i) {
       var d = byNum(r[0]);
+      var tag = /<code>/.test(r[1]) ? '<div class="wm-tag">' + r[1] + "</div>" : "";
       var li = el("li", { "class": "wp-mod" },
         '<div class="wm-head"><span class="wm-step">' + (i + 1) + '</span><span class="wm-day">Day ' + r[0] + "</span></div>" +
-        '<div class="wm-name">' + r[1] + "</div>" +
+        '<div class="wm-name">' + (WPT[r[0]] || r[1]) + "</div>" + tag +
         '<p class="wm-adds">' + r[2] + "</p>" +
         '<p class="wm-feeds"><span aria-hidden="true">→</span> ' + r[3] + "</p>");
       if (d) {
