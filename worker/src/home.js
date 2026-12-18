@@ -70,11 +70,11 @@ export function homePage() {
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 .wrap{max-width:1680px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
-header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:32px;padding-bottom:28px}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;padding-bottom:12px}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
 .brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#4338ca);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;box-shadow:0 4px 12px rgba(67,56,202,.35)}
 .brand span{color:var(--mute);font-weight:600}
-.hero{padding:clamp(14px,2.2vw,28px) 0 clamp(26px,3vw,36px)}
+.hero{padding:clamp(4px,.8vw,12px) 0 clamp(22px,2.4vw,30px)}
 .hero h1{font-size:clamp(34px,5.4vw,60px);line-height:1.05;letter-spacing:-.035em;margin:0 0 14px;font-weight:800;max-width:16ch}
 .hero p{font-size:clamp(16px,1.6vw,19px);color:var(--ink2);max-width:60ch;margin:0}
 .courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding-bottom:40px;align-items:stretch}
@@ -121,8 +121,8 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 .course{aspect-ratio:1/1;border-radius:18px;overflow:visible}
 .course .art{border-radius:17px 17px 0 0}
 .course:hover{transform:translateY(-2px)}
-.art{flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:18px!important;padding:18px 20px!important;height:118px;flex:none}
-.art .mark{font-size:52px!important;flex:none}
+.art{flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:18px!important;padding:22px 22px!important;height:150px;flex:none}
+.art .mark{font-size:60px!important;flex:none}
 .art .code{flex:1;min-width:0;font-size:11.5px;padding:8px 10px}
 .body{padding:18px 22px 20px}
 .course h2{font-size:clamp(22px,1.9vw,28px);margin:4px 0 8px}
