@@ -144,7 +144,7 @@
         }
         var near = top.slice(at, at + 4).join(" ");
         var ok = titleOk(r.t, near);
-        if (ok) { best[k] = { p: pg, how: "text", title: top[at].slice(0, 90), ok: true }; return false; }
+        if (ok) { best[k] = { p: pg, how: "text", title: near.slice(0, 90), ok: true }; return false; }
         if (!best[k]) best[k] = { p: pg, how: "text", title: top[at].slice(0, 90), ok: false };
         return true;
       });
