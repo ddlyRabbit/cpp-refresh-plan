@@ -167,15 +167,15 @@
     var t = todayN();
     document.body.classList.add("wide", "plan-page");
     // Hero band in the style of the course card on the home page.
-    var vids = {}, nProj = 0, nWarm = 0;
+    var nVid = 0, nProj = 0, nWarm = 0;
     PLAN.days.forEach(function (d) {
       if (d.kind === "project") nProj++;
       if (d.kind === "warmup") nWarm++;
-      list(d, "videos").join(" ").replace(/(?:v=|youtu\.be\/)([\w-]{11})/g, function (_, id) { vids[id] = 1; });
+      nVid += list(d, "videos").length;
     });
     var allIds = []; PLAN.days.forEach(function (d) { allIds = allIds.concat(ids(d)); });
     var donePct = allIds.length ? Math.round(100 * allIds.filter(function (id) { return state.checks[id]; }).length / allIds.length) : 0;
-    var stats = [[PLAN.days.length, "days"], ["6 to 8 h", "a day"], [Object.keys(vids).length, "videos"], [nProj, "Waypoint builds"], [donePct + "%", "done"]];
+    var stats = [[PLAN.days.length, "days"], ["6 to 8 h", "a day"], [nVid, "videos"], [9, "builds, one project"], [donePct + "%", "done"]];
     v.appendChild(el("section", { "class": "plan-hero" },
       '<div class="ph-grid" aria-hidden="true"></div><div class="ph-mark" aria-hidden="true">C++</div>' +
       '<div class="ph-text"><div class="ph-eyebrow">' + PLAN.days.length + "-day course · " + nWarm + " warm-up days, then two weeks</div>" +
@@ -200,11 +200,11 @@
       var wd = PLAN.days.filter(function (d) { return d.week === w; });
       var wIds = []; wd.forEach(function (d) { wIds = wIds.concat(ids(d)); });
       var wp = wIds.length ? Math.round(100 * wIds.filter(function (id) { return state.checks[id]; }).length / wIds.length) : 0;
-      var WS = { 0: "Rebuild the basics by hand, no project yet", 1: "C++17/20 core: value model, templates, concurrency", 2: "Estimation, planning, control, ROS 2 and interview practice" };
+      var WS = { 0: "Small hands-on exercises and easy problems, no project yet", 1: "Value model, templates, concurrency and real-time C++", 2: "Estimation, planning, control, ROS 2 and interview practice" };
       var week = el("section", { "class": "week w" + w });
       week.appendChild(el("div", { "class": "week-band" },
         '<div class="wb-text"><div class="wb-eyebrow">' + wd[0].label + " to " + wd[wd.length - 1].label + " · " + wd.length + " days</div>" +
-        "<h2>" + WT[w].replace(/^[^:]+:\s*/, function (m) { return '<span class="wb-k">' + m.replace(/:\s*$/, "") + "</span> "; }) + "</h2>" +
+        "<h2>" + WT[w].replace(/^([^:]+):\s*/, '<span class="wb-k">$1</span><span class="wb-sep" aria-hidden="true">·</span>') + "</h2>" +
         '<p class="wb-sub">' + WS[w] + "</p></div>" +
         '<div class="wb-prog"><div class="wb-pct">' + wp + '%</div><div class="wb-bar"><i style="width:' + wp + '%"></i></div><div class="wb-lbl">done</div></div>'));
       var h = '<div class="tbl"><table class="plan"><thead><tr>' +

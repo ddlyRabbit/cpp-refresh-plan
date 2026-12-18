@@ -458,3 +458,6 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
 }
 @media (max-width:900px){.plan-hero{flex-direction:column;align-items:flex-start}.week-band{flex-direction:column;align-items:flex-start}.wb-prog{justify-items:start}}
 @media print{.plan-hero,.week-band,.dtile{background:none!important;color:#000!important;box-shadow:none!important}.plan-hero h1,.week-band h2,.dtile .t,.dtile .dlink{color:#000!important}.ph-grid,.week-band::after,.dtile::after{display:none}}
+.week-band .wb-k{opacity:1;font-weight:800}
+.week-band .wb-sep{opacity:.55;margin:0 10px;font-weight:400}
+.week-band h2{font-weight:650}
