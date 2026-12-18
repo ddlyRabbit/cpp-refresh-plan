@@ -169,7 +169,7 @@
     v.appendChild(el("h1", null, PLAN.title));
     if (PLAN.leadGroups) {
       v.appendChild(el("div", { "class": "lead-groups" }, PLAN.leadGroups.map(function (g) {
-        return '<section class="lg"><h3>' + g.title + '</h3><ul class="lead-list">' + g.items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></section>";
+        return '<section class="lg"><h3>' + g.title + '</h3><ul class="lead-list">' + g.items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" + (g.chips && g.chips.length ? '<ul class="lg-chips">' + g.chips.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>" : "") + "</section>";
       }).join("")));
     } else v.appendChild(el("ul", { "class": "sub lead-list" }, (PLAN.leadList || [PLAN.lead]).map(function (x) { return "<li>" + x + "</li>"; }).join("")));
     var row = el("div", { "class": "row" });

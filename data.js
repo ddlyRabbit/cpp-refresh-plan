@@ -1,6 +1,6 @@
 window.PLAN = {
  "title": "C++ refresher with a robotics flavor",
- "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in. Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026.",
+ "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in.",
  "days": [
   {
    "n": "w1",
@@ -1354,8 +1354,7 @@ window.PLAN = {
   "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
   "Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice.",
   "Nine of the builds join into one showcase project, Waypoint; the rest are practice.",
-  "Each day's first video is the most visual way in.",
-  "Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026."
+  "Each day's first video is the most visual way in."
  ],
  "leadGroups": [
   {
@@ -1364,20 +1363,35 @@ window.PLAN = {
     "Every day is a 6 to 8 hour day.",
     "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
     "Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice."
-   ]
+   ],
+   "chips": []
   },
   {
    "title": "Showcase project",
    "items": [
-    "Nine of the builds join into one showcase project, Waypoint; the rest are practice."
+    "Nine of the builds join into Waypoint, a small GPS-denied navigation stack for a simulated vehicle in C++20; the rest are practice."
+   ],
+   "chips": [
+    "Occupancy grid and lidar ray casting",
+    "PID control",
+    "Lock-free ring buffer and pub/sub",
+    "Fixed-rate loop and telemetry",
+    "Transforms and quaternions",
+    "Kalman filter and EKF",
+    "A* and RRT planning",
+    "Vehicle sim and pure pursuit",
+    "Integration, logging and replay"
    ]
   },
   {
    "title": "Resources",
    "items": [
-    "Each day's first video is the most visual way in.",
-    "Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026."
-   ]
+    "<strong>Read:</strong> short tutorials and reference pages for each topic.",
+    "<strong>Watch:</strong> video explainers; each day's first video is the most visual way in.",
+    "<strong>Depth:</strong> book chapters for more detail; add your own copy on the Books page to open them at the right page.",
+    "<strong>Problems:</strong> coding interview problems that use the day's ideas."
+   ],
+   "chips": []
   }
  ],
  "books": {
