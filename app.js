@@ -242,7 +242,7 @@
     var scPct = scDays.length ? Math.round(scDays.reduce(function (a, d) { return a + dayPct(d); }, 0) / scDays.length) : 0;
     var sc = el("section", { id: "showcase", "class": "week wp-sec" });
     sc.appendChild(el("div", { "class": "week-band" },
-      '<div class="wb-text"><div class="wb-eyebrow">Showcase project · Day 7 to Day 17 · ' + PLAN.showcase.rows.length + ' steps</div>' +
+      '<div class="wb-text"><div class="wb-eyebrow">Showcase project · Day 7 to Day 17</div>' +
       '<h2><span class="wb-k">Waypoint</span><span class="wb-sep" aria-hidden="true">·</span>A GPS-denied navigation stack in C++20</h2>' +
       '<p class="wb-sub">Nine builds become its modules; Day 17 turns it into a public repo you can demo</p></div>' +
       '<div class="wb-prog"><div class="wb-pct">' + scPct + '%</div><div class="wb-bar"><i style="width:' + scPct + '%"></i></div><div class="wb-lbl">built</div></div>'));

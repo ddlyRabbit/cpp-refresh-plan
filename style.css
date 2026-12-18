@@ -616,3 +616,4 @@ body.plan-page{--bg:#e9e7e1;background:var(--bg)}
 @media (max-width:1000px){.wp-top{grid-template-columns:1fr}}
 @media (max-width:700px){.wp-mods{grid-template-columns:1fr}}
 @media print{.wp-mod{box-shadow:none;break-inside:avoid}.wm-step{color:#000;background:none;border:1px solid #999}}
+.plan-page .dtile .badge{white-space:nowrap}
