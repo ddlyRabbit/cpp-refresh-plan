@@ -4,7 +4,11 @@
 import { signS3, sha256Hex } from "./s3.js";
 
 const BOOK_IDS = ["emc", "tour", "ccia", "pr", "labbe", "lav", "mr"];
-const DEFAULT_SITES = ["https://ddlyrabbit.github.io/cpp-refresh-plan/", "https://cpp.societyofmind.co/"];
+const DEFAULT_SITES = ["https://learn.societyofmind.co/c++/", "https://ddlyrabbit.github.io/cpp-refresh-plan/"];
+// learn.societyofmind.co/c++ serves the site from GitHub Pages, which stays the source.
+const SITE_HOST = "learn.societyofmind.co";
+const SITE_PREFIX = "/c++/";
+const PAGES_BASE = "https://ddlyrabbit.github.io/cpp-refresh-plan/";
 const MAX_BOOK = 100 * 1024 * 1024;          // Workers request body limit on the free plan
 const MAX_TOTAL = 9 * 1024 * 1024 * 1024;    // stay inside B2's 10 GB free storage
 const MAX_STATE = 256 * 1024;
@@ -224,8 +228,27 @@ async function deleteBook(env, req, user, book) {
   return json(env, req, { ok: true });
 }
 
+function redirect(to, status) {
+  return new Response(null, { status: status || 301, headers: { Location: to } });
+}
+async function serveSite(req, env, url) {
+  const pages = env.PAGES_BASE || PAGES_BASE;
+  let p = url.pathname.replace(/^\/c%2B%2B(?=\/|$)/i, "/c++");
+  if (p === "/" || p === "/cpp" || p === "/c++") return redirect(SITE_PREFIX + url.search);
+  if (p.startsWith("/cpp/")) return redirect(SITE_PREFIX + p.slice(5) + url.search);
+  if (!p.startsWith(SITE_PREFIX)) return new Response("Not found", { status: 404 });
+  if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+  const r = await fetch(pages + p.slice(SITE_PREFIX.length) + url.search, { method: req.method, redirect: "manual", cf: { cacheTtl: 300 } });
+  const h = new Headers(r.headers);
+  const loc = h.get("Location");
+  if (loc && loc.startsWith(pages)) h.set("Location", SITE_PREFIX + loc.slice(pages.length));
+  else if (loc && loc.startsWith(new URL(pages).pathname)) h.set("Location", SITE_PREFIX + loc.slice(new URL(pages).pathname.length));
+  return new Response(r.body, { status: r.status, headers: h });
+}
+
 async function handle(req, env) {
   const url = new URL(req.url);
+  if (url.hostname === (env.SITE_HOST || SITE_HOST)) return serveSite(req, env, url);
   const p = url.pathname;
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(env, req) });
   if (p === "/" && req.method === "GET") return json(env, req, { ok: true, service: "cpp-refresh-api" });

@@ -4,7 +4,10 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 # Keep GITHUB_CLIENT_ID (set in the dashboard) when deploying.
 keep_vars = true
-routes = [{ pattern = "api.societyofmind.co", custom_domain = true }]
+routes = [
+  { pattern = "api.societyofmind.co", custom_domain = true },
+  { pattern = "learn.societyofmind.co", custom_domain = true }
+]
 
 [vars]
 B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"

@@ -766,7 +766,7 @@
     });
   }
   function dropAccount(msg) {
-    acct = {}; cloudBooks = {}; saveAcct(); acctMsg = msg || "";
+    acct = {}; cloudBooks = {}; saveAcct(); acctMsg = msg || ""; paintAcct();
     if (location.hash === "#/settings") render();
   }
   function bundle() { return { progress: state, books: bookMeta }; }
@@ -887,12 +887,32 @@
     if (!n) return;
     n.textContent = syncing ? "Syncing..." : acct.at ? "Synced " + new Date(acct.at).toLocaleString(undefined, { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" }) + (acct.dirty ? ", changes waiting" : "") : "";
   }
+  function loginHref() { return API + "/login?return=" + encodeURIComponent(location.origin + location.pathname); }
+  // The header button: Sign in when signed out, your GitHub name and picture when signed in.
+  function paintAcct() {
+    var b = document.getElementById("acct-btn");
+    if (!b) return;
+    b.innerHTML = "";
+    if (signedIn()) {
+      var u = acct.user || {};
+      if (u.avatar && /^https:\/\//.test(u.avatar)) b.appendChild(el("img", { src: u.avatar, alt: "", width: "22", height: "22" }));
+      b.appendChild(el("span", null, esc(u.login || "Account")));
+      b.setAttribute("href", "#/settings");
+      b.setAttribute("title", "Signed in with GitHub. Open your progress and account.");
+      b.classList.add("in");
+    } else {
+      b.appendChild(el("span", null, "Sign in"));
+      b.setAttribute("href", loginHref());
+      b.setAttribute("title", "Sign in with GitHub to keep your progress and books in your account");
+      b.classList.remove("in");
+    }
+  }
   function accountCard() {
     var c = el("section", { "class": "card account" });
     if (!signedIn()) {
       c.innerHTML = '<div class="sec-h"><h3>Your account</h3><small>Sign in with GitHub to keep your ticks, notes, dates and book PDFs in your account and pick up in any browser. Your PDFs are private to you.</small></div>';
       var row = el("div", { "class": "row" });
-      var go = el("a", { "class": "btn primary gh", href: API + "/login?return=" + encodeURIComponent(location.origin + location.pathname) }, "Sign in with GitHub");
+      var go = el("a", { "class": "btn primary gh", href: loginHref() }, "Sign in with GitHub");
       row.appendChild(go);
       if (acctMsg) row.appendChild(el("span", { "class": "muted" }, esc(acctMsg)));
       c.appendChild(row);
@@ -929,7 +949,7 @@
       fetch(API + "/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1] }) })
         .then(function (r) { return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || "sign-in failed"); return b; }); })
         .then(function (b) {
-          acct = { token: b.token, user: b.user, dirty: true, first: true, synced: 0 }; saveAcct(); acctMsg = "";
+          acct = { token: b.token, user: b.user, dirty: true, first: true, synced: 0 }; saveAcct(); acctMsg = ""; paintAcct();
           render(); return pull();
         })
         .catch(function (err) { acctMsg = err.message; render(); });
@@ -965,7 +985,7 @@
     else if (route === "#/books") books(v);
     else if (route === "#/settings") settings(v);
     else { route = "#/"; overview(v); }
-    nav(route); overall(); setTopH();
+    nav(route); overall(); paintAcct(); setTopH();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", render);
