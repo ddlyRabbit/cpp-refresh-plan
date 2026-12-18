@@ -146,105 +146,121 @@
   function nav(route) {
     var tabs = document.getElementById("tabs"), t = todayN();
     tabs.innerHTML = "";
-    var links = [["#/", "Full plan"]];
-    PLAN.days.forEach(function (d) { links.push([dayHref(d), d.short, d]); });
-    links.push(["#/bank", "Rapid-fire"], ["#/books", "Books"], ["#/settings", "Progress"]);
+    var current = route.startsWith("#/day/") && byNum(route.split("/").pop());
+    var links = [["#/", "Full plan"], ["#/bank", "Rapid-fire"], ["#/books", "Books"], ["#/settings", "Progress"]];
     links.forEach(function (l) {
       var a = el("a", { href: l[0] }, l[1]);
-      if (l[0] === route) a.className = "on";
-      if (l[2]) {
-        if (dayPct(l[2]) === 100) a.classList.add("done");
-        if (l[2].n === t) { a.classList.add("today"); a.title = "Today"; }
-      }
+      if (l[0] === route) { a.className = "on"; a.setAttribute("aria-current", "page"); }
       tabs.appendChild(a);
     });
+    if (route !== "#/") {
+      var switcher = el("div", { "class": "day-switch" });
+      var picker = el("select", { "aria-label": "Jump to day" });
+      if (!current) picker.appendChild(el("option", { value: "", disabled: "", selected: "" }, "Jump to day"));
+      PLAN.days.forEach(function (day) {
+        var option = el("option", { value: dayHref(day) });
+        option.textContent = day.label + " · " + day.theme + (day.n === t ? " (today)" : "") +
+          (dayPct(day) === 100 ? " ✓" : "");
+        option.selected = day === current;
+        picker.appendChild(option);
+      });
+      picker.onchange = function () { location.hash = picker.value; };
+      function arrow(offset, label, symbol) {
+        var day = PLAN.days[idx(current) + offset];
+        return day ? el("a", { href: dayHref(day), "aria-label": label, title: day.label }, symbol)
+          : el("span", { "aria-hidden": "true" }, symbol);
+      }
+      var choice = el("label", null, current ? current.label + " of " + PLAN.days.length + " ▾" : "Jump to day ▾");
+      choice.appendChild(picker);
+      if (current) switcher.appendChild(arrow(-1, "Previous day", "←"));
+      switcher.appendChild(choice);
+      if (current) switcher.appendChild(arrow(1, "Next day", "→"));
+      tabs.appendChild(switcher);
+      return;
+    }
     var on = tabs.querySelector(".on");
     if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
   // ---------- full plan ----------
-  function overview(v) {
-    var t = todayN();
-    document.body.classList.add("wide", "plan-page");
-    // Hero band in the style of the course card on the home page.
-    var nVid = 0, nProj = 0, nWarm = 0;
-    PLAN.days.forEach(function (d) {
-      if (d.kind === "project") nProj++;
-      if (d.kind === "warmup") nWarm++;
-      nVid += list(d, "videos").length;
+  function lesson(d) {
+    var pct = dayPct(d), date = dateFor(d);
+    var details = el("details", { "class": "lesson" });
+    var sections = SECTIONS.map(function (s) {
+      var key = s[0];
+      var items = list(d, key).map(function (html, i) {
+        return '<li class="' + (state.checks[sid(d, key, i)] ? 'ok' : '') + '">' + html + '</li>';
+      });
+      return '<section><h4>' + secLabel(d, s) + '</h4><ul class="cell">' + items.join("") + '</ul>' +
+        (key === "depth" ? chipsHTML(d) : "") + '</section>';
     });
-    var allIds = []; PLAN.days.forEach(function (d) { allIds = allIds.concat(ids(d)); });
-    var donePct = allIds.length ? Math.round(100 * allIds.filter(function (id) { return state.checks[id]; }).length / allIds.length) : 0;
-    var stats = [[PLAN.days.length, "days"], ["6 to 8 h", "a day"], [nVid, "videos"], [9, "builds, one project"], [donePct + "%", "done"]];
-    v.appendChild(el("section", { "class": "plan-hero" },
-      '<div class="ph-grid" aria-hidden="true"></div><div class="ph-mark" aria-hidden="true">C++</div>' +
-      '<div class="ph-text"><div class="ph-eyebrow">' + PLAN.days.length + "-day course · " + nWarm + " warm-up days, then two weeks</div>" +
-      "<h1>" + PLAN.title + "</h1>" +
-      '<dl class="ph-stats">' + stats.map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + x[1] + "</dd></div>"; }).join("") + "</dl></div>"));
-    if (PLAN.leadGroups) {
-      v.appendChild(el("div", { "class": "lead-groups" }, PLAN.leadGroups.map(function (g) {
-        return '<section class="lg"><h3>' + g.title + '</h3><ul class="lead-list">' + g.items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" + (g.chips && g.chips.length ? '<ul class="lg-chips">' + g.chips.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>" : "") + "</section>";
-      }).join("")));
-    } else v.appendChild(el("ul", { "class": "sub lead-list" }, (PLAN.leadList || [PLAN.lead]).map(function (x) { return "<li>" + x + "</li>"; }).join("")));
-    var row = el("div", { "class": "row" });
-    if (t) row.appendChild(el("a", { "class": "btn primary", href: dayHref(byKey(t)) }, "Go to today: " + byKey(t).label));
-    else row.appendChild(el("a", { "class": "btn primary", href: dayHref(PLAN.days[0]) }, "Start " + PLAN.days[0].label));
-    var scBtn = el("button", { "class": "btn" }, "Showcase project");
-    scBtn.addEventListener("click", function () { document.getElementById("showcase").scrollIntoView({ behavior: "smooth" }); });
-    row.appendChild(scBtn);
-    v.appendChild(row);
+    details.innerHTML = '<summary><span class="day-label">' + d.label + '</span>' +
+      '<span class="day-theme">' + d.theme + (date ? '<small>' + date + '</small>' : '') + '</span>' +
+      '<span class="day-kind">' + badgeText(d) + '</span>' +
+      '<span class="completion"><span class="bar"><i style="width:' + pct + '%"></i></span>' + pct + '%</span></summary>' +
+      '<div class="resources">' + sections.join("") + '</div>';
+    var row = el("div", { "class": "plan-row" });
+    row.appendChild(details);
+    row.appendChild(el("a", { href: dayHref(d), "aria-label": "Open " + d.label }, "Open →"));
+    return row;
+  }
 
-    var WT = { 0: "Warm-up: The basics by hand", 1: "Week 1: Modern C++ core", 2: "Week 2: Robotics in C++" };
-    [0, 1, 2].forEach(function (w) {
-      var head = ["Day", "Read", "Watch", w === 0 ? "Hands-on" : "Build (2.5 h)", "Depth", "Problems", "Done when"];
-      var wd = PLAN.days.filter(function (d) { return d.week === w; });
-      var wIds = []; wd.forEach(function (d) { wIds = wIds.concat(ids(d)); });
-      var wp = wIds.length ? Math.round(100 * wIds.filter(function (id) { return state.checks[id]; }).length / wIds.length) : 0;
-      var WS = { 0: "Small hands-on exercises and easy problems, no project yet", 1: "Value model, templates, concurrency and real-time C++", 2: "Estimation, planning, control, ROS 2 and interview practice" };
-      var week = el("section", { "class": "week w" + w });
-      week.appendChild(el("div", { "class": "week-band" },
-        '<div class="wb-text"><div class="wb-eyebrow">' + wd[0].label + " to " + wd[wd.length - 1].label + " · " + wd.length + " days</div>" +
-        "<h2>" + WT[w].replace(/^([^:]+):\s*/, '<span class="wb-k">$1</span><span class="wb-sep" aria-hidden="true">·</span>') + "</h2>" +
-        '<p class="wb-sub">' + WS[w] + "</p></div>" +
-        '<div class="wb-prog"><div class="wb-pct">' + wp + '%</div><div class="wb-bar"><i style="width:' + wp + '%"></i></div><div class="wb-lbl">done</div></div>'));
-      var h = '<div class="tbl"><table class="plan"><thead><tr>' +
-        head.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
-      PLAN.days.filter(function (d) { return d.week === w; }).forEach(function (d) {
-        var p = dayPct(d);
-        h += '<tr class="' + (d.n === t ? "today" : "") + '" data-href="' + dayHref(d) + '"><td class="dcell">' +
-          '<div class="dtile k-' + d.kind + '">' +
-          '<a class="dlink" href="' + dayHref(d) + '"><span class="dl">Day</span><span class="dn">' + d.num + "</span></a>" +
-          '<span class="badge ' + d.kind + '">' + badgeText(d) + "</span>" +
-          (dateFor(d) ? '<div class="dd">' + dateFor(d) + "</div>" : "") +
-          '<div class="t">' + d.theme + "</div>" +
-          '<div class="dp"><div class="bar"><i style="width:' + p + '%"></i></div><span>' + p + "%</span></div></div></td>";
-        ["topics", "videos", "build", "depth", "problems", "done"].forEach(function (sec) {
-          var items = list(d, sec);
-          h += "<td class=\"c-" + sec + "\"><ul class=\"cell\">" + items.map(function (html, i) {
-            return '<li class="' + (state.checks[sid(d, sec, i)] ? "ok" : "") + '">' + html + "</li>";
-          }).join("") + "</ul>" + (sec === "depth" ? chipsHTML(d) : "") + "</td>";
-        });
-        h += "</tr>";
+  function overview(v) {
+    document.body.classList.add("plan-page");
+    var today = todayN();
+    var next = byKey(today) || PLAN.days.find(function (d) { return dayPct(d) < 100; });
+    var action = !next ? "Review" : today ? "Today ·" : dayPct(next) ? "Continue" : "Start";
+    next = next || PLAN.days[0];
+    var videos = PLAN.days.reduce(function (total, d) { return total + list(d, "videos").length; }, 0);
+    var hero = el("section", { "class": "plan-hero" },
+      '<h1>C++ refresh</h1><p>From modern C++17/20 to robotics and ROS 2.</p>' +
+      '<div class="stats"><span>' + PLAN.days.length + ' days</span><span>6–8 h/day</span><span>' + videos + ' videos</span><span>9 builds</span></div>' +
+      '<div class="row"><a class="plan-action" href="' + dayHref(next) + '">' + action + ' ' + next.label + ' →</a>' +
+      '<button type="button">Showcase project ↓</button></div>');
+    hero.querySelector("button").onclick = function () { document.getElementById("showcase").scrollIntoView(); };
+    v.appendChild(hero);
+
+    var guide = el("details", { "class": "guide" }, '<summary>How the course works</summary><div class="lead-groups">' +
+      PLAN.leadGroups.map(function (g) {
+        return '<section class="lg"><h3>' + g.title + '</h3><ul class="lead-list">' +
+          g.items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+          (g.chips.length ? '<ul class="lg-chips">' + g.chips.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>" : "") + "</section>";
+      }).join("") + '</div>');
+    v.appendChild(guide);
+    var heading = el("div", { "class": "plan-heading" }, '<h2>Full plan</h2><button id="expand">Expand all</button>');
+    v.appendChild(heading);
+    ["Warm-up · The basics by hand", "Week 1 · Modern C++", "Week 2 · Robotics in C++"].forEach(function (title, w) {
+      var days = PLAN.days.filter(function (d) { return d.week === w; });
+      var keys = days.flatMap(ids);
+      var pct = Math.round(100 * keys.filter(function (id) { return state.checks[id]; }).length / keys.length);
+      var week = el("section", { "class": "phase" },
+        '<h3>' + title + '<small>' + pct + '% complete</small></h3>');
+      days.forEach(function (d) {
+        var row = lesson(d);
+        if (d.n === today) row.classList.add("current");
+        week.appendChild(row);
       });
-      var tcard = el("div", { "class": "week-body" }, h + "</tbody></table></div>");
-      // A click anywhere on a day's row opens the day; links, buttons and selected text keep their own behavior.
-      tcard.addEventListener("click", function (e) {
-        var tr = e.target.closest && e.target.closest("tr[data-href]");
-        if (!tr || e.target.closest("a, button, input, summary")) return;
-        if (window.getSelection && String(window.getSelection()).length) return;
-        location.hash = tr.getAttribute("data-href");
-      });
-      week.appendChild(tcard);
       v.appendChild(week);
     });
+    var lessons = Array.from(v.querySelectorAll(".lesson"));
+    var expand = heading.querySelector("button");
+    function allOpen() { return lessons.every(function (item) { return item.open; }); }
+    function updateLabel() { expand.textContent = allOpen() ? "Collapse all" : "Expand all"; }
+    lessons.forEach(function (item) { item.addEventListener("toggle", updateLabel); });
+    expand.onclick = function () {
+      var open = !allOpen();
+      lessons.forEach(function (item) { item.open = open; });
+      updateLabel();
+    };
+
     // Showcase: a panel in the same family as the week panels, with one card per module.
     var scDays = PLAN.showcase.rows.map(function (r) { return byNum(r[0]); }).filter(Boolean);
     var scPct = scDays.length ? Math.round(scDays.reduce(function (a, d) { return a + dayPct(d); }, 0) / scDays.length) : 0;
     var sc = el("section", { id: "showcase", "class": "week wp-sec" });
     sc.appendChild(el("div", { "class": "week-band" },
       '<div class="wb-text"><div class="wb-eyebrow">Showcase project · Day 7 to Day 17</div>' +
-      '<h2><span class="wb-k">Waypoint</span><span class="wb-sep" aria-hidden="true">·</span>A GPS-denied navigation stack in C++20</h2>' +
-      '<p class="wb-sub">Nine builds become its modules; Day 17 turns it into a public repo you can demo</p></div>' +
+      '<h2><span class="wb-k">Waypoint</span></h2>' +
+      '<p class="wb-sub">Build a GPS-denied navigation stack in C++20 and package it for a public demo on Day 17.</p></div>' +
       '<div class="wb-prog"><div class="wb-pct">' + scPct + '%</div><div class="wb-bar"><i style="width:' + scPct + '%"></i></div><div class="wb-lbl">built</div></div>'));
     var body = el("div", { "class": "week-body wp-body" });
     var top = el("div", { "class": "wp-top" });
@@ -284,9 +300,10 @@
 
   // ---------- day: checklist on the left, the resource on the right ----------
   function dayView(v, k) {
-    var d = /^w/.test(k) ? byKey(k) : byNum(k), n;
+    var d = /^w/.test(k) ? byKey(k) : byNum(k);
     if (!d) { v.appendChild(el("p", null, "No such day.")); return; }
-    n = d.n;
+    document.body.classList.add("plan-page", "day-page");
+    document.title = d.label + " · " + d.theme + " | C++ refresh";
     var di = idx(d), prevD = PLAN.days[di - 1], nextD = PLAN.days[di + 1];
 
     var steps = [];
@@ -296,19 +313,45 @@
       });
     });
 
+    var date = dateFor(d);
+    var hero = el("section", { "class": "plan-hero day-hero" },
+      '<div class="day-meta">' + d.label + ' · ' + badgeText(d, true) + ' · 6–8 hours' +
+      (date ? ' · ' + date : '') + (todayN() === d.n ? ' · Today' : '') + '</div><h1>' + d.theme + '</h1>');
+    var startBtn = el("button", { type: "button", "class": "plan-action" });
+    hero.appendChild(startBtn);
+    v.appendChild(hero);
+
     var layout = el("div", { "class": "day" });
     var left = el("div", { "class": "checklist" });
     var pane = el("aside", { "class": "pane", "aria-label": "Resource viewer" });
-    layout.appendChild(left); layout.appendChild(pane);
+    var outline = el("nav", { "class": "outline", "aria-label": "Day sections" },
+      '<div class="outline-head"><strong>Day progress</strong><b></b></div>' +
+      '<div class="bar"><i></i></div><small aria-live="polite"></small>');
+    var toggle = el("button", { "class": "outline-toggle", type: "button", "aria-expanded": "false",
+      "aria-controls": "shortcuts" }, "Jump to section");
+    toggle.onclick = function () {
+      toggle.setAttribute("aria-expanded", toggle.getAttribute("aria-expanded") !== "true");
+    };
+    outline.appendChild(toggle);
+    var shortcuts = el("div", { "class": "shortcuts", id: "shortcuts" });
+    outline.appendChild(shortcuts);
+    layout.appendChild(outline); layout.appendChild(left); layout.appendChild(pane);
     v.appendChild(layout);
 
-    left.appendChild(el("p", { "class": "muted" }, d.label + " · " + (di + 1) + " of " + PLAN.days.length + (dateFor(d) ? " · " + dateFor(d) : "") + " · 6 to 8 hours" +
-      (todayN() === d.n ? " · today" : "")));
-    left.appendChild(el("h1", null, d.theme + '<span class="badge ' + d.kind + '">' + badgeText(d, true) + "</span>"));
-    var pctLine = el("p", { "class": "sub" });
-    left.appendChild(pctLine);
-    var startBtn = el("button", { "class": "btn primary" });
-    left.appendChild(el("p")).appendChild(startBtn);
+    var counts = [];
+    function addShortcut(card, title, section) {
+      var jump = el("button", { type: "button" }, '<span>' + title + '</span><small></small>');
+      var counter = jump.querySelector("small");
+      if (section) {
+        counts.push({ node: counter, items: steps.filter(function (item) { return item.sec === section; }) });
+      } else counter.textContent = "↓";
+      card.tabIndex = -1;
+      jump.onclick = function () {
+        card.scrollIntoView({ block: "start" });
+        card.focus({ preventScroll: true });
+      };
+      shortcuts.appendChild(jump);
+    }
 
     var lis = {}, cur = -1;
     function nextOpen(from) {
@@ -316,10 +359,22 @@
       return -1;
     }
     function refresh() {
-      pctLine.textContent = dayPct(d) + "% of today's items ticked";
+      var pct = dayPct(d);
+      var total = 0;
+      counts.forEach(function (group) {
+        var done = group.items.filter(function (item) { return state.checks[item.id]; }).length;
+        total += done;
+        group.node.textContent = done + " / " + group.items.length;
+        group.node.parentNode.classList.toggle("complete", done === group.items.length);
+      });
+      outline.querySelector("b").textContent = pct + "%";
+      outline.querySelector(".bar i").style.width = pct + "%";
+      outline.querySelector("small").textContent = total + " of " + steps.length + " items complete";
       var k = nextOpen(0);
       startBtn.textContent = k < 0 ? "Day complete: review" : (k === 0 ? "Start the day" : "Continue: " + steps[k].label + " item " + (steps[k].i + 1));
-      overall(); nav(dayHref(d));
+      overall();
+      var selected = document.querySelector(".day-switch option:checked");
+      if (selected) selected.textContent = selected.textContent.replace(/ ✓$/, "") + (pct === 100 ? " ✓" : "");
     }
     function setCheck(step, on) {
       if (on) state.checks[step.id] = 1; else delete state.checks[step.id];
@@ -333,7 +388,8 @@
     SECTIONS.forEach(function (s) {
       var card = el("section", { "class": "card sec sec-" + s[0] });
       var sl = secLabel(d, s), sn = secNote(d, s);
-      card.appendChild(el("div", { "class": "sec-h" }, "<h3>" + sl + "</h3>" + (sn ? "<small>" + sn + "</small>" : "")));
+      addShortcut(card, sl, s[0]);
+      card.appendChild(el("div", { "class": "sec-h" }, "<h2>" + sl + "</h2>" + (sn ? "<small>" + sn + "</small>" : "")));
       var ul = el("ul", { "class": "items" });
       steps.forEach(function (step, k) {
         if (step.sec !== s[0]) return;
@@ -355,8 +411,9 @@
       left.appendChild(card);
     });
 
-    var notes = el("section", { "class": "card" }, '<div class="sec-h"><h3>Notes and gaps</h3><small>Saved as you type</small></div>');
-    var ta = el("textarea", { placeholder: "One-line notes per topic, gaps to revisit on Day 18..." });
+    var notes = el("section", { "class": "card notes" }, '<div class="sec-h"><h2>Notes and gaps</h2><small>Saved as you type</small></div>');
+    addShortcut(notes, "Notes and gaps");
+    var ta = el("textarea", { "aria-label": "Notes and gaps", placeholder: "One-line notes per topic, gaps to revisit on Day 18..." });
     ta.value = state.notes[d.n] || "";
     ta.addEventListener("input", function () { state.notes[d.n] = ta.value; save(); });
     notes.appendChild(ta);
@@ -364,6 +421,7 @@
 
     var pager = el("div", { "class": "pager" });
     pager.appendChild(prevD ? el("a", { "class": "btn", href: dayHref(prevD) }, "← " + prevD.label) : el("span"));
+    if (nextD) pager.appendChild(el("a", { "class": "back-plan", href: "#/" }, "Full plan"));
     pager.appendChild(nextD ? el("a", { "class": "btn primary", href: dayHref(nextD) }, nextD.label + " →") : el("a", { "class": "btn", href: "#/" }, "Full plan"));
     left.appendChild(pager);
 
@@ -407,10 +465,11 @@
         if (step.sec === "depth" && d.refs && d.refs.length) c.appendChild(el("div", null, chipsHTML(d)));
         if (step.sec === "problems") c.appendChild(el("p", { "class": "muted" }, "Solve it on LeetCode in another tab, then come back and tick it."));
         if (step.sec === "build") {
-          c.appendChild(el("p", { "class": "muted" }, "Links above open in this pane. Use the notes box on the left for anything to revisit."));
+          c.appendChild(el("p", { "class": "muted" }, "Links above open in this pane. Use Notes and gaps for anything to revisit."));
         }
         pBody.appendChild(c);
       }
+      pBody.scrollTop = 0;
       paneFoot();
     }
     function paneFoot() {
@@ -421,7 +480,10 @@
       prev.addEventListener("click", function () { open(cur - 1); });
       var done = !!state.checks[step.id];
       var tick = el("button", { "class": "btn" + (done ? "" : " ok") }, done ? "Untick" : "Tick");
-      tick.addEventListener("click", function () { setCheck(step, !state.checks[step.id]); });
+      tick.addEventListener("click", function () {
+        setCheck(step, !state.checks[step.id]);
+        pFoot.children[1].focus({ preventScroll: true });
+      });
       var nxt = el("button", { "class": "btn primary" }, done ? "Next →" : "Tick and next →");
       nxt.addEventListener("click", function () {
         if (!state.checks[step.id]) setCheck(step, true);
@@ -434,13 +496,29 @@
     }
     function finished() {
       pHead.innerHTML = '<div class="p-title">' + d.label + " complete</div>";
-      var tools = el("div", { "class": "p-tools" }), x = el("button", { "class": "btn" }, "✕");
+      var tools = el("div", { "class": "p-tools" }), x = el("button", { "class": "btn", "aria-label": "Close viewer" }, "✕");
       x.addEventListener("click", close); tools.appendChild(x); pHead.appendChild(tools);
       pBody.className = "p-body text";
       pBody.innerHTML = '<div class="p-card"><p>Every item for today is ticked.</p>' +
-        (nextD ? '<p><a class="btn primary" href="' + dayHref(nextD) + '">Go to ' + nextD.label + " →</a></p>" : "") + "</div>";
+        (nextD ? '<p><a class="btn primary" href="' + dayHref(nextD) + '">Go to ' + nextD.label + " →</a></p>" : '<p><a class="btn primary" href="#/">Full plan</a></p>') + "</div>";
       pFoot.innerHTML = "";
+      focusViewer();
       Object.keys(lis).forEach(function (k) { lis[k].classList.remove("current"); });
+    }
+    function focusViewer() {
+      syncViewerFocus();
+      pHead.querySelector("button").focus({ preventScroll: true });
+    }
+    function revealViewer() {
+      var first = !layout.classList.contains("open");
+      layout.classList.add("open");
+      document.body.classList.add("wide", "viewing");
+      if (window.innerWidth > 900) {
+        if (first && layout.getBoundingClientRect().top > document.querySelector(".top").offsetHeight + 14) {
+          layout.scrollIntoView({ block: "start" });
+        }
+        if (cur >= 0) lis[steps[cur].id].scrollIntoView({ block: "nearest" });
+      }
     }
     function open(k, href) {
       if (k < 0 || k >= steps.length) return;
@@ -448,10 +526,9 @@
       Object.keys(lis).forEach(function (id) { lis[id].classList.remove("current"); });
       var li = lis[steps[k].id];
       li.classList.add("current");
-      layout.classList.add("open");
-      document.body.classList.add("wide", "viewing");
+      revealViewer();
       show(href || steps[k].href);
-      if (li.scrollIntoView && window.innerWidth > 900) li.scrollIntoView({ block: "nearest" });
+      focusViewer();
     }
     // Show the visitor's own copy of a book at the found page.
     function openBook(k, href, label) {
@@ -460,8 +537,7 @@
         Object.keys(lis).forEach(function (id) { lis[id].classList.remove("current"); });
         lis[steps[k].id].classList.add("current");
       }
-      layout.classList.add("open");
-      document.body.classList.add("wide", "viewing");
+      revealViewer();
       pHead.innerHTML = '<div class="p-crumb">Depth · your copy</div><div class="p-title">' + esc(label) + "</div>";
       var tools = el("div", { "class": "p-tools" });
       tools.appendChild(el("a", { "class": "btn", href: href, target: "_blank", rel: "noopener" }, "Open in new tab ↗"));
@@ -471,12 +547,20 @@
       pBody.innerHTML = ""; pBody.className = "p-body page";
       pBody.appendChild(el("iframe", { src: href, title: label }));
       if (cur >= 0) paneFoot(); else pFoot.innerHTML = "";
+      focusViewer();
     }
     function close() {
+      var active = cur >= 0 && lis[steps[cur].id];
       layout.classList.remove("open");
+      pBody.innerHTML = "";
       document.body.classList.remove("viewing");
+      syncViewerFocus();
       Object.keys(lis).forEach(function (id) { lis[id].classList.remove("current"); });
       cur = -1;
+      if (active) {
+        active.scrollIntoView({ block: "nearest" });
+        active.querySelector(".open").focus({ preventScroll: true });
+      }
     }
 
     startBtn.addEventListener("click", function () {
@@ -519,21 +603,61 @@
     refresh();
   }
 
+  function toolHeader(v, page, title, description, meta) {
+    document.body.classList.add("plan-page", "tools-page", page + "-page");
+    document.title = title + " | C++ refresh";
+    var hero = el("section", { "class": "plan-hero tool-hero" },
+      '<div class="day-meta">' + meta + '</div><h1>' + title + '</h1><p>' + description + '</p>');
+    v.appendChild(hero);
+  }
+
   function bank(v) {
-    v.appendChild(el("h1", null, "C++ rapid-fire bank"));
-    v.appendChild(el("p", { "class": "sub" }, "Answer each out loud in under a minute, then check yourself against the short answer and tick it."));
-    var card = el("section", { "class": "card" }), ul = el("ul", { "class": "items" });
-    PLAN.bank.rows.forEach(function (r) {
-      var id = "bank-" + r[0], li = el("li"), cb = el("input", { type: "checkbox", "aria-label": "Question " + r[0] });
+    var rows = PLAN.bank.rows;
+    toolHeader(v, "bank", "C++ rapid-fire", "Answer out loud, reveal the answer, then tick the question.", rows.length + " questions · Under a minute each");
+    var layout = el("div", { "class": "practice-layout" });
+    var index = el("nav", { "class": "outline", "aria-label": "Question navigator" },
+      '<div class="outline-head"><strong>Practice progress</strong><b></b></div>' +
+      '<div class="bar"><i></i></div><small aria-live="polite"></small>');
+    var jumps = el("div", { "class": "question-jumps" });
+    index.appendChild(jumps);
+    var list = el("ul", { "class": "items questions" });
+    function refreshPractice() {
+      var done = rows.filter(function (r) { return state.checks["bank-" + r[0]]; }).length;
+      var pct = Math.round(100 * done / rows.length) + "%";
+      index.querySelector("b").textContent = pct;
+      index.querySelector(".bar i").style.width = pct;
+      index.querySelector("small").textContent = done + " of " + rows.length + " questions complete";
+    }
+    rows.forEach(function (r) {
+      var id = "bank-" + r[0], label = "Question " + r[0];
+      var li = el("li", { tabindex: "-1" });
+      var cb = el("input", { type: "checkbox", "aria-label": label });
+      var jump = el("button", { type: "button" }, r[0]);
+      jump.onclick = function () {
+        li.scrollIntoView({ block: "start" });
+        li.focus({ preventScroll: true });
+      };
+      jumps.appendChild(jump);
+      function paint() {
+        li.classList.toggle("answered", cb.checked);
+        jump.classList.toggle("complete", cb.checked);
+        jump.setAttribute("aria-label", label + (cb.checked ? ", complete" : ""));
+      }
       cb.checked = !!state.checks[id];
-      cb.addEventListener("change", function () { if (cb.checked) state.checks[id] = 1; else delete state.checks[id]; save(); });
+      paint();
+      cb.addEventListener("change", function () {
+        if (cb.checked) state.checks[id] = 1; else delete state.checks[id];
+        save(); paint(); refreshPractice();
+      });
       li.appendChild(cb);
       var ans = (PLAN.answers || {})[r[0]];
-      li.appendChild(el("div", { "class": "txt" }, "<strong>" + r[0] + ".</strong> " + r[1] + ' <span class="muted">· ' + r[2] + "</span>" +
+      li.appendChild(el("div", { "class": "txt" }, '<div class="prompt"><span>' + r[0] + '.</span> ' + r[1] + '</div>' +
+        '<div class="source">' + r[2] + ' ↗</div>' +
         (ans ? '<details class="ans"><summary><span class="sa">Show answer</span><span class="ha">Hide answer</span></summary><p>' + ans + "</p></details>" : "")));
-      ul.appendChild(li);
+      list.appendChild(li);
     });
-    card.appendChild(ul); v.appendChild(card);
+    refreshPractice();
+    layout.appendChild(index); layout.appendChild(list); v.appendChild(layout);
   }
 
   // ---------- books: each visitor's own PDFs, kept in this browser ----------
@@ -654,14 +778,21 @@
   });
 
   var shutBooks = (function () { try { return JSON.parse(localStorage.getItem("cpp-refresh-bookfold-v1")) || {}; } catch (x) { return {}; } })();
+  function saveBookChanges() {
+    saveBooks();
+    // Indexing can finish after the reader has already opened a lesson.
+    if (location.hash === "#/books") render();
+  }
   function books(v) {
-    v.appendChild(el("h1", null, "Books for depth"));
-    v.appendChild(el("p", { "class": "sub" }, "If you have a PDF of a book, add it here. The site finds the page of every item, chapter and section the plan uses, and the Depth cells open your copy at that page. " +
-      "Your PDFs stay in this browser. If you sign in on the Progress page, they're also kept in your own private storage so your other browsers can open them. Nobody else can see them."));
-    v.appendChild(el("p", { "class": "muted" }, "Pages come from the PDF's own bookmarks first, then from its headings, and each one is checked against the expected title, so different copies and editions still land right. " +
-      "A page marked ? had no matching title: check it and set the number by hand if it's off. A scanned PDF with no text needs bookmarks or pages set by hand."));
-    PLAN.booklist.forEach(function (b) {
-      var refs = bookRefs(b.id); if (!refs.length) return;
+    var available = PLAN.booklist.filter(function (book) { return bookRefs(book.id).length; });
+    var added = available.filter(function (book) { return bookMeta[book.id]; }).length;
+    toolHeader(v, "books", "Books for depth", "Add your PDFs to open the right chapter from each day’s Depth section.", added + " of " + available.length + " books added");
+    v.appendChild(el("details", { "class": "guide book-guide" },
+      '<summary>How PDF matching and storage work</summary>' +
+      '<p>We check bookmarks first, then headings. If a title does not match, check the entry marked “?” and edit its PDF page number. Scans without text need bookmarks or manual page numbers.</p>' +
+      '<p>PDFs stay in this browser. When you sign in, copies up to 100 MB can sync privately to your account for use on other devices.</p>'));
+    available.forEach(function (b) {
+      var refs = bookRefs(b.id);
       var m = bookMeta[b.id];
       var card = el("section", { "class": "card book" });
       var head = el("div", { "class": "sec-h" }, "<h3>" + esc(b.title) + "</h3><small>" + refs.length + " references, used on Day" + (function () {
@@ -669,11 +800,12 @@
         ds.sort(function (a, c) { return a - c; });
         return (ds.length > 1 ? "s " : " ") + ds.join(", ");
       })() + "</small>");
+      head.prepend(el("span", { "class": "book-spine", "aria-hidden": "true" }));
       card.appendChild(head);
       var row = el("div", { "class": "row" });
       var file = el("input", { type: "file", accept: "application/pdf,.pdf", hidden: "" });
-      var add = el("button", { "class": "btn" + (m ? "" : " primary") }, m ? "Replace PDF" : "Add your PDF");
-      var status = el("span", { "class": "muted" });
+      var add = el("button", { "class": "btn" + (m ? "" : " primary"), "aria-label": (m ? "Replace PDF for " : "Add your PDF for ") + b.title }, m ? "Replace PDF" : "Add your PDF");
+      var status = el("span", { "class": "muted", role: "status" });
       add.addEventListener("click", function () { file.click(); });
       file.addEventListener("change", function () {
         var f = file.files[0]; if (!f) return;
@@ -683,7 +815,7 @@
           return indexBook(b.id, f, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
         }).then(function (r) {
           bookMeta[b.id] = { name: f.name, size: f.size, numPages: r.numPages, pages: r.pages, at: new Date().toISOString() };
-          saveBooks(); render();
+          saveBookChanges();
           if (signedIn()) uploadBook(b.id, f);
         }).catch(function (err) {
           add.disabled = false;
@@ -698,14 +830,14 @@
           getBlob(b.id).then(function (blob) {
             if (!blob) throw new Error("the PDF is no longer stored in this browser; add it again");
             return indexBook(b.id, blob, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
-          }).then(function (r) { bookMeta[b.id].pages = r.pages; bookMeta[b.id].numPages = r.numPages; saveBooks(); render(); })
+          }).then(function (r) { bookMeta[b.id].pages = r.pages; bookMeta[b.id].numPages = r.numPages; saveBookChanges(); })
             .catch(function (err) { again.disabled = false; status.textContent = "Couldn't read it: " + (err && err.message ? err.message : err); });
         });
-        var rm = el("button", { "class": "btn" }, "Remove");
+        var rm = el("button", { "class": "btn danger" }, "Remove");
         rm.addEventListener("click", function () {
           if (!confirm("Remove your copy of " + b.title + (signedIn() && cloudBooks[b.id] ? " from this browser and your account?" : " from this browser?"))) return;
           idb("readwrite", function (st) { return st.delete(b.id); }).then(function () {
-            dropURL(b.id); delete bookMeta[b.id]; saveBooks(); render();
+            dropURL(b.id); delete bookMeta[b.id]; saveBookChanges();
             if (signedIn() && cloudBooks[b.id]) cloudDeleteBook(b.id);
           });
         });
@@ -713,7 +845,7 @@
         var nf = refs.filter(function (r) { return m.pages[r.key]; }).length;
         var nb = refs.filter(function (r) { return m.pages[r.key] && m.pages[r.key].how === "bookmark"; }).length;
         var nq = refs.filter(function (r) { return m.pages[r.key] && !m.pages[r.key].ok; }).length;
-        status.textContent = m.name + " · " + m.numPages + " pages · found " + nf + " of " + refs.length + " (" + nb + " from bookmarks)" + (nq ? " · " + nq + " to check" : "");
+        status.textContent = m.name + " · " + m.numPages + (m.numPages === 1 ? " page" : " pages") + " · found " + nf + " of " + refs.length + " (" + nb + " from bookmarks)" + (nq ? " · " + nq + " to check" : "");
       }
       row.appendChild(status);
       if (m) {
@@ -737,7 +869,7 @@
             var p = parseInt(inp.value, 10);
             if (p >= 1 && p <= (m.numPages || 9999)) m.pages[r.key] = { p: p, how: "manual", ok: true };
             else delete m.pages[r.key];
-            saveBooks(); render();
+            saveBookChanges();
           });
           td.appendChild(inp);
           if (f && f.label) td.appendChild(el("span", { "class": "muted" }, " printed p. " + esc(f.label)));
@@ -750,6 +882,9 @@
             o.appendChild(ob);
           }
           tr.appendChild(o);
+          Array.from(tr.cells).forEach(function (cell, i) {
+            cell.setAttribute("data-label", t.tHead.rows[0].cells[i].textContent);
+          });
           tb.appendChild(tr);
         });
         t.appendChild(tb);
@@ -760,9 +895,16 @@
         if (shutBooks[b.id]) card.classList.add("shut");
         head.appendChild(el("span", { "class": "fold-ic", "aria-hidden": "true" }, "▾"));
         head.setAttribute("title", "Show or hide the pages found");
+        head.setAttribute("role", "button");
+        head.tabIndex = 0;
+        head.setAttribute("aria-expanded", String(!shutBooks[b.id]));
+        head.onkeydown = function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); head.click(); }
+        };
         var flip = function (e) {
           if (e.target.closest("button, input, a, label, select, textarea")) return;
           var shut = card.classList.toggle("shut");
+          head.setAttribute("aria-expanded", String(!shut));
           if (shut) shutBooks[b.id] = 1; else delete shutBooks[b.id];
           try { localStorage.setItem("cpp-refresh-bookfold-v1", JSON.stringify(shutBooks)); } catch (x) {}
         };
@@ -777,14 +919,18 @@
   }
 
   function settings(v) {
-    v.appendChild(el("h1", null, "Your progress"));
-    v.appendChild(el("p", { "class": "sub" }, signedIn() ? "Saved in this browser and in your account." : "Saved in this browser. Sign in to keep it in your account and pick up in any browser."));
-    v.appendChild(accountCard());
-
-    var c1 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Your dates</h3><small>Optional. Set the date you start Day 1 and each day gets a date; add any days off and the plan skips them.</small></div>');
+    var completed = PLAN.days.filter(function (d) { return dayPct(d) === 100; }).length;
+    var all = PLAN.days.flatMap(ids);
+    var checked = all.filter(function (id) { return state.checks[id]; }).length;
+    toolHeader(v, "settings", "Your progress", signedIn() ? "Your study data syncs across signed-in devices." : "Your progress is saved in this browser.",
+      completed + " of " + PLAN.days.length + " days complete · " + checked + " of " + all.length + " items");
+    var panels = el("div", { "class": "settings-grid" });
+    v.appendChild(panels);
+    panels.appendChild(accountCard());
+    var c1 = el("section", { "class": "card schedule" }, '<div class="sec-h"><h3>Your dates</h3><small>Set a start date for Day 1. The plan skips any days off you add.</small></div>');
     var r1 = el("div", { "class": "row" });
-    r1.appendChild(el("label", null, "Start date "));
-    var inp = el("input", { type: "date", value: state.start });
+    r1.appendChild(el("label", { for: "start-date" }, "Start date"));
+    var inp = el("input", { type: "date", id: "start-date", value: state.start });
     inp.addEventListener("change", function () { state.start = inp.value || ""; save(); render(); });
     r1.appendChild(inp);
     if (state.start) {
@@ -794,8 +940,8 @@
     }
     c1.appendChild(r1);
     var r2 = el("div", { "class": "row" });
-    r2.appendChild(el("label", null, "Add a day off "));
-    var offIn = el("input", { type: "date" });
+    r2.appendChild(el("label", { for: "day-off" }, "Day off"));
+    var offIn = el("input", { type: "date", id: "day-off" });
     var addOff = el("button", { "class": "btn" }, "Add");
     addOff.addEventListener("click", function () {
       if (offIn.value && state.off.indexOf(offIn.value) < 0) { state.off.push(offIn.value); state.off.sort(); save(); render(); }
@@ -814,9 +960,9 @@
     }
     var sc = schedule();
     if (sc) c1.appendChild(el("p", { "class": "muted" }, "Day 1 is " + dateFor(PLAN.days[0]) + ", Day 5 is " + dateFor(PLAN.days[4]) + " and Day " + PLAN.days.length + " is " + dateFor(PLAN.days[PLAN.days.length - 1]) + "."));
-    v.appendChild(c1);
+    panels.appendChild(c1);
 
-    var c2 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Move progress to another browser</h3></div>');
+    var c2 = el("section", { "class": "card backup" }, '<div class="sec-h"><h3>Back up or move progress</h3><small>Export your checkmarks, notes and dates as a JSON file. Importing a file replaces your current progress.</small></div>');
     var row = el("div", { "class": "row" });
     var exp = el("button", { "class": "btn" }, "Export progress");
     exp.addEventListener("click", function () {
@@ -838,12 +984,15 @@
         } catch (e) { alert("That file is not a progress export."); }
       });
     });
-    var reset = el("button", { "class": "btn" }, "Reset all progress");
+    var reset = el("button", { "class": "btn danger" }, "Reset all progress");
     reset.addEventListener("click", function () {
       if (confirm("Clear every tick and note in this browser?")) { state = { checks: {}, notes: {}, start: state.start, off: state.off }; save(); render(); }
     });
-    [exp, imp, reset, file].forEach(function (b) { row.appendChild(b); });
-    c2.appendChild(row); v.appendChild(c2);
+    [exp, imp, file].forEach(function (b) { row.appendChild(b); });
+    c2.appendChild(row); panels.appendChild(c2);
+    var clear = el("section", { "class": "card clear" },
+      '<div class="sec-h"><h3>Reset progress</h3><small>Clear all checkmarks and notes. Your dates and books stay in place.</small></div>');
+    clear.appendChild(reset); panels.appendChild(clear);
   }
 
   // ---------- account: GitHub sign-in, synced progress, books kept in your account ----------
@@ -1010,7 +1159,7 @@
   function accountCard() {
     var c = el("section", { "class": "card account" });
     if (!signedIn()) {
-      c.innerHTML = '<div class="sec-h"><h3>Your account</h3><small>Sign in with GitHub to keep your ticks, notes, dates and book PDFs in your account and pick up in any browser. Your PDFs are private to you.</small></div>';
+      c.innerHTML = '<div class="sec-h"><h3>Your account</h3><small>Sign in with GitHub to sync checkmarks, notes, dates and private book PDFs across devices.</small></div>';
       var row = el("div", { "class": "row" });
       var go = el("a", { "class": "btn primary gh", href: loginHref() }, "Sign in with GitHub");
       row.appendChild(go);
@@ -1068,16 +1217,39 @@
     });
   }
 
+  // Keep keyboard navigation inside the viewer only while it covers the whole screen.
+  function syncViewerFocus() {
+    var fullScreen = document.body.classList.contains("viewing") && window.matchMedia("(max-width: 900px)").matches;
+    document.querySelectorAll(".top, .day-hero, .checklist, .foot").forEach(function (part) {
+      part.inert = fullScreen;
+    });
+  }
+
   // ---------- router ----------
   function setTopH() {
     var h = document.querySelector(".top");
     if (h) document.documentElement.style.setProperty("--top-h", h.offsetHeight + "px");
   }
+  // Remember the overview while navigating within this tab, including browser Back.
+  var planPosition = null, pageTitle = document.title;
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   function render() {
     var route = location.hash || "#/";
     var v = document.getElementById("view");
+    if (v.querySelector(".phase")) {
+      planPosition = {
+        y: window.scrollY,
+        guide: v.querySelector(".guide").open,
+        expanded: Array.from(v.querySelectorAll(".lesson"), function (item) { return item.open; })
+      };
+    }
+    document.title = pageTitle;
+    // Keep a book or date editor in view after a local update.
+    var samePage = v.dataset.route === route && (route === "#/books" || route === "#/settings");
+    var previousY = samePage ? window.scrollY : 0;
+    v.dataset.route = route;
     v.innerHTML = "";
-    document.body.classList.remove("wide", "viewing", "plan-page");
+    document.body.classList.remove("wide", "viewing", "plan-page", "day-page", "tools-page", "bank-page", "books-page", "settings-page");
     var m = route.match(/^#\/day\/(w?\d+)$/);
     if (m && /^w/.test(m[1]) && byKey(m[1])) { location.replace(dayHref(byKey(m[1]))); return; }
     if (m) dayView(v, m[1]);
@@ -1085,11 +1257,16 @@
     else if (route === "#/books") books(v);
     else if (route === "#/settings") settings(v);
     else { route = "#/"; overview(v); }
-    nav(route); overall(); paintAcct(); setTopH();
-    window.scrollTo(0, 0);
+    document.querySelector(".home-link b").textContent = document.body.classList.contains("plan-page") ? "Society of Mind" : "Courses";
+    nav(route); overall(); paintAcct(); setTopH(); syncViewerFocus();
+    if (route === "#/" && planPosition) {
+      v.querySelector(".guide").open = planPosition.guide;
+      v.querySelectorAll(".lesson").forEach(function (item, i) { item.open = planPosition.expanded[i]; });
+      window.scrollTo(0, planPosition.y);
+    } else window.scrollTo(0, previousY);
   }
   window.addEventListener("hashchange", render);
-  window.addEventListener("resize", setTopH);
+  window.addEventListener("resize", function () { setTopH(); syncViewerFocus(); });
   cloudStart();
   render();
 
