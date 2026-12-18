@@ -1,15 +1,14 @@
 window.PLAN = {
  "title": "C++ refresher with a robotics flavor",
- "lead": "Four warm-up days at 3 to 4 hours rebuild the basics by hand, then fourteen days at 6 hours a day. Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in. Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026.",
+ "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in. Every link was checked on 14 Dec 2026 and every video on 18 Dec 2026.",
  "days": [
   {
    "n": "w1",
-   "date": "Sat 19 Dec",
+   "num": 1,
    "theme": "Core syntax and the compile loop",
    "week": 0,
-   "off": 0,
-   "label": "Warm-up 1",
-   "short": "W1",
+   "label": "Day 1",
+   "short": "Day 1",
    "kind": "warmup",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/introduction-to-pointers/\" target=\"_blank\" rel=\"noopener\">Pointers</a>",
@@ -37,6 +36,15 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Hands-on, about 50 lines each.</strong> Compile every file with <code>g++ -std=c++20 -Wall -Wextra -g file.cpp</code>. (1) Swap two ints three ways: by value (watch it fail), by pointer, by reference. (2) <code>struct Point { double x, y; }</code> and a <code>distance(const Point&amp;, const Point&amp;)</code> function. (3) A const drill: declare <code>const int*</code>, <code>int* const</code> and <code>const int&amp;</code>, then try assignments and read each compiler error. (4) Read numbers from stdin into a <code>std::vector&lt;int&gt;</code> and print min, max and mean.",
    "depth": "A Tour of C++ ch. 1 (The Basics)",
+   "refs": [
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "1",
+     "l": "Ch. 1",
+     "t": "The Basics"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/two-sum/\" target=\"_blank\" rel=\"noopener\">1 Two Sum</a>",
     "<a href=\"https://leetcode.com/problems/valid-palindrome/\" target=\"_blank\" rel=\"noopener\">125 Valid Palindrome</a>",
@@ -46,12 +54,11 @@ window.PLAN = {
   },
   {
    "n": "w2",
-   "date": "Sun 20 Dec",
+   "num": 2,
    "theme": "Classes and object lifetime",
    "week": 0,
-   "off": 1,
-   "label": "Warm-up 2",
-   "short": "W2",
+   "label": "Day 2",
+   "short": "Day 2",
    "kind": "warmup",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/introduction-to-classes/\" target=\"_blank\" rel=\"noopener\">Classes</a>",
@@ -77,6 +84,22 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Hands-on, about 50 lines each.</strong> (1) A <code>Noisy</code> class that prints in its constructor and destructor; make one in a scope, in a vector and as a function argument, and predict the print order before you run it. (2) A <code>Stack</code> class over <code>std::vector&lt;int&gt;</code> with push, pop, top and empty, data kept private. (3) A <code>Timer</code> that prints elapsed milliseconds in its destructor, your first taste of RAII. (4) Give <code>Noisy</code> a copy constructor that prints, then count the copies made by pass by value versus <code>const&amp;</code>.",
    "depth": "A Tour of C++ ch. 2 (User-Defined Types) and ch. 10.2 (Strings)",
+   "refs": [
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "2",
+     "l": "Ch. 2",
+     "t": "User-Defined Types"
+    },
+    {
+     "b": "tour",
+     "k": "section",
+     "x": "10.2",
+     "l": "§ 10.2",
+     "t": "Strings"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/design-hashset/\" target=\"_blank\" rel=\"noopener\">705 Design HashSet</a>",
     "<a href=\"https://leetcode.com/problems/implement-queue-using-stacks/\" target=\"_blank\" rel=\"noopener\">232 Implement Queue using Stacks</a>",
@@ -86,12 +109,11 @@ window.PLAN = {
   },
   {
    "n": "w3",
-   "date": "Mon 21 Dec",
+   "num": 3,
    "theme": "The standard library by hand",
    "week": 0,
-   "off": 2,
-   "label": "Warm-up 3",
-   "short": "W3",
+   "label": "Day 3",
+   "short": "Day 3",
    "kind": "warmup",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/introduction-to-iterators/\" target=\"_blank\" rel=\"noopener\">Iterators</a>",
@@ -114,6 +136,22 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Hands-on, about 50 lines each.</strong> (1) Word counter: read text, count words in a <code>std::unordered_map&lt;std::string, int&gt;</code>, then print the top 10 by sorting a vector of pairs with a lambda. (2) Remove duplicates two ways: with <code>std::set</code>, then with <code>sort</code>, <code>unique</code> and <code>erase</code>. (3) Fill a <code>std::map</code> and an <code>std::unordered_map</code> with the same keys and compare the print order. (4) Use <code>find_if</code>, <code>count_if</code> and <code>transform</code> with lambdas that capture by value and by reference.",
    "depth": "A Tour of C++ ch. 12 (Containers) and ch. 13 (Algorithms)",
+   "refs": [
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "12",
+     "l": "Ch. 12",
+     "t": "Containers"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "13",
+     "l": "Ch. 13",
+     "t": "Algorithms"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/valid-anagram/\" target=\"_blank\" rel=\"noopener\">242 Valid Anagram</a>",
     "<a href=\"https://leetcode.com/problems/contains-duplicate/\" target=\"_blank\" rel=\"noopener\">217 Contains Duplicate</a>",
@@ -123,12 +161,11 @@ window.PLAN = {
   },
   {
    "n": "w4",
-   "date": "Tue 22 Dec",
+   "num": 4,
    "theme": "Memory, smart pointers, a first CMake project",
    "week": 0,
-   "off": 3,
-   "label": "Warm-up 4",
-   "short": "W4",
+   "label": "Day 4",
+   "short": "Day 4",
    "kind": "warmup",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/the-stack-and-the-heap/\" target=\"_blank\" rel=\"noopener\">The stack and the heap</a>",
@@ -152,21 +189,29 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Hands-on, about 50 lines each.</strong> (1) Allocate an array with <code>new[]</code>, skip the <code>delete[]</code>, then catch the leak with <code>-fsanitize=address</code>. (2) Rewrite it with <code>std::unique_ptr&lt;int[]&gt;</code>, then with <code>std::vector</code>, and watch the leak go. (3) A small linked list whose <code>next</code> is a <code>std::unique_ptr&lt;Node&gt;</code>: push_front, print, reverse. (4) Put two of this week's files in one CMake project with <code>add_executable</code>, then build with <code>cmake -S . -B build &amp;&amp; cmake --build build</code>.",
    "depth": "A Tour of C++ ch. 15.2 (unique_ptr and shared_ptr)",
+   "refs": [
+    {
+     "b": "tour",
+     "k": "section",
+     "x": "15.2",
+     "l": "§ 15.2",
+     "t": "Pointers"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/reverse-linked-list/\" target=\"_blank\" rel=\"noopener\">206 Reverse Linked List</a>",
     "<a href=\"https://leetcode.com/problems/merge-two-sorted-lists/\" target=\"_blank\" rel=\"noopener\">21 Merge Two Sorted Lists</a>",
     "<a href=\"https://leetcode.com/problems/linked-list-cycle/\" target=\"_blank\" rel=\"noopener\">141 Linked List Cycle</a>"
    ],
-   "done": "You can draw where a local, a <code>new</code> object and a <code>unique_ptr</code> live, fix a leak that ASan reports, and set up a two-file CMake project from nothing. Day 1 grows this project."
+   "done": "You can draw where a local, a <code>new</code> object and a <code>unique_ptr</code> live, fix a leak that ASan reports, and set up a two-file CMake project from nothing. Day 5 grows this project."
   },
   {
    "n": 1,
-   "date": "Thu 24 Dec",
+   "num": 5,
    "theme": "Toolchain, value model, RAII",
    "week": 1,
-   "off": 5,
-   "label": "Day 1",
-   "short": "Day 1",
+   "label": "Day 5",
+   "short": "Day 5",
    "kind": "practice",
    "topics": [
     "<a href=\"https://cmake.org/cmake/help/latest/guide/tutorial/\" target=\"_blank\" rel=\"noopener\">CMake tutorial</a>",
@@ -194,6 +239,29 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Practice.</strong> Set up a <code>cpp-refresh</code> CMake repo with GoogleTest and ASan/UBSan and TSan presets. Write an owning <code>Buffer&lt;T&gt;</code> with all five special members and a heap-free <code>StaticVector&lt;T, N&gt;</code>. (<a href=\"https://google.github.io/googletest/primer.html\" target=\"_blank\" rel=\"noopener\">GoogleTest primer</a>)",
    "depth": "Effective Modern C++ Item 17; A Tour of C++ ch. 5–6",
+   "refs": [
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "17",
+     "l": "Item 17",
+     "t": "Understand special member function generation"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "5",
+     "l": "Ch. 5",
+     "t": "Classes"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "6",
+     "l": "Ch. 6",
+     "t": "Essential Operations"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/lru-cache/\" target=\"_blank\" rel=\"noopener\">146 LRU Cache</a>",
     "<a href=\"https://leetcode.com/problems/min-stack/\" target=\"_blank\" rel=\"noopener\">155 Min Stack</a>",
@@ -204,12 +272,11 @@ window.PLAN = {
   },
   {
    "n": 2,
-   "date": "Fri 25 Dec",
+   "num": 6,
    "theme": "Move semantics, smart pointers",
    "week": 1,
-   "off": 6,
-   "label": "Day 2",
-   "short": "Day 2",
+   "label": "Day 6",
+   "short": "Day 6",
    "kind": "practice",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/rvalue-references/\" target=\"_blank\" rel=\"noopener\">Rvalue references</a>",
@@ -239,6 +306,71 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Practice.</strong> Write your own <code>UniquePtr&lt;T&gt;</code> and a <code>SharedPtr&lt;T&gt;</code> with an atomic refcount control block (<a href=\"https://akcube.github.io/blog/smart-pointers\" target=\"_blank\" rel=\"noopener\">smart pointer walkthrough</a> · <a href=\"https://devblogs.microsoft.com/oldnewthing/20230814-00/?p=108597\" target=\"_blank\" rel=\"noopener\">shared_ptr layout</a>). Then a template <code>HashMap&lt;K, V&gt;</code> with open addressing, tombstones and rehash, a common interview question (<a href=\"https://craftinginterpreters.com/hash-tables.html\" target=\"_blank\" rel=\"noopener\">hash tables</a>).",
    "depth": "Effective Modern C++ Items 14, 18–21, 23–25, 29",
+   "refs": [
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "14",
+     "l": "Item 14",
+     "t": "Declare functions noexcept if they won't emit exceptions"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "18",
+     "l": "Item 18",
+     "t": "Use std::unique_ptr for exclusive-ownership resource management"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "19",
+     "l": "Item 19",
+     "t": "Use std::shared_ptr for shared-ownership resource management"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "20",
+     "l": "Item 20",
+     "t": "Use std::weak_ptr for std::shared_ptr-like pointers that can dangle"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "21",
+     "l": "Item 21",
+     "t": "Prefer std::make_unique and std::make_shared to direct use of new"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "23",
+     "l": "Item 23",
+     "t": "Understand std::move and std::forward"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "24",
+     "l": "Item 24",
+     "t": "Distinguish universal references from rvalue references"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "25",
+     "l": "Item 25",
+     "t": "Use std::move on rvalue references, std::forward on universal references"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "29",
+     "l": "Item 29",
+     "t": "Assume that move operations are not present, not cheap, and not used"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/design-hashmap/\" target=\"_blank\" rel=\"noopener\">706 Design HashMap</a>",
     "<a href=\"https://leetcode.com/problems/design-hashset/\" target=\"_blank\" rel=\"noopener\">705 Design HashSet</a>",
@@ -249,12 +381,11 @@ window.PLAN = {
   },
   {
    "n": 3,
-   "date": "Sat 26 Dec",
+   "num": 7,
    "theme": "STL containers, algorithms, views",
    "week": 1,
-   "off": 7,
-   "label": "Day 3",
-   "short": "Day 3",
+   "label": "Day 7",
+   "short": "Day 7",
    "kind": "project",
    "topics": [
     "<a href=\"https://en.cppreference.com/cpp/container\" target=\"_blank\" rel=\"noopener\">Iterator invalidation table</a>",
@@ -286,6 +417,36 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Waypoint: map.</strong> Create the <code>waypoint</code> repo (CMake, GoogleTest, sanitizer presets, GitHub Actions running tests). Add <code>map::OccupancyGrid</code> (row-major <code>std::vector&lt;uint8_t&gt;</code>, world-to-cell, <code>span</code> row access) and a lidar ray-cast that marks free and occupied cells (<a href=\"https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm\" target=\"_blank\" rel=\"noopener\">Bresenham</a> · <a href=\"https://www.eecs.yorku.ca/~amana/research/grid.pdf\" target=\"_blank\" rel=\"noopener\">fast voxel traversal</a>).",
    "depth": "A Tour of C++ ch. 12–14; Effective Modern C++ Item 42",
+   "refs": [
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "12",
+     "l": "Ch. 12",
+     "t": "Containers"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "13",
+     "l": "Ch. 13",
+     "t": "Algorithms"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "14",
+     "l": "Ch. 14",
+     "t": "Ranges"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "42",
+     "l": "Item 42",
+     "t": "Consider emplacement instead of insertion"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/number-of-islands/\" target=\"_blank\" rel=\"noopener\">200 Number of Islands</a>",
     "<a href=\"https://leetcode.com/problems/rotting-oranges/\" target=\"_blank\" rel=\"noopener\">994 Rotting Oranges</a>",
@@ -296,12 +457,11 @@ window.PLAN = {
   },
   {
    "n": 4,
-   "date": "Sun 27 Dec",
+   "num": 8,
    "theme": "Templates, constexpr, concepts",
    "week": 1,
-   "off": 8,
-   "label": "Day 4",
-   "short": "Day 4",
+   "label": "Day 8",
+   "short": "Day 8",
    "kind": "project",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/function-templates/\" target=\"_blank\" rel=\"noopener\">Function templates</a>",
@@ -330,6 +490,29 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Waypoint: control.</strong> <code>control::Pid&lt;T&gt;</code> constrained by <code>std::floating_point</code>, with clamping, anti-windup, derivative on measurement and a D-term low-pass; test on a first-order plant (<a href=\"http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction/\" target=\"_blank\" rel=\"noopener\">Improving the beginner's PID</a>, follow the series). Practice extra: a compile-time <code>constexpr</code> sine table.",
    "depth": "A Tour of C++ ch. 7–8; Effective Modern C++ Item 15",
+   "refs": [
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "7",
+     "l": "Ch. 7",
+     "t": "Templates"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "8",
+     "l": "Ch. 8",
+     "t": "Concepts and Generic Programming"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "15",
+     "l": "Item 15",
+     "t": "Use constexpr whenever possible"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/kth-largest-element-in-a-stream/\" target=\"_blank\" rel=\"noopener\">703 Kth Largest in a Stream</a>",
     "<a href=\"https://leetcode.com/problems/find-median-from-data-stream/\" target=\"_blank\" rel=\"noopener\">295 Find Median from Data Stream</a>",
@@ -340,12 +523,11 @@ window.PLAN = {
   },
   {
    "n": 5,
-   "date": "Mon 28 Dec",
+   "num": 9,
    "theme": "Concurrency, memory model",
    "week": 1,
-   "off": 9,
-   "label": "Day 5",
-   "short": "Day 5",
+   "label": "Day 9",
+   "short": "Day 9",
    "kind": "project",
    "topics": [
     "<a href=\"https://www.modernescpp.com/index.php/prefer-locks-to-mutexes/\" target=\"_blank\" rel=\"noopener\">Locks over mutexes</a>",
@@ -371,6 +553,43 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Waypoint: middleware.</strong> <code>bus::SpscRing&lt;T, N&gt;</code> lock-free ring buffer for IMU samples, benchmarked against a mutex queue (<a href=\"https://rigtorp.se/ringbuffer/\" target=\"_blank\" rel=\"noopener\">ring buffer</a>), and <code>bus::Bus</code>, a typed pub/sub with a bounded queue per subscriber and clean shutdown (<a href=\"https://justsoftwaresolutions.co.uk/threading/implementing-a-thread-safe-queue-using-condition-variables.html\" target=\"_blank\" rel=\"noopener\">thread-safe queue</a>). Every later module talks through it. TSan clean.",
    "depth": "C++ Concurrency in Action ch. 3–5, skim ch. 7; Effective Modern C++ Item 40",
+   "refs": [
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "3",
+     "l": "Ch. 3",
+     "t": "Sharing data between threads"
+    },
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "4",
+     "l": "Ch. 4",
+     "t": "Synchronizing concurrent operations"
+    },
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "5",
+     "l": "Ch. 5",
+     "t": "The C++ memory model and operations on atomic types"
+    },
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "7",
+     "l": "Ch. 7",
+     "t": "Designing lock-free concurrent data structures"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "40",
+     "l": "Item 40",
+     "t": "Use std::atomic for concurrency, volatile for special memory"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/print-in-order/\" target=\"_blank\" rel=\"noopener\">1114 Print in Order</a>",
     "<a href=\"https://leetcode.com/problems/print-foobar-alternately/\" target=\"_blank\" rel=\"noopener\">1115 Print FooBar Alternately</a>",
@@ -381,12 +600,11 @@ window.PLAN = {
   },
   {
    "n": 6,
-   "date": "Tue 29 Dec",
+   "num": 10,
    "theme": "Real-time and embedded C++",
    "week": 1,
-   "off": 10,
-   "label": "Day 6",
-   "short": "Day 6",
+   "label": "Day 10",
+   "short": "Day 10",
    "kind": "project",
    "topics": [
     "<a href=\"http://www.rossbencina.com/code/real-time-audio-programming-101-time-waits-for-nothing\" target=\"_blank\" rel=\"noopener\">Real-time programming 101</a>",
@@ -405,7 +623,7 @@ window.PLAN = {
     "<a href=\"https://www.youtube.com/watch?v=NcaiHcBvDR4\" target=\"_blank\" rel=\"noopener\">Endianness explained (Computerphile)</a>",
     "<a href=\"https://www.youtube.com/watch?v=HFgq6EtVbDM\" target=\"_blank\" rel=\"noopener\">C++ in embedded systems (Vishnevskii)</a>",
     "<a href=\"https://www.youtube.com/watch?v=oCZ1Rn-4AQE\" target=\"_blank\" rel=\"noopener\">MISRA C++:2023 (Sommerlad)</a>",
-    "volatile: atomic Weapons 2 from Day 5"
+    "volatile: atomic Weapons 2 from Day 9"
    ],
    "vk": [
     7,
@@ -420,6 +638,22 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Waypoint: runtime and telemetry.</strong> <code>rt::RateLoop</code> runs a task at a fixed rate with <code>sleep_until</code> on <code>steady_clock</code> and logs jitter (min, max, p99) (<a href=\"https://en.cppreference.com/cpp/thread/sleep_until\" target=\"_blank\" rel=\"noopener\">sleep_until</a>); message pool on a <code>pmr</code> buffer so the loop never allocates. <code>telemetry::</code> packs and unpacks state messages with explicit endianness, used later for logging and replay.",
    "depth": "C++ Concurrency in Action ch. 6; A Tour of C++ ch. 4",
+   "refs": [
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "6",
+     "l": "Ch. 6",
+     "t": "Designing lock-based concurrent data structures"
+    },
+    {
+     "b": "tour",
+     "k": "chapter",
+     "x": "4",
+     "l": "Ch. 4",
+     "t": "Error Handling"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/number-of-1-bits/\" target=\"_blank\" rel=\"noopener\">191 Number of 1 Bits</a>",
     "<a href=\"https://leetcode.com/problems/reverse-bits/\" target=\"_blank\" rel=\"noopener\">190 Reverse Bits</a>",
@@ -430,12 +664,11 @@ window.PLAN = {
   },
   {
    "n": 7,
-   "date": "Wed 30 Dec",
+   "num": 11,
    "theme": "OOP, undefined behavior, code review",
    "week": 1,
-   "off": 11,
-   "label": "Day 7",
-   "short": "Day 7",
+   "label": "Day 11",
+   "short": "Day 11",
    "kind": "practice",
    "topics": [
     "<a href=\"https://www.learncpp.com/cpp-tutorial/the-virtual-table/\" target=\"_blank\" rel=\"noopener\">The virtual table</a>",
@@ -462,6 +695,29 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Practice.</strong> Code review drill: take 10 buggy snippets from your week 1 code and find every bug in 20 minutes, checked against <a href=\"https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines\" target=\"_blank\" rel=\"noopener\">C++ Core Guidelines</a> sections R, C, CP and ES. Run the same review over the Waypoint code so far. Then write a small type-erased <code>Callback</code> with small-buffer storage (<a href=\"https://www.modernescpp.com/index.php/type-erasure/\" target=\"_blank\" rel=\"noopener\">type erasure</a>).",
    "depth": "Effective Modern C++ Items 31–32; C++ Concurrency in Action ch. 11",
+   "refs": [
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "31",
+     "l": "Item 31",
+     "t": "Avoid default capture modes"
+    },
+    {
+     "b": "emc",
+     "k": "item",
+     "x": "32",
+     "l": "Item 32",
+     "t": "Use init capture to move objects into closures"
+    },
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "11",
+     "l": "Ch. 11",
+     "t": "Testing and debugging multithreaded applications"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/implement-trie-prefix-tree/\" target=\"_blank\" rel=\"noopener\">208 Implement Trie</a>",
     "<a href=\"https://leetcode.com/problems/insert-delete-getrandom-o1/\" target=\"_blank\" rel=\"noopener\">380 Insert Delete GetRandom O(1)</a>",
@@ -472,12 +728,11 @@ window.PLAN = {
   },
   {
    "n": 8,
-   "date": "Thu 31 Dec",
+   "num": 12,
    "theme": "Frames, rotations, quaternions",
    "week": 2,
-   "off": 12,
-   "label": "Day 8",
-   "short": "Day 8",
+   "label": "Day 12",
+   "short": "Day 12",
    "kind": "project",
    "topics": [
     "<a href=\"https://docs.huihoo.com/eigen/3/GettingStarted.html\" target=\"_blank\" rel=\"noopener\">Eigen getting started</a> (older mirror)",
@@ -506,6 +761,15 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Waypoint: geometry.</strong> <code>geom::Transform</code> on Eigen (compose, inverse, apply to points) and <code>geom::integrate_gyro</code> for quaternion attitude with renormalization, tested against known rotations (<a href=\"https://docs.huihoo.com/eigen/3/group__TutorialGeometry.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry tutorial</a> · <a href=\"https://libeigen.gitlab.io/eigen/docs-3.4/group__Geometry__Module.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry module</a>). Be ready to explain quaternions in an EKF.",
    "depth": "Modern Robotics ch. 3 (<a href=\"https://hades.mech.northwestern.edu/index.php/Modern_Robotics\" target=\"_blank\" rel=\"noopener\">free PDF</a>); Solà paper above",
+   "refs": [
+    {
+     "b": "mr",
+     "k": "chapter",
+     "x": "3",
+     "l": "Ch. 3",
+     "t": "Rigid-Body Motions"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/max-points-on-a-line/\" target=\"_blank\" rel=\"noopener\">149 Max Points on a Line</a>",
     "<a href=\"https://leetcode.com/problems/rectangle-area/\" target=\"_blank\" rel=\"noopener\">223 Rectangle Area</a>",
@@ -516,12 +780,11 @@ window.PLAN = {
   },
   {
    "n": 9,
-   "date": "Fri 1 Jan",
+   "num": 13,
    "theme": "State estimation",
    "week": 2,
-   "off": 13,
-   "label": "Day 9",
-   "short": "Day 9",
+   "label": "Day 13",
+   "short": "Day 13",
    "kind": "project",
    "topics": [
     "<a href=\"https://www.kalmanfilter.net/kalman-filter-tutorial.html\" target=\"_blank\" rel=\"noopener\">Kalman filter tutorial</a>",
@@ -545,6 +808,57 @@ window.PLAN = {
    "starthere": true,
    "build": "<strong>Waypoint: estimation.</strong> <code>est::KalmanFilter&lt;NX, NZ&gt;</code> with fixed-size Eigen matrices and no heap, tested on a constant-velocity tracker; then <code>est::Ekf2d</code> fusing IMU from the bus with GPS, and range-bearing landmarks for when GPS drops (<a href=\"https://bstaber.github.io/cppxplorers/kf_linear.html\" target=\"_blank\" rel=\"noopener\">templated KF in C++</a>). Prepare EKF vs UKF and a GPS-denied answer.",
    "depth": "Probabilistic Robotics ch. 3 (3.2 KF, 3.3 EKF, 3.4 UKF) and 7.4 EKF localization; <a href=\"https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python\" target=\"_blank\" rel=\"noopener\">Labbe's free book</a> ch. 10–11",
+   "refs": [
+    {
+     "b": "pr",
+     "k": "chapter",
+     "x": "3",
+     "l": "Ch. 3",
+     "t": "Gaussian Filters"
+    },
+    {
+     "b": "pr",
+     "k": "section",
+     "x": "3.2",
+     "l": "§ 3.2",
+     "t": "The Kalman Filter"
+    },
+    {
+     "b": "pr",
+     "k": "section",
+     "x": "3.3",
+     "l": "§ 3.3",
+     "t": "The Extended Kalman Filter"
+    },
+    {
+     "b": "pr",
+     "k": "section",
+     "x": "3.4",
+     "l": "§ 3.4",
+     "t": "The Unscented Kalman Filter"
+    },
+    {
+     "b": "pr",
+     "k": "section",
+     "x": "7.4",
+     "l": "§ 7.4",
+     "t": "EKF Localization"
+    },
+    {
+     "b": "labbe",
+     "k": "chapter",
+     "x": "10",
+     "l": "Ch. 10",
+     "t": "Unscented Kalman Filter"
+    },
+    {
+     "b": "labbe",
+     "k": "chapter",
+     "x": "11",
+     "l": "Ch. 11",
+     "t": "Extended Kalman Filters"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/k-closest-points-to-origin/\" target=\"_blank\" rel=\"noopener\">973 K Closest Points</a>",
     "<a href=\"https://leetcode.com/problems/task-scheduler/\" target=\"_blank\" rel=\"noopener\">621 Task Scheduler</a>",
@@ -555,12 +869,11 @@ window.PLAN = {
   },
   {
    "n": 10,
-   "date": "Sat 2 Jan",
+   "num": 14,
    "theme": "Planning",
    "week": 2,
-   "off": 14,
-   "label": "Day 10",
-   "short": "Day 10",
+   "label": "Day 14",
+   "short": "Day 14",
    "kind": "project",
    "topics": [
     "<a href=\"https://www.redblobgames.com/pathfinding/a-star/introduction.html\" target=\"_blank\" rel=\"noopener\">Intro to A* (covers BFS and Dijkstra)</a>",
@@ -583,8 +896,31 @@ window.PLAN = {
     3
    ],
    "starthere": true,
-   "build": "<strong>Waypoint: planning.</strong> <code>plan::AStar</code> on the Day 3 grid with <code>std::priority_queue</code>, 8-connected moves and an octile heuristic (<a href=\"https://www.redblobgames.com/pathfinding/a-star/implementation.html\" target=\"_blank\" rel=\"noopener\">A* in C++</a>); then <code>plan::Rrt</code> with obstacle checks. Profile both on the same map and publish the path on the bus.",
+   "build": "<strong>Waypoint: planning.</strong> <code>plan::AStar</code> on the Day 7 grid with <code>std::priority_queue</code>, 8-connected moves and an octile heuristic (<a href=\"https://www.redblobgames.com/pathfinding/a-star/implementation.html\" target=\"_blank\" rel=\"noopener\">A* in C++</a>); then <code>plan::Rrt</code> with obstacle checks. Profile both on the same map and publish the path on the bus.",
    "depth": "Planning Algorithms <a href=\"https://lavalle.pl/planning/node35.html\" target=\"_blank\" rel=\"noopener\">ch. 2.2</a> and <a href=\"https://lavalle.pl/planning/node181.html\" target=\"_blank\" rel=\"noopener\">ch. 5.5</a>; Modern Robotics ch. 10",
+   "refs": [
+    {
+     "b": "lav",
+     "k": "section",
+     "x": "2.2",
+     "l": "§ 2.2",
+     "t": "Searching for Feasible Plans"
+    },
+    {
+     "b": "lav",
+     "k": "section",
+     "x": "5.5",
+     "l": "§ 5.5",
+     "t": "Rapidly Exploring Dense Trees"
+    },
+    {
+     "b": "mr",
+     "k": "chapter",
+     "x": "10",
+     "l": "Ch. 10",
+     "t": "Motion Planning"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/shortest-path-in-binary-matrix/\" target=\"_blank\" rel=\"noopener\">1091 Shortest Path in Binary Matrix</a>",
     "<a href=\"https://leetcode.com/problems/network-delay-time/\" target=\"_blank\" rel=\"noopener\">743 Network Delay Time</a>",
@@ -595,12 +931,11 @@ window.PLAN = {
   },
   {
    "n": 11,
-   "date": "Sun 3 Jan",
+   "num": 15,
    "theme": "Kinematics and control (take-home rehearsal)",
    "week": 2,
-   "off": 15,
-   "label": "Day 11",
-   "short": "Day 11",
+   "label": "Day 15",
+   "short": "Day 15",
    "kind": "project",
    "topics": [
     "<a href=\"https://vinesmsuic.github.io/robotics-purepersuit\" target=\"_blank\" rel=\"noopener\">Pure pursuit intro</a>",
@@ -621,24 +956,46 @@ window.PLAN = {
     3
    ],
    "starthere": true,
-   "build": "<strong>Waypoint: sim and guidance</strong> (timed 3 h, like a take-home). <code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 4 PID.",
+   "build": "<strong>Waypoint: sim and guidance</strong> (timed 3 h, like a take-home). <code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 8 PID.",
    "depth": "Modern Robotics ch. 11 and 13; Probabilistic Robotics ch. 5",
+   "refs": [
+    {
+     "b": "mr",
+     "k": "chapter",
+     "x": "11",
+     "l": "Ch. 11",
+     "t": "Robot Control"
+    },
+    {
+     "b": "mr",
+     "k": "chapter",
+     "x": "13",
+     "l": "Ch. 13",
+     "t": "Wheeled Mobile Robots"
+    },
+    {
+     "b": "pr",
+     "k": "chapter",
+     "x": "5",
+     "l": "Ch. 5",
+     "t": "Robot Motion"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/valid-square/\" target=\"_blank\" rel=\"noopener\">593 Valid Square</a>",
     "<a href=\"https://leetcode.com/problems/check-if-it-is-a-straight-line/\" target=\"_blank\" rel=\"noopener\">1232 Check If It Is a Straight Line</a>",
     "<a href=\"https://leetcode.com/problems/robot-bounded-in-circle/\" target=\"_blank\" rel=\"noopener\">1041 Robot Bounded in Circle</a>",
     "<a href=\"https://leetcode.com/problems/walking-robot-simulation/\" target=\"_blank\" rel=\"noopener\">874 Walking Robot Simulation</a>"
    ],
-   "done": "Submitted to yourself within 3 hours and reviewed against your Day 7 bug list."
+   "done": "Submitted to yourself within 3 hours and reviewed against your Day 11 bug list."
   },
   {
    "n": 12,
-   "date": "Mon 4 Jan",
+   "num": 16,
    "theme": "Robotics system design",
    "week": 2,
-   "off": 16,
-   "label": "Day 12",
-   "short": "Day 12",
+   "label": "Day 16",
+   "short": "Day 16",
    "kind": "project",
    "topics": [
     "<a href=\"https://docs.ros.org/en/jazzy/Concepts/Basic/About-Nodes.html\" target=\"_blank\" rel=\"noopener\">ROS 2 nodes</a>",
@@ -669,8 +1026,17 @@ window.PLAN = {
     5
    ],
    "starthere": true,
-   "build": "<strong>Waypoint: integration.</strong> Run the full loop on the Day 6 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim. Inject a GPS dropout and show the EKF and landmarks holding the track. Add logging and replay with the Day 6 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea). Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.",
+   "build": "<strong>Waypoint: integration.</strong> Run the full loop on the Day 10 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim. Inject a GPS dropout and show the EKF and landmarks holding the track. Add logging and replay with the Day 10 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea). Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.",
    "depth": "C++ Concurrency in Action ch. 8",
+   "refs": [
+    {
+     "b": "ccia",
+     "k": "chapter",
+     "x": "8",
+     "l": "Ch. 8",
+     "t": "Designing concurrent code"
+    }
+   ],
    "problems": [
     "<a href=\"https://leetcode.com/problems/time-based-key-value-store/\" target=\"_blank\" rel=\"noopener\">981 Time Based Key-Value Store</a>",
     "<a href=\"https://leetcode.com/problems/design-underground-system/\" target=\"_blank\" rel=\"noopener\">1396 Design Underground System</a>",
@@ -680,12 +1046,11 @@ window.PLAN = {
   },
   {
    "n": 13,
-   "date": "Tue 5 Jan",
+   "num": 17,
    "theme": "Presentation, behavioral, timed coding",
    "week": 2,
-   "off": 17,
-   "label": "Day 13",
-   "short": "Day 13",
+   "label": "Day 17",
+   "short": "Day 17",
    "kind": "project",
    "topics": [
     "<a href=\"https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews\" target=\"_blank\" rel=\"noopener\">STAR method</a>",
@@ -703,6 +1068,7 @@ window.PLAN = {
    "starthere": false,
    "build": "<strong>Waypoint: package it (first 1.5 h).</strong> README with the architecture diagram, build steps and results; CI badge with tests and sanitizers green; a demo plot or GIF of the GPS-dropout run with jitter and error numbers; tag v0.1 and pin the repo. <strong>Then (1 h):</strong> the 45 to 60 min past-work talk on two projects, with Waypoint as the live demo: problem, constraints, design, hard bugs, results. Rehearse with a timer; write six STAR stories in the review block.",
    "depth": "None",
+   "refs": [],
    "problems": [
     "Timed set, 90 min: <a href=\"https://leetcode.com/problems/group-anagrams/\" target=\"_blank\" rel=\"noopener\">49 Group Anagrams</a>",
     "<a href=\"https://leetcode.com/problems/product-of-array-except-self/\" target=\"_blank\" rel=\"noopener\">238 Product Except Self</a>",
@@ -713,12 +1079,11 @@ window.PLAN = {
   },
   {
    "n": 14,
-   "date": "Wed 6 Jan",
+   "num": 18,
    "theme": "Mock interview day",
    "week": 2,
-   "off": 18,
-   "label": "Day 14",
-   "short": "Day 14",
+   "label": "Day 18",
+   "short": "Day 18",
    "kind": "practice",
    "topics": [
     "<a href=\"https://pramp.com/\" target=\"_blank\" rel=\"noopener\">Pramp</a>",
@@ -736,16 +1101,53 @@ window.PLAN = {
    "starthere": false,
    "build": "<strong>Practice.</strong> Mock loop: 60 min coding (hash map from scratch plus one graph problem), 45 min C++ rapid-fire, 45 min system design (walk through Waypoint, then GPS-denied fallback or swarm task allocation), 45 min presentation dry run, 30 min behavioral. Spend the rest on your three weakest areas.",
    "depth": "Re-read the chapters behind your weakest areas",
+   "refs": [],
    "problems": [
     "Inside the mock"
    ],
    "done": "Three weakest areas named and worked on."
   }
  ],
- "default_start": "2026-12-19",
- "old_start": "2026-12-15",
+ "legacy_start": "2026-12-15",
+ "booklist": [
+  {
+   "id": "emc",
+   "title": "Effective Modern C++ (Meyers)",
+   "unit": "item"
+  },
+  {
+   "id": "tour",
+   "title": "A Tour of C++, 3rd ed. (Stroustrup)",
+   "unit": "chapter"
+  },
+  {
+   "id": "ccia",
+   "title": "C++ Concurrency in Action, 2nd ed. (Williams)",
+   "unit": "chapter"
+  },
+  {
+   "id": "pr",
+   "title": "Probabilistic Robotics (Thrun, Burgard, Fox)",
+   "unit": "chapter"
+  },
+  {
+   "id": "labbe",
+   "title": "Kalman and Bayesian Filters in Python (Labbe)",
+   "unit": "chapter"
+  },
+  {
+   "id": "lav",
+   "title": "Planning Algorithms (LaValle)",
+   "unit": "chapter"
+  },
+  {
+   "id": "mr",
+   "title": "Modern Robotics (Lynch, Park)",
+   "unit": "chapter"
+  }
+ ],
  "showcase": {
-  "intro": "Waypoint is a small GPS-denied navigation stack for a simulated vehicle, written in C++20. Nine builds become its modules, and Day 13 packages it as a public GitHub repo you can demo in the presentation round. Days 1, 2, 7 and 14 are pure practice.",
+  "intro": "Waypoint is a small GPS-denied navigation stack for a simulated vehicle, written in C++20. Nine builds become its modules, and Day 17 packages it as a public GitHub repo you can demo in the presentation round. Days 5, 6, 11 and 18 are pure practice.",
   "head": [
    "Day",
    "Waypoint module",
@@ -754,61 +1156,61 @@ window.PLAN = {
   ],
   "rows": [
    [
-    "3",
+    "7",
     "<code>map</code>",
     "Occupancy grid and lidar ray-cast",
-    "A* and RRT on Day 10"
+    "A* and RRT on Day 14"
    ],
    [
-    "4",
+    "8",
     "<code>control</code>",
     "PID with anti-windup and filtered D term",
-    "Heading and speed control on Day 11"
+    "Heading and speed control on Day 15"
    ],
    [
-    "5",
+    "9",
     "<code>bus</code>",
     "Lock-free SPSC ring and typed pub/sub",
     "Every module after it"
    ],
    [
-    "6",
+    "10",
     "<code>rt</code>, <code>telemetry</code>",
     "Fixed-rate loop with jitter stats; packed state messages",
-    "Integration loop and log replay on Day 12"
-   ],
-   [
-    "8",
-    "<code>geom</code>",
-    "Transforms and quaternion attitude from gyro",
-    "EKF prediction on Day 9"
-   ],
-   [
-    "9",
-    "<code>est</code>",
-    "Allocation-free KF and IMU-GPS EKF with landmark fallback",
-    "Pose for guidance on Days 11 and 12"
-   ],
-   [
-    "10",
-    "<code>plan</code>",
-    "A* and RRT on the grid",
-    "Path for pure pursuit on Day 11"
-   ],
-   [
-    "11",
-    "<code>sim</code>, <code>guide</code>",
-    "Vehicle model with noisy sensors; pure pursuit",
-    "Closes the loop on Day 12"
+    "Integration loop and log replay on Day 16"
    ],
    [
     "12",
-    "Integration",
-    "End-to-end run, GPS dropout, logging and replay, design doc",
-    "Demo and README on Day 13"
+    "<code>geom</code>",
+    "Transforms and quaternion attitude from gyro",
+    "EKF prediction on Day 13"
    ],
    [
     "13",
+    "<code>est</code>",
+    "Allocation-free KF and IMU-GPS EKF with landmark fallback",
+    "Pose for guidance on Days 15 and 16"
+   ],
+   [
+    "14",
+    "<code>plan</code>",
+    "A* and RRT on the grid",
+    "Path for pure pursuit on Day 15"
+   ],
+   [
+    "15",
+    "<code>sim</code>, <code>guide</code>",
+    "Vehicle model with noisy sensors; pure pursuit",
+    "Closes the loop on Day 16"
+   ],
+   [
+    "16",
+    "Integration",
+    "End-to-end run, GPS dropout, logging and replay, design doc",
+    "Demo and README on Day 17"
+   ],
+   [
+    "17",
     "Package",
     "README, CI, demo plot or GIF, v0.1 tag",
     "Your interview presentation and resume link"

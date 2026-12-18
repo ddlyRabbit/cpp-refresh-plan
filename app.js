@@ -2,7 +2,7 @@
   "use strict";
   var PLAN = window.PLAN;
   var KEY = "cpp-refresh-progress-v1";
-  var DEFAULT_START = PLAN.default_start || "2026-12-19";
+  // No start date until a visitor sets one; then each day gets a date in their browser.
   var SECTIONS = [
     ["topics", "Read", "Short pages for the day's topics"],
     ["videos", "Watch", "Plays here; timestamps jump to the part"],
@@ -18,13 +18,17 @@
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY) || "{}");
-      // The plan used to start on Day 1 (15 Dec). It now starts with the warm-up days,
-      // so the old default start moves to the new one. A date you picked yourself stays.
-      var st = (!s.start || s.start === PLAN.old_start) ? DEFAULT_START : s.start;
-      return { checks: s.checks || {}, notes: s.notes || {}, start: st };
+      return fix(s);
     } catch (e) {
-      return { checks: {}, notes: {}, start: DEFAULT_START };
+      return fix({});
     }
+  }
+  // Earlier versions filled in a start date by default; that date no longer fits the plan,
+  // so it is cleared. A date you picked yourself stays.
+  function fix(s) {
+    return { checks: s.checks || {}, notes: s.notes || {},
+      start: (s.start && s.start !== PLAN.legacy_start) ? s.start : "",
+      off: Array.isArray(s.off) ? s.off.filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }).sort() : [] };
   }
   var state = load();
   function save() {
@@ -58,6 +62,8 @@
   }
   function idx(d) { return PLAN.days.indexOf(d); }
   function byKey(k) { return PLAN.days.filter(function (x) { return String(x.n) === String(k); })[0]; }
+  function byNum(k) { return PLAN.days.filter(function (x) { return String(x.num) === String(k); })[0]; }
+  function dayHref(d) { return "#/day/" + d.num; }
   function ids(d) {
     var out = [];
     SECTIONS.forEach(function (s) {
@@ -69,17 +75,31 @@
     var all = ids(d), n = all.filter(function (id) { return state.checks[id]; }).length;
     return all.length ? Math.round(100 * n / all.length) : 0;
   }
-  // Returns the key (n) of today's day, or 0 on a day off or outside the plan.
+  // Dates come from the visitor's own start date, skipping the days off they listed.
+  function iso(dt) {
+    return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+  }
+  function schedule() {
+    if (!state.start) return null;
+    var dt = new Date(state.start + "T00:00:00"), out = [], guard = 0;
+    while (out.length < PLAN.days.length && guard++ < 400) {
+      if (state.off.indexOf(iso(dt)) < 0) out.push(new Date(dt));
+      dt.setDate(dt.getDate() + 1);
+    }
+    return out;
+  }
+  // Returns the key (n) of today's day, or 0 with no start date, on a day off or outside the plan.
   function todayN() {
-    var start = new Date(state.start + "T00:00:00");
-    var now = new Date(); now.setHours(0, 0, 0, 0);
-    var off = Math.round((now - start) / 86400000);
-    var d = PLAN.days.filter(function (x) { return x.off === off; })[0];
-    return d ? d.n : 0;
+    var sc = schedule();
+    if (!sc) return 0;
+    var t = iso(new Date());
+    for (var i = 0; i < sc.length; i++) if (iso(sc[i]) === t) return PLAN.days[i].n;
+    return 0;
   }
   function dateFor(dd) {
-    var d = new Date(state.start + "T00:00:00");
-    d.setDate(d.getDate() + dd.off);
+    var sc = schedule();
+    if (!sc) return "";
+    var d = sc[PLAN.days.indexOf(dd)];
     return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
   }
   function overall() {
@@ -126,7 +146,7 @@
     var tabs = document.getElementById("tabs"), t = todayN();
     tabs.innerHTML = "";
     var links = [["#/", "Full plan"]];
-    PLAN.days.forEach(function (d) { links.push(["#/day/" + d.n, d.short, d]); });
+    PLAN.days.forEach(function (d) { links.push([dayHref(d), d.short, d]); });
     links.push(["#/bank", "Rapid-fire"], ["#/books", "Books"], ["#/settings", "Progress"]);
     links.forEach(function (l) {
       var a = el("a", { href: l[0] }, l[1]);
@@ -148,24 +168,23 @@
     v.appendChild(el("h1", null, PLAN.title));
     v.appendChild(el("p", { "class": "sub" }, PLAN.lead));
     var row = el("div", { "class": "row" });
-    if (t) row.appendChild(el("a", { "class": "btn primary", href: "#/day/" + t }, "Go to today: " + byKey(t).label));
-    else row.appendChild(el("a", { "class": "btn primary", href: "#/day/" + PLAN.days[0].n }, "Start " + PLAN.days[0].label));
+    if (t) row.appendChild(el("a", { "class": "btn primary", href: dayHref(byKey(t)) }, "Go to today: " + byKey(t).label));
+    else row.appendChild(el("a", { "class": "btn primary", href: dayHref(PLAN.days[0]) }, "Start " + PLAN.days[0].label));
     var scBtn = el("button", { "class": "btn" }, "Showcase project");
     scBtn.addEventListener("click", function () { document.getElementById("showcase").scrollIntoView({ behavior: "smooth" }); });
     row.appendChild(scBtn);
     v.appendChild(row);
 
-    var WT = { 0: "Warm-up: the basics by hand, 3 to 4 hours a day", 1: "Week 1: modern C++ core", 2: "Week 2: robotics in C++ and interview prep" };
+    var WT = { 0: "Warm-up: the basics by hand", 1: "Week 1: modern C++ core", 2: "Week 2: robotics in C++ and interview prep" };
     [0, 1, 2].forEach(function (w) {
       var head = ["Day", "Read", "Watch", w === 0 ? "Hands-on" : "Build (2.5 h)", "Depth", "Problems", "Done when"];
       v.appendChild(el("h2", null, WT[w]));
-      if (w === 1) v.appendChild(el("p", { "class": "muted" }, "Wed 23 Dec is a day off for the TOEFL."));
       var h = '<div class="tbl"><table class="plan"><thead><tr>' +
         head.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
       PLAN.days.filter(function (d) { return d.week === w; }).forEach(function (d) {
         var p = dayPct(d);
         h += '<tr class="' + (d.n === t ? "today" : "") + '"><td class="dcell">' +
-          '<a class="dlink" href="#/day/' + d.n + '">' + d.label + "</a>" +
+          '<a class="dlink" href="' + dayHref(d) + '">' + d.label + "</a>" +
           '<div class="muted">' + dateFor(d) + "</div>" +
           '<div class="t">' + d.theme + "</div>" +
           '<span class="badge ' + d.kind + '">' + badgeText(d) + "</span>" +
@@ -174,7 +193,7 @@
           var items = list(d, sec);
           h += "<td><ul class=\"cell\">" + items.map(function (html, i) {
             return '<li class="' + (state.checks[sid(d, sec, i)] ? "ok" : "") + '">' + html + "</li>";
-          }).join("") + "</ul></td>";
+          }).join("") + "</ul>" + (sec === "depth" ? chipsHTML(d) : "") + "</td>";
         });
         h += "</tr>";
       });
@@ -187,8 +206,8 @@
   }
 
   // ---------- day: checklist on the left, the resource on the right ----------
-  function dayView(v, n) {
-    var d = byKey(n);
+  function dayView(v, k) {
+    var d = /^w/.test(k) ? byKey(k) : byNum(k), n;
     if (!d) { v.appendChild(el("p", null, "No such day.")); return; }
     n = d.n;
     var di = idx(d), prevD = PLAN.days[di - 1], nextD = PLAN.days[di + 1];
@@ -206,7 +225,7 @@
     layout.appendChild(left); layout.appendChild(pane);
     v.appendChild(layout);
 
-    left.appendChild(el("p", { "class": "muted" }, d.label + " · " + (di + 1) + " of " + PLAN.days.length + " · " + dateFor(d) +
+    left.appendChild(el("p", { "class": "muted" }, d.label + " · " + (di + 1) + " of " + PLAN.days.length + (dateFor(d) ? " · " + dateFor(d) : "") + " · 6 to 8 hours" +
       (todayN() === d.n ? " · today" : "")));
     left.appendChild(el("h1", null, d.theme + '<span class="badge ' + d.kind + '">' + badgeText(d, true) + "</span>"));
     var pctLine = el("p", { "class": "sub" });
@@ -223,7 +242,7 @@
       pctLine.textContent = dayPct(d) + "% of today's items ticked";
       var k = nextOpen(0);
       startBtn.textContent = k < 0 ? "Day complete: review" : (k === 0 ? "Start the day" : "Continue: " + steps[k].label + " item " + (steps[k].i + 1));
-      overall(); nav("#/day/" + n);
+      overall(); nav(dayHref(d));
     }
     function setCheck(step, on) {
       if (on) state.checks[step.id] = 1; else delete state.checks[step.id];
@@ -247,7 +266,7 @@
         if (cb.checked) li.classList.add("checked");
         cb.addEventListener("change", function () { setCheck(step, cb.checked); });
         li.appendChild(cb);
-        var txt = el("div", { "class": "txt" }, step.html);
+        var txt = el("div", { "class": "txt" }, step.html + (step.sec === "depth" ? chipsHTML(d) : ""));
         li.appendChild(txt);
         var go = el("button", { "class": "open", title: "Open here", "aria-label": "Open " + sl + " item " + (step.i + 1) + " here" }, "▸");
         go.addEventListener("click", function () { open(k); });
@@ -260,15 +279,15 @@
     });
 
     var notes = el("section", { "class": "card" }, '<div class="sec-h"><h3>Notes and gaps</h3><small>Saved as you type</small></div>');
-    var ta = el("textarea", { placeholder: "One-line notes per topic, gaps to revisit on Day 14..." });
+    var ta = el("textarea", { placeholder: "One-line notes per topic, gaps to revisit on Day 18..." });
     ta.value = state.notes[d.n] || "";
     ta.addEventListener("input", function () { state.notes[d.n] = ta.value; save(); });
     notes.appendChild(ta);
     left.appendChild(notes);
 
     var pager = el("div", { "class": "pager" });
-    pager.appendChild(prevD ? el("a", { "class": "btn", href: "#/day/" + prevD.n }, "← " + prevD.label) : el("span"));
-    pager.appendChild(nextD ? el("a", { "class": "btn primary", href: "#/day/" + nextD.n }, nextD.label + " →") : el("a", { "class": "btn", href: "#/" }, "Full plan"));
+    pager.appendChild(prevD ? el("a", { "class": "btn", href: dayHref(prevD) }, "← " + prevD.label) : el("span"));
+    pager.appendChild(nextD ? el("a", { "class": "btn primary", href: dayHref(nextD) }, nextD.label + " →") : el("a", { "class": "btn", href: "#/" }, "Full plan"));
     left.appendChild(pager);
 
     // ----- pane -----
@@ -308,6 +327,7 @@
         pBody.className = "p-body text";
         var c = el("div", { "class": "p-card txt" }, step.html);
         if (r && r.kind === "external") c.appendChild(el("p", { "class": "muted" }, "This site can't be shown inside another page, so it opens in a new tab."));
+        if (step.sec === "depth" && d.refs && d.refs.length) c.appendChild(el("div", null, chipsHTML(d)));
         if (step.sec === "problems") c.appendChild(el("p", { "class": "muted" }, "Solve it on LeetCode in another tab, then come back and tick it."));
         if (step.sec === "build") {
           c.appendChild(el("p", { "class": "muted" }, "Links above open in this pane. Use the notes box on the left for anything to revisit."));
@@ -341,7 +361,7 @@
       x.addEventListener("click", close); tools.appendChild(x); pHead.appendChild(tools);
       pBody.className = "p-body text";
       pBody.innerHTML = '<div class="p-card"><p>Every item for today is ticked.</p>' +
-        (nextD ? '<p><a class="btn primary" href="#/day/' + nextD.n + '">Go to ' + nextD.label + " →</a></p>" : "") + "</div>";
+        (nextD ? '<p><a class="btn primary" href="' + dayHref(nextD) + '">Go to ' + nextD.label + " →</a></p>" : "") + "</div>";
       pFoot.innerHTML = "";
       Object.keys(lis).forEach(function (k) { lis[k].classList.remove("current"); });
     }
@@ -355,6 +375,25 @@
       document.body.classList.add("wide", "viewing");
       show(href || steps[k].href);
       if (li.scrollIntoView && window.innerWidth > 900) li.scrollIntoView({ block: "nearest" });
+    }
+    // Show the visitor's own copy of a book at the found page.
+    function openBook(k, href, label) {
+      if (k >= 0 && k < steps.length) {
+        cur = k;
+        Object.keys(lis).forEach(function (id) { lis[id].classList.remove("current"); });
+        lis[steps[k].id].classList.add("current");
+      }
+      layout.classList.add("open");
+      document.body.classList.add("wide", "viewing");
+      pHead.innerHTML = '<div class="p-crumb">Depth · your copy</div><div class="p-title">' + esc(label) + "</div>";
+      var tools = el("div", { "class": "p-tools" });
+      tools.appendChild(el("a", { "class": "btn", href: href, target: "_blank", rel: "noopener" }, "Open in new tab ↗"));
+      var x = el("button", { "class": "btn", "aria-label": "Close viewer" }, "✕");
+      x.addEventListener("click", close); tools.appendChild(x);
+      pHead.appendChild(tools);
+      pBody.innerHTML = ""; pBody.className = "p-body page";
+      pBody.appendChild(el("iframe", { src: href, title: label }));
+      if (cur >= 0) paneFoot(); else pFoot.innerHTML = "";
     }
     function close() {
       layout.classList.remove("open");
@@ -370,6 +409,14 @@
 
     // Links in the checklist or the pane open in the pane; Ctrl/Cmd-click still opens a tab.
     layout.addEventListener("click", function (e) {
+      var bc = e.target.closest && e.target.closest(".bref");
+      if (bc) {
+        e.preventDefault();
+        var bli = bc.closest("li[data-k]"), bk = bli ? parseInt(bli.getAttribute("data-k"), 10) : cur;
+        var blabel = bc.textContent.replace(/\s*\?$/, "");
+        openRef(bc.getAttribute("data-b"), bc.getAttribute("data-key"), function (href) { openBook(bk, href, blabel); });
+        return;
+      }
       var a = e.target.closest && e.target.closest("a[href]");
       if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
       if (a.closest(".p-tools") || a.closest(".p-hint") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
@@ -402,8 +449,209 @@
     card.appendChild(ul); v.appendChild(card);
   }
 
+  // ---------- books: each visitor's own PDFs, kept in this browser ----------
+  var BKEY = "cpp-refresh-books-v1";
+  var SHORT = { emc: "EMC", tour: "Tour", ccia: "CCiA", pr: "Prob. Robotics", labbe: "Labbe", lav: "LaValle", mr: "Modern Robotics" };
+  var bookMeta = (function () { try { return JSON.parse(localStorage.getItem(BKEY)) || {}; } catch (e) { return {}; } })();
+  function saveBooks() { try { localStorage.setItem(BKEY, JSON.stringify(bookMeta)); } catch (e) {} }
+  function bookInfo(id) { return PLAN.booklist.filter(function (b) { return b.id === id; })[0]; }
+  // Every reference to a book across the plan, once each, with the days that use it.
+  function bookRefs(id) {
+    var out = [], seen = {};
+    PLAN.days.forEach(function (d) {
+      (d.refs || []).forEach(function (r) {
+        if (r.b !== id) return;
+        var key = r.k + ":" + r.x;
+        if (!seen[key]) { seen[key] = { k: r.k, x: r.x, t: r.t, l: r.l, key: key, days: [] }; out.push(seen[key]); }
+        if (seen[key].days.indexOf(d.num) < 0) seen[key].days.push(d.num);
+      });
+    });
+    return out;
+  }
+  function pageOf(id, key) { var m = bookMeta[id]; return m && m.pages ? m.pages[key] : null; }
+
+  var dbP = null;
+  function db() {
+    if (dbP) return dbP;
+    dbP = new Promise(function (res, rej) {
+      var rq = indexedDB.open("cpp-refresh-books", 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("pdfs"); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+    return dbP;
+  }
+  function idb(mode, fn) {
+    return db().then(function (x) {
+      return new Promise(function (res, rej) {
+        var tx = x.transaction("pdfs", mode), rq = fn(tx.objectStore("pdfs"));
+        tx.oncomplete = function () { res(rq && rq.result); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  var urls = {};
+  function bookURL(id) {
+    if (urls[id]) return Promise.resolve(urls[id]);
+    return idb("readonly", function (st) { return st.get(id); }).then(function (blob) {
+      if (!blob) return null;
+      urls[id] = URL.createObjectURL(blob);
+      return urls[id];
+    });
+  }
+  function dropURL(id) { if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; } }
+
+  var pdfjsP = null;
+  function pdfjs() {
+    if (!pdfjsP) pdfjsP = import("./vendor/pdfjs/pdf.min.mjs").then(function (m) {
+      m.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.mjs", location.href).href;
+      return m;
+    });
+    return pdfjsP;
+  }
+  // Read a PDF and find the page of every reference this plan makes to the book.
+  function indexBook(id, blob, onProgress) {
+    return pdfjs().then(function (lib) {
+      return blob.arrayBuffer().then(function (buf) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; });
+    }).then(function (pdf) {
+      var refs = bookRefs(id);
+      return BookIndex.locate(pdf, refs, onProgress).then(function (found) {
+        var old = (bookMeta[id] && bookMeta[id].pages) || {};
+        Object.keys(old).forEach(function (k) { if (old[k].how === "manual" && bookMeta[id].size === blob.size) found[k] = old[k]; });
+        return { numPages: pdf.numPages, pages: found };
+      });
+    });
+  }
+
+  // Chips under a Depth cell: one per book reference, opening the visitor's own copy.
+  function chipsHTML(d) {
+    if (!d.refs || !d.refs.length) return "";
+    return '<div class="brefs">' + d.refs.map(function (r) {
+      var key = r.k + ":" + r.x, m = bookMeta[r.b], f = pageOf(r.b, key), cls = "bref", tip;
+      var txt = esc(SHORT[r.b] + " " + r.l);
+      if (!m) { cls += " off"; tip = "Add your copy of " + bookInfo(r.b).title + " on the Books page to open it here"; }
+      else if (!f) { cls += " miss"; tip = "Page not found in your copy; set it on the Books page"; }
+      else {
+        txt += " · p. " + esc(f.label || String(f.p));
+        tip = (r.t ? r.t + ". " : "") + (f.ok ? "Opens your copy at this page" : "Heading didn't match; check this page on the Books page");
+        if (!f.ok) cls += " check";
+      }
+      return '<button type="button" class="' + cls + '" data-b="' + r.b + '" data-key="' + esc(key) + '" title="' + esc(tip) + '">' + txt + (f && !f.ok ? " ?" : "") + "</button>";
+    }).join("") + "</div>";
+  }
+  // Open a book reference in a new tab (or hand it to the day pane through show).
+  function openRef(b, key, show) {
+    var f = pageOf(b, key);
+    if (!bookMeta[b] || !f) { location.hash = "#/books"; return; }
+    bookURL(b).then(function (u) {
+      if (!u) { location.hash = "#/books"; return; }
+      var href = u + "#page=" + f.p;
+      if (show) show(href, f); else window.open(href, "_blank", "noopener");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest && e.target.closest(".bref");
+    if (!c || c.closest(".day")) return;
+    e.preventDefault();
+    openRef(c.getAttribute("data-b"), c.getAttribute("data-key"));
+  });
+
   function books(v) {
     v.appendChild(el("h1", null, "Books for depth"));
+    v.appendChild(el("p", { "class": "sub" }, "If you have a PDF of a book, add it here. The site finds the page of every item, chapter and section the plan uses, and the Depth cells open your copy at that page. " +
+      "Your PDFs stay in this browser and are never uploaded; the site has no server."));
+    v.appendChild(el("p", { "class": "muted" }, "Pages come from the PDF's own bookmarks first, then from its headings, and each one is checked against the expected title, so different copies and editions still land right. " +
+      "A page marked ? had no matching title: check it and set the number by hand if it's off. A scanned PDF with no text needs bookmarks or pages set by hand."));
+    PLAN.booklist.forEach(function (b) {
+      var refs = bookRefs(b.id); if (!refs.length) return;
+      var m = bookMeta[b.id];
+      var card = el("section", { "class": "card book" });
+      var head = el("div", { "class": "sec-h" }, "<h3>" + esc(b.title) + "</h3><small>" + refs.length + " references, used on Day" + (function () {
+        var ds = []; refs.forEach(function (r) { r.days.forEach(function (x) { if (ds.indexOf(x) < 0) ds.push(x); }); });
+        ds.sort(function (a, c) { return a - c; });
+        return (ds.length > 1 ? "s " : " ") + ds.join(", ");
+      })() + "</small>");
+      card.appendChild(head);
+      var row = el("div", { "class": "row" });
+      var file = el("input", { type: "file", accept: "application/pdf,.pdf", hidden: "" });
+      var add = el("button", { "class": "btn" + (m ? "" : " primary") }, m ? "Replace PDF" : "Add your PDF");
+      var status = el("span", { "class": "muted" });
+      add.addEventListener("click", function () { file.click(); });
+      file.addEventListener("change", function () {
+        var f = file.files[0]; if (!f) return;
+        add.disabled = true; status.textContent = "Reading " + f.name + "...";
+        idb("readwrite", function (st) { return st.put(f, b.id); }).then(function () {
+          dropURL(b.id);
+          return indexBook(b.id, f, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
+        }).then(function (r) {
+          bookMeta[b.id] = { name: f.name, size: f.size, numPages: r.numPages, pages: r.pages, at: new Date().toISOString() };
+          saveBooks(); render();
+        }).catch(function (err) {
+          add.disabled = false;
+          status.textContent = "Couldn't read that PDF (" + (err && err.message ? err.message : err) + "). Is it password protected?";
+        });
+      });
+      row.appendChild(add); row.appendChild(file);
+      if (m) {
+        var again = el("button", { "class": "btn" }, "Find pages again");
+        again.addEventListener("click", function () {
+          again.disabled = true; status.textContent = "Finding pages...";
+          idb("readonly", function (st) { return st.get(b.id); }).then(function (blob) {
+            if (!blob) throw new Error("the PDF is no longer stored in this browser; add it again");
+            return indexBook(b.id, blob, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
+          }).then(function (r) { bookMeta[b.id].pages = r.pages; bookMeta[b.id].numPages = r.numPages; saveBooks(); render(); })
+            .catch(function (err) { again.disabled = false; status.textContent = "Couldn't read it: " + (err && err.message ? err.message : err); });
+        });
+        var rm = el("button", { "class": "btn" }, "Remove");
+        rm.addEventListener("click", function () {
+          if (!confirm("Remove your copy of " + b.title + " from this browser?")) return;
+          idb("readwrite", function (st) { return st.delete(b.id); }).then(function () { dropURL(b.id); delete bookMeta[b.id]; saveBooks(); render(); });
+        });
+        row.appendChild(again); row.appendChild(rm);
+        var nf = refs.filter(function (r) { return m.pages[r.key]; }).length;
+        var nb = refs.filter(function (r) { return m.pages[r.key] && m.pages[r.key].how === "bookmark"; }).length;
+        var nq = refs.filter(function (r) { return m.pages[r.key] && !m.pages[r.key].ok; }).length;
+        status.textContent = m.name + " · " + m.numPages + " pages · found " + nf + " of " + refs.length + " (" + nb + " from bookmarks)" + (nq ? " · " + nq + " to check" : "");
+      }
+      row.appendChild(status);
+      card.appendChild(row);
+      if (m) {
+        var t = el("table", { "class": "refs" });
+        t.innerHTML = "<thead><tr><th>Reference</th><th>Expected heading</th><th>Days</th><th>PDF page</th><th>Found by</th><th></th></tr></thead>";
+        var tb = el("tbody");
+        refs.forEach(function (r) {
+          var f = m.pages[r.key], tr = el("tr", { "class": f ? (f.ok ? "" : "check") : "miss" });
+          tr.appendChild(el("td", null, esc(r.l)));
+          tr.appendChild(el("td", null, esc(r.t || "") + (f && f.title && f.how !== "manual" ? '<div class="muted">Found: ' + esc(f.title) + "</div>" : "")));
+          tr.appendChild(el("td", null, r.days.join(", ")));
+          var td = el("td");
+          var inp = el("input", { type: "number", min: "1", max: String(m.numPages || 9999), value: f ? String(f.p) : "", "aria-label": "PDF page for " + r.l });
+          inp.addEventListener("change", function () {
+            var p = parseInt(inp.value, 10);
+            if (p >= 1 && p <= (m.numPages || 9999)) m.pages[r.key] = { p: p, how: "manual", ok: true };
+            else delete m.pages[r.key];
+            saveBooks(); render();
+          });
+          td.appendChild(inp);
+          if (f && f.label) td.appendChild(el("span", { "class": "muted" }, " printed p. " + esc(f.label)));
+          tr.appendChild(td);
+          tr.appendChild(el("td", null, f ? ({ bookmark: "Bookmark", text: "Heading", manual: "You" }[f.how] || f.how) + (f.ok ? "" : " · check") : "Not found"));
+          var o = el("td");
+          if (f) {
+            var ob = el("button", { "class": "btn" }, "Open");
+            ob.addEventListener("click", function () { openRef(b.id, r.key); });
+            o.appendChild(ob);
+          }
+          tr.appendChild(o);
+          tb.appendChild(tr);
+        });
+        t.appendChild(tb);
+        var wrap = el("div", { "class": "tablewrap" }); wrap.appendChild(t);
+        card.appendChild(wrap);
+      }
+      v.appendChild(card);
+    });
+    v.appendChild(el("h2", null, "What each book is for"));
     v.appendChild(el("div", { "class": "card" }, tableHTML(PLAN.books)));
     v.appendChild(el("p", { "class": "muted" }, PLAN.notes));
   }
@@ -412,10 +660,40 @@
     v.appendChild(el("h1", null, "Your progress"));
     v.appendChild(el("p", { "class": "sub" }, "Everything is stored in this browser only. Nothing is sent anywhere."));
 
-    var c1 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Start date</h3><small>The date of Warm-up 1. Day 1 comes five days later, after the TOEFL day off.</small></div>');
+    var c1 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Your dates</h3><small>Optional. Set the date you start Day 1 and each day gets a date; add any days off and the plan skips them.</small></div>');
+    var r1 = el("div", { "class": "row" });
+    r1.appendChild(el("label", null, "Start date "));
     var inp = el("input", { type: "date", value: state.start });
-    inp.addEventListener("change", function () { if (inp.value) { state.start = inp.value; save(); nav("#/settings"); } });
-    c1.appendChild(inp); v.appendChild(c1);
+    inp.addEventListener("change", function () { state.start = inp.value || ""; save(); render(); });
+    r1.appendChild(inp);
+    if (state.start) {
+      var clr = el("button", { "class": "btn" }, "Clear dates");
+      clr.addEventListener("click", function () { state.start = ""; state.off = []; save(); render(); });
+      r1.appendChild(clr);
+    }
+    c1.appendChild(r1);
+    var r2 = el("div", { "class": "row" });
+    r2.appendChild(el("label", null, "Add a day off "));
+    var offIn = el("input", { type: "date" });
+    var addOff = el("button", { "class": "btn" }, "Add");
+    addOff.addEventListener("click", function () {
+      if (offIn.value && state.off.indexOf(offIn.value) < 0) { state.off.push(offIn.value); state.off.sort(); save(); render(); }
+    });
+    r2.appendChild(offIn); r2.appendChild(addOff);
+    c1.appendChild(r2);
+    if (state.off.length) {
+      var ul = el("ul", { "class": "offs" });
+      state.off.forEach(function (o) {
+        var li = el("li", null, esc(new Date(o + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })) + " ");
+        var rm = el("button", { "class": "btn" }, "Remove");
+        rm.addEventListener("click", function () { state.off = state.off.filter(function (x) { return x !== o; }); save(); render(); });
+        li.appendChild(rm); ul.appendChild(li);
+      });
+      c1.appendChild(ul);
+    }
+    var sc = schedule();
+    if (sc) c1.appendChild(el("p", { "class": "muted" }, "Day 1 is " + dateFor(PLAN.days[0]) + ", Day 5 is " + dateFor(PLAN.days[4]) + " and Day " + PLAN.days.length + " is " + dateFor(PLAN.days[PLAN.days.length - 1]) + "."));
+    v.appendChild(c1);
 
     var c2 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Move progress to another browser</h3></div>');
     var row = el("div", { "class": "row" });
@@ -434,14 +712,14 @@
         try {
           var s = JSON.parse(txt);
           if (typeof s !== "object" || !s.checks) throw new Error("bad file");
-          state = { checks: s.checks || {}, notes: s.notes || {}, start: (!s.start || s.start === PLAN.old_start) ? DEFAULT_START : s.start };
+          state = fix(s);
           save(); render(); alert("Progress imported.");
         } catch (e) { alert("That file is not a progress export."); }
       });
     });
     var reset = el("button", { "class": "btn" }, "Reset all progress");
     reset.addEventListener("click", function () {
-      if (confirm("Clear every tick and note in this browser?")) { state = { checks: {}, notes: {}, start: state.start }; save(); render(); }
+      if (confirm("Clear every tick and note in this browser?")) { state = { checks: {}, notes: {}, start: state.start, off: state.off }; save(); render(); }
     });
     [exp, imp, reset, file].forEach(function (b) { row.appendChild(b); });
     c2.appendChild(row); v.appendChild(c2);
@@ -458,6 +736,7 @@
     v.innerHTML = "";
     document.body.classList.remove("wide", "viewing");
     var m = route.match(/^#\/day\/(w?\d+)$/);
+    if (m && /^w/.test(m[1]) && byKey(m[1])) { location.replace(dayHref(byKey(m[1]))); return; }
     if (m) dayView(v, m[1]);
     else if (route === "#/bank") bank(v);
     else if (route === "#/books") books(v);
