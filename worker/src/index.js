@@ -2,10 +2,11 @@
 // Bindings: DB (D1). Vars: B2_ENDPOINT, B2_BUCKET, B2_REGION, GITHUB_CLIENT_ID.
 // Secrets: B2_KEY_ID, B2_APP_KEY, GITHUB_CLIENT_SECRET.
 import { signS3, sha256Hex } from "./s3.js";
+import { homePage } from "./home.js";
 
 const BOOK_IDS = ["emc", "tour", "ccia", "pr", "labbe", "lav", "mr"];
 const DEFAULT_SITES = ["https://learn.societyofmind.co/c++/", "https://ddlyrabbit.github.io/cpp-refresh-plan/"];
-// learn.societyofmind.co/c++ serves the site from GitHub Pages, which stays the source.
+// learn.societyofmind.co is the course home page; /c++/ serves the C++ site from GitHub Pages, which stays the source.
 const SITE_HOST = "learn.societyofmind.co";
 const SITE_PREFIX = "/c++/";
 const PAGES_BASE = "https://ddlyrabbit.github.io/cpp-refresh-plan/";
@@ -234,7 +235,11 @@ function redirect(to, status) {
 async function serveSite(req, env, url) {
   const pages = env.PAGES_BASE || PAGES_BASE;
   let p = url.pathname.replace(/^\/c%2B%2B(?=\/|$)/i, "/c++");
-  if (p === "/" || p === "/cpp" || p === "/c++") return redirect(SITE_PREFIX + url.search);
+  if (p === "/" || p === "/index.html") {
+    if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+    return new Response(req.method === "HEAD" ? null : homePage(), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+  }
+  if (p === "/cpp" || p === "/c++") return redirect(SITE_PREFIX + url.search);
   if (p.startsWith("/cpp/")) return redirect(SITE_PREFIX + p.slice(5) + url.search);
   if (!p.startsWith(SITE_PREFIX)) return new Response("Not found", { status: 404 });
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
