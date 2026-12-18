@@ -1,0 +1,14 @@
+# cpp-refresh-api
+
+Cloudflare Worker behind the site's GitHub sign-in, progress sync and private book storage.
+
+- Sign-in: GitHub OAuth (no scopes). The GitHub token is used once to learn who you are and is not kept.
+- Progress, notes, dates and book page numbers: one JSON record per user in D1.
+- Book PDFs: private objects in a Backblaze B2 bucket at `users/<github id>/<book>.pdf`, served only to their owner.
+
+Deployed by Cloudflare Workers Builds from this folder. Settings it expects in the dashboard:
+
+- Variable `GITHUB_CLIENT_ID`
+- Secrets `GITHUB_CLIENT_SECRET`, `B2_KEY_ID`, `B2_APP_KEY`
+
+Tables are created on first use, so there is no migration step.

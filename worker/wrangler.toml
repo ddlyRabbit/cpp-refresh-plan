@@ -1,0 +1,20 @@
+# Deployed by Cloudflare Workers Builds from this folder (root directory: worker).
+name = "cpp-refresh-api"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+# Keep GITHUB_CLIENT_ID (set in the dashboard) when deploying.
+keep_vars = true
+routes = [{ pattern = "api.societyofmind.co", custom_domain = true }]
+
+[vars]
+B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"
+B2_BUCKET = "cpp-refresh-books"
+B2_REGION = "us-east-005"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cpp-refresh"
+database_id = "aa07fa5e-9f46-4d91-bdd9-d54a6c69e80b"
+
+# Secrets, set in the dashboard and never committed:
+#   B2_KEY_ID, B2_APP_KEY, GITHUB_CLIENT_SECRET

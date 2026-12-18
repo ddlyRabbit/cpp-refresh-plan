@@ -33,6 +33,7 @@
   var state = load();
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+    cloudDirty();
   }
 
   // ---------- helpers ----------
@@ -453,7 +454,7 @@
   var BKEY = "cpp-refresh-books-v1";
   var SHORT = { emc: "EMC", tour: "Tour", ccia: "CCiA", pr: "Prob. Robotics", labbe: "Labbe", lav: "LaValle", mr: "Modern Robotics" };
   var bookMeta = (function () { try { return JSON.parse(localStorage.getItem(BKEY)) || {}; } catch (e) { return {}; } })();
-  function saveBooks() { try { localStorage.setItem(BKEY, JSON.stringify(bookMeta)); } catch (e) {} }
+  function saveBooks() { try { localStorage.setItem(BKEY, JSON.stringify(bookMeta)); } catch (e) {} cloudDirty(); }
   function bookInfo(id) { return PLAN.booklist.filter(function (b) { return b.id === id; })[0]; }
   // Every reference to a book across the plan, once each, with the days that use it.
   function bookRefs(id) {
@@ -493,10 +494,20 @@
   var urls = {};
   function bookURL(id) {
     if (urls[id]) return Promise.resolve(urls[id]);
-    return idb("readonly", function (st) { return st.get(id); }).then(function (blob) {
+    return getBlob(id).then(function (blob) {
       if (!blob) return null;
       urls[id] = URL.createObjectURL(blob);
       return urls[id];
+    });
+  }
+  // The PDF from this browser, or from your account when this browser doesn't have it yet.
+  function getBlob(id) {
+    return idb("readonly", function (st) { return st.get(id); }).then(function (blob) {
+      if (blob || !signedIn() || !cloudBooks[id]) return blob || null;
+      toast("Getting your copy of " + bookInfo(id).title + " from your account...");
+      return cloudGetBook(id).then(function (b) {
+        return idb("readwrite", function (st) { return st.put(b, id); }).then(function () { toast(""); return b; });
+      }).catch(function (e) { toast("Couldn't get the book from your account: " + e.message, 6000); return null; });
     });
   }
   function dropURL(id) { if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; } }
@@ -559,7 +570,7 @@
   function books(v) {
     v.appendChild(el("h1", null, "Books for depth"));
     v.appendChild(el("p", { "class": "sub" }, "If you have a PDF of a book, add it here. The site finds the page of every item, chapter and section the plan uses, and the Depth cells open your copy at that page. " +
-      "Your PDFs stay in this browser and are never uploaded; the site has no server."));
+      "Your PDFs stay in this browser. If you sign in on the Progress page, they're also kept in your own private storage so your other browsers can open them. Nobody else can see them."));
     v.appendChild(el("p", { "class": "muted" }, "Pages come from the PDF's own bookmarks first, then from its headings, and each one is checked against the expected title, so different copies and editions still land right. " +
       "A page marked ? had no matching title: check it and set the number by hand if it's off. A scanned PDF with no text needs bookmarks or pages set by hand."));
     PLAN.booklist.forEach(function (b) {
@@ -586,6 +597,7 @@
         }).then(function (r) {
           bookMeta[b.id] = { name: f.name, size: f.size, numPages: r.numPages, pages: r.pages, at: new Date().toISOString() };
           saveBooks(); render();
+          if (signedIn()) uploadBook(b.id, f);
         }).catch(function (err) {
           add.disabled = false;
           status.textContent = "Couldn't read that PDF (" + (err && err.message ? err.message : err) + "). Is it password protected?";
@@ -596,7 +608,7 @@
         var again = el("button", { "class": "btn" }, "Find pages again");
         again.addEventListener("click", function () {
           again.disabled = true; status.textContent = "Finding pages...";
-          idb("readonly", function (st) { return st.get(b.id); }).then(function (blob) {
+          getBlob(b.id).then(function (blob) {
             if (!blob) throw new Error("the PDF is no longer stored in this browser; add it again");
             return indexBook(b.id, blob, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
           }).then(function (r) { bookMeta[b.id].pages = r.pages; bookMeta[b.id].numPages = r.numPages; saveBooks(); render(); })
@@ -604,8 +616,11 @@
         });
         var rm = el("button", { "class": "btn" }, "Remove");
         rm.addEventListener("click", function () {
-          if (!confirm("Remove your copy of " + b.title + " from this browser?")) return;
-          idb("readwrite", function (st) { return st.delete(b.id); }).then(function () { dropURL(b.id); delete bookMeta[b.id]; saveBooks(); render(); });
+          if (!confirm("Remove your copy of " + b.title + (signedIn() && cloudBooks[b.id] ? " from this browser and your account?" : " from this browser?"))) return;
+          idb("readwrite", function (st) { return st.delete(b.id); }).then(function () {
+            dropURL(b.id); delete bookMeta[b.id]; saveBooks(); render();
+            if (signedIn() && cloudBooks[b.id]) cloudDeleteBook(b.id);
+          });
         });
         row.appendChild(again); row.appendChild(rm);
         var nf = refs.filter(function (r) { return m.pages[r.key]; }).length;
@@ -614,6 +629,11 @@
         status.textContent = m.name + " · " + m.numPages + " pages · found " + nf + " of " + refs.length + " (" + nb + " from bookmarks)" + (nq ? " · " + nq + " to check" : "");
       }
       row.appendChild(status);
+      if (m) {
+        var where = el("span", { "class": "where muted" });
+        row.appendChild(where);
+        bookPlace(b.id, where, row);
+      }
       card.appendChild(row);
       if (m) {
         var t = el("table", { "class": "refs" });
@@ -658,7 +678,8 @@
 
   function settings(v) {
     v.appendChild(el("h1", null, "Your progress"));
-    v.appendChild(el("p", { "class": "sub" }, "Everything is stored in this browser only. Nothing is sent anywhere."));
+    v.appendChild(el("p", { "class": "sub" }, signedIn() ? "Saved in this browser and in your account." : "Saved in this browser. Sign in to keep it in your account and pick up in any browser."));
+    v.appendChild(accountCard());
 
     var c1 = el("section", { "class": "card" }, '<div class="sec-h"><h3>Your dates</h3><small>Optional. Set the date you start Day 1 and each day gets a date; add any days off and the plan skips them.</small></div>');
     var r1 = el("div", { "class": "row" });
@@ -725,6 +746,208 @@
     c2.appendChild(row); v.appendChild(c2);
   }
 
+  // ---------- account: GitHub sign-in, synced progress, books kept in your account ----------
+  var API = "https://api.societyofmind.co";
+  var AKEY = "cpp-refresh-account-v1";
+  var MAX_UPLOAD = 100 * 1024 * 1024;
+  var acct = (function () { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } })();
+  var cloudBooks = {}, syncing = false, pushTimer = null, lastPull = 0, acctMsg = "", uploading = {};
+  function signedIn() { return !!(acct && acct.token); }
+  function saveAcct() { try { localStorage.setItem(AKEY, JSON.stringify(acct)); } catch (e) {} }
+  function api(path, opts) {
+    opts = opts || {};
+    var h = opts.headers || {};
+    if (acct.token) h.Authorization = "Bearer " + acct.token;
+    opts.headers = h;
+    return fetch(API + path, opts).then(function (r) {
+      if (r.status === 401 && acct.token) { dropAccount("You were signed out. Sign in again to keep syncing."); throw new Error("signed out"); }
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ("error " + r.status)); });
+      return r;
+    });
+  }
+  function dropAccount(msg) {
+    acct = {}; cloudBooks = {}; saveAcct(); acctMsg = msg || "";
+    if (location.hash === "#/settings") render();
+  }
+  function bundle() { return { progress: state, books: bookMeta }; }
+  function writeLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(BKEY, JSON.stringify(bookMeta)); } catch (e) {}
+  }
+  function cloudDirty() {
+    if (!signedIn()) return;
+    acct.dirty = true; saveAcct();
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(push, 2000);
+  }
+  function push() {
+    if (!signedIn()) return Promise.resolve();
+    clearTimeout(pushTimer);
+    return api("/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: bundle() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (b) { acct.synced = b.updated; acct.at = Date.now(); acct.dirty = false; saveAcct(); syncNote(); })
+      .catch(function () { /* stays dirty; tried again on the next change or visit */ });
+  }
+  // Ticks and days off from both; for notes and dates, what this browser has wins.
+  function merge(server) {
+    var sp = fix((server && server.progress) || {});
+    Object.keys(sp.checks).forEach(function (k) { state.checks[k] = sp.checks[k]; });
+    Object.keys(sp.notes).forEach(function (k) { if (!state.notes[k]) state.notes[k] = sp.notes[k]; });
+    if (!state.start) state.start = sp.start;
+    sp.off.forEach(function (o) { if (state.off.indexOf(o) < 0) state.off.push(o); });
+    state.off.sort();
+    var sb = (server && server.books) || {};
+    Object.keys(sb).forEach(function (id) {
+      if (!bookMeta[id] || (sb[id].at || "") > (bookMeta[id].at || "")) bookMeta[id] = sb[id];
+    });
+  }
+  function pull() {
+    if (!signedIn() || syncing) return Promise.resolve();
+    syncing = true; lastPull = Date.now(); syncNote();
+    var books = api("/books").then(function (r) { return r.json(); }).then(function (b) {
+      cloudBooks = {}; (b.books || []).forEach(function (x) { cloudBooks[x.book] = x; });
+    });
+    var st = api("/state").then(function (r) { return r.json(); }).then(function (s) {
+      if (!s.data) return push();
+      if (s.updated === acct.synced && !acct.dirty) { acct.at = Date.now(); saveAcct(); return; }
+      if (s.updated === acct.synced) return push();
+      if (acct.dirty) { merge(s.data); writeLocal(); return push().then(redraw); }
+      state = fix(s.data.progress || {}); bookMeta = s.data.books || {};
+      Object.keys(urls).forEach(dropURL);
+      writeLocal(); acct.synced = s.updated; acct.at = Date.now(); saveAcct(); redraw();
+    });
+    return Promise.all([books, st]).then(function () { if (acct.first) { acct.first = false; saveAcct(); return uploadLocalBooks(); } })
+      .catch(function (e) { acctMsg = e.message === "signed out" ? acctMsg : "Couldn't sync just now (" + e.message + "). Your changes are kept here."; })
+      .then(function () { syncing = false; syncNote(); if (location.hash === "#/settings" || location.hash === "#/books") redraw(); });
+  }
+  function redraw() {
+    // Leave a page alone while someone is typing in it.
+    var a = document.activeElement;
+    if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) return;
+    render();
+  }
+  function uploadBook(id, blob) {
+    if (!signedIn() || blob.size > MAX_UPLOAD) return Promise.resolve();
+    uploading[id] = true; bookPlaceAll();
+    return api("/books/" + id, { method: "PUT", headers: { "Content-Type": "application/pdf", "X-Book-Name": encodeURIComponent((bookMeta[id] && bookMeta[id].name) || "") }, body: blob })
+      .then(function (r) { return r.json(); })
+      .then(function (b) { cloudBooks[id] = b; })
+      .catch(function (e) { toast("Couldn't save " + bookInfo(id).title + " to your account: " + e.message, 6000); })
+      .then(function () { delete uploading[id]; bookPlaceAll(); });
+  }
+  function uploadLocalBooks() {
+    return idb("readonly", function (st) { return st.getAllKeys(); }).then(function (keys) {
+      var todo = (keys || []).filter(function (id) { return bookMeta[id] && !cloudBooks[id]; });
+      return todo.reduce(function (p, id) {
+        return p.then(function () { return idb("readonly", function (st) { return st.get(id); }); })
+          .then(function (blob) { return blob ? uploadBook(id, blob) : null; });
+      }, Promise.resolve());
+    }).catch(function () {});
+  }
+  function cloudGetBook(id) { return api("/books/" + id).then(function (r) { return r.blob(); }); }
+  function cloudDeleteBook(id) {
+    return api("/books/" + id, { method: "DELETE" }).then(function () { delete cloudBooks[id]; })
+      .catch(function (e) { toast("Couldn't remove it from your account: " + e.message, 6000); });
+  }
+  // Says on the Books page whether a PDF is in this browser, your account, or both.
+  function bookPlace(id, span, row) {
+    span.setAttribute("data-place", id);
+    idb("readonly", function (st) { return st.getKey(id); }).then(function (k) {
+      var here = k !== undefined, there = !!cloudBooks[id], m = bookMeta[id];
+      var txt;
+      if (uploading[id]) txt = "Saving to your account...";
+      else if (!signedIn()) txt = here ? "" : "Not in this browser yet. Add it again here.";
+      else if (here && there) txt = "In this browser and your account";
+      else if (there) txt = "In your account. It comes to this browser the first time you open it.";
+      else if (here && m && m.size > MAX_UPLOAD) txt = "Over 100 MB, so it stays in this browser only";
+      else if (here) txt = "In this browser only";
+      else txt = "Not in this browser or your account. Add it again.";
+      span.textContent = txt ? " · " + txt : "";
+      var old = row && row.querySelector(".tocloud"); if (old) old.remove();
+      if (row && signedIn() && here && !there && !uploading[id] && !(m && m.size > MAX_UPLOAD)) {
+        var up = el("button", { "class": "btn tocloud" }, "Save to account");
+        up.addEventListener("click", function () {
+          idb("readonly", function (st) { return st.get(id); }).then(function (blob) { if (blob) uploadBook(id, blob); });
+        });
+        row.insertBefore(up, span);
+      }
+    }).catch(function () {});
+  }
+  function bookPlaceAll() {
+    [].forEach.call(document.querySelectorAll("[data-place]"), function (s) { bookPlace(s.getAttribute("data-place"), s, s.parentNode); });
+  }
+  var toastEl = null, toastT = null;
+  function toast(msg, ms) {
+    if (!toastEl) { toastEl = el("div", { "class": "toast", role: "status", "aria-live": "polite" }); document.body.appendChild(toastEl); }
+    clearTimeout(toastT);
+    toastEl.textContent = msg; toastEl.classList.toggle("show", !!msg);
+    if (msg && ms) toastT = setTimeout(function () { toast(""); }, ms);
+  }
+  function syncNote() {
+    var n = document.getElementById("syncnote");
+    if (!n) return;
+    n.textContent = syncing ? "Syncing..." : acct.at ? "Synced " + new Date(acct.at).toLocaleString(undefined, { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" }) + (acct.dirty ? ", changes waiting" : "") : "";
+  }
+  function accountCard() {
+    var c = el("section", { "class": "card account" });
+    if (!signedIn()) {
+      c.innerHTML = '<div class="sec-h"><h3>Your account</h3><small>Sign in with GitHub to keep your ticks, notes, dates and book PDFs in your account and pick up in any browser. Your PDFs are private to you.</small></div>';
+      var row = el("div", { "class": "row" });
+      var go = el("a", { "class": "btn primary gh", href: API + "/login?return=" + encodeURIComponent(location.origin + location.pathname) }, "Sign in with GitHub");
+      row.appendChild(go);
+      if (acctMsg) row.appendChild(el("span", { "class": "muted" }, esc(acctMsg)));
+      c.appendChild(row);
+      return c;
+    }
+    var u = acct.user || {};
+    c.appendChild(el("div", { "class": "sec-h" }, "<h3>Your account</h3><small>Ticks, notes, dates and book pages sync across your browsers.</small>"));
+    var who = el("div", { "class": "row who" });
+    if (u.avatar && /^https:\/\//.test(u.avatar)) who.appendChild(el("img", { src: u.avatar, alt: "", width: "32", height: "32", "class": "avatar" }));
+    who.appendChild(el("span", null, "Signed in as <b>" + esc(u.login || "") + "</b>"));
+    who.appendChild(el("span", { id: "syncnote", "class": "muted" }));
+    c.appendChild(who);
+    var row2 = el("div", { "class": "row" });
+    var sync = el("button", { "class": "btn" }, "Sync now");
+    sync.addEventListener("click", function () { acctMsg = ""; pull(); });
+    var out = el("button", { "class": "btn" }, "Sign out");
+    out.addEventListener("click", function () {
+      var tok = acct.token;
+      (acct.dirty ? push() : Promise.resolve()).then(function () {
+        return fetch(API + "/logout", { method: "POST", headers: { Authorization: "Bearer " + tok } }).catch(function () {});
+      }).then(function () { dropAccount("Signed out. Your progress stays in this browser."); render(); });
+    });
+    row2.appendChild(sync); row2.appendChild(out);
+    if (acctMsg) row2.appendChild(el("span", { "class": "muted" }, esc(acctMsg)));
+    c.appendChild(row2);
+    setTimeout(syncNote, 0);
+    return c;
+  }
+  function cloudStart() {
+    var h = location.hash, m = h.match(/^#login=([A-Za-z0-9_-]+)$/), e = h.match(/^#login-error=(\w+)$/);
+    if (m || e) history.replaceState(null, "", location.pathname + location.search + "#/settings");
+    if (e) acctMsg = { cancelled: "Sign-in was cancelled.", expired: "That sign-in took too long. Try again." }[e[1]] || "GitHub sign-in didn't finish. Try again.";
+    if (m) {
+      fetch(API + "/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1] }) })
+        .then(function (r) { return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || "sign-in failed"); return b; }); })
+        .then(function (b) {
+          acct = { token: b.token, user: b.user, dirty: true, first: true, synced: 0 }; saveAcct(); acctMsg = "";
+          render(); return pull();
+        })
+        .catch(function (err) { acctMsg = err.message; render(); });
+    } else if (signedIn()) {
+      pull();
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && signedIn() && Date.now() - lastPull > 30000) pull();
+      if (document.visibilityState === "hidden" && signedIn() && acct.dirty) {
+        var body = JSON.stringify({ data: bundle() });
+        if (body.length < 60000) {
+          fetch(API + "/state", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + acct.token }, body: body })
+            .then(function (r) { return r.json(); }).then(function (b) { acct.synced = b.updated; acct.dirty = false; saveAcct(); }).catch(function () {});
+        }
+      }
+    });
+  }
+
   // ---------- router ----------
   function setTopH() {
     var h = document.querySelector(".top");
@@ -747,5 +970,6 @@
   }
   window.addEventListener("hashchange", render);
   window.addEventListener("resize", setTopH);
+  cloudStart();
   render();
 })();
