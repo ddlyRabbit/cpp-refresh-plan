@@ -136,6 +136,23 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 .topics li{font-size:11.5px;padding:3px 9px}
 .go{padding:9px 16px;font-size:14.5px}
 .hero h1{max-width:none}
+/* Two cards across the full page width, with larger text */
+.wrap{max-width:none}
+.courses{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.course{min-height:0}
+.art{height:170px}
+.body{padding:24px 30px 28px}
+.eyebrow{font-size:13.5px}
+.course h2{font-size:clamp(28px,2.5vw,40px);margin:6px 0 10px}
+.tag{font-size:clamp(16px,1.2vw,19px);line-height:1.55;margin:0 0 18px;max-width:none}
+.stats{gap:10px;margin:0 0 18px}
+.stats div{padding:10px 14px;border-radius:12px}
+.stats dt{font-size:clamp(18px,1.5vw,24px)}
+.stats dd{font-size:14px}
+.topics{margin:0 0 20px;gap:7px}
+.topics li{font-size:14px;padding:5px 12px}
+.go{font-size:16.5px;padding:12px 22px}
+@media (max-width:820px){.courses{grid-template-columns:1fr}}
 @media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){.course{aspect-ratio:auto}}
 @media (prefers-reduced-motion:reduce){.course,.go::after{transition:none}.course:hover{transform:none}}

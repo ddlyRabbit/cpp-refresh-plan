@@ -594,6 +594,7 @@
     openRef(c.getAttribute("data-b"), c.getAttribute("data-key"));
   });
 
+  var shutBooks = (function () { try { return JSON.parse(localStorage.getItem("cpp-refresh-bookfold-v1")) || {}; } catch (x) { return {}; } })();
   function books(v) {
     v.appendChild(el("h1", null, "Books for depth"));
     v.appendChild(el("p", { "class": "sub" }, "If you have a PDF of a book, add it here. The site finds the page of every item, chapter and section the plan uses, and the Depth cells open your copy at that page. " +
@@ -695,6 +696,19 @@
         t.appendChild(tb);
         var wrap = el("div", { "class": "tablewrap" }); wrap.appendChild(t);
         card.appendChild(wrap);
+        // The page list folds away: a click on the top of the card (not its buttons) opens or closes it.
+        card.classList.add("fold");
+        if (shutBooks[b.id]) card.classList.add("shut");
+        head.appendChild(el("span", { "class": "fold-ic", "aria-hidden": "true" }, "▾"));
+        head.setAttribute("title", "Show or hide the pages found");
+        var flip = function (e) {
+          if (e.target.closest("button, input, a, label, select, textarea")) return;
+          var shut = card.classList.toggle("shut");
+          if (shut) shutBooks[b.id] = 1; else delete shutBooks[b.id];
+          try { localStorage.setItem("cpp-refresh-bookfold-v1", JSON.stringify(shutBooks)); } catch (x) {}
+        };
+        head.addEventListener("click", flip);
+        row.addEventListener("click", flip);
       }
       v.appendChild(card);
     });

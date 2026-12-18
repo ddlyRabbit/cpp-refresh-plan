@@ -350,3 +350,10 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
 .lead-groups ul.lg-chips{list-style:none;padding:0;margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:6px}
 .lead-groups ul.lg-chips li{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accent-soft,#eef0ff);color:var(--accent)}
 @media (max-width:900px){.lead-groups{grid-template-columns:1fr}}
+
+/* Books page: fold the list of pages found */
+.book.fold>.sec-h,.book.fold>.row{cursor:pointer}
+.book.fold>.row button,.book.fold>.row input{cursor:pointer}
+.book .fold-ic{margin-left:auto;font-size:18px;color:var(--ink3,#888);transition:transform .15s;line-height:1}
+.book.fold.shut .fold-ic{transform:rotate(-90deg)}
+.book.fold.shut .tablewrap{display:none}
