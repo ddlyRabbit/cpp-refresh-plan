@@ -236,7 +236,7 @@ window.PLAN = {
     "<a href=\"https://www.youtube.com/watch?v=99G-APJkMc0\" target=\"_blank\" rel=\"noopener\">Eigen guide (Hanson)</a>",
     "<a href=\"https://www.youtube.com/watch?v=OZucG1DY_sY\" target=\"_blank\" rel=\"noopener\">Rotation matrices part 1</a> and <a href=\"https://www.youtube.com/watch?v=6KIPusOv5fA\" target=\"_blank\" rel=\"noopener\">part 2</a> (Lynch)",
     "<a href=\"https://www.youtube.com/watch?v=zjMuIxRvygQ\" target=\"_blank\" rel=\"noopener\">Quaternions explained (3Blue1Brown)</a>",
-    "<a href=\"https://www.mathworks.com/videos/sensor-fusion-part-2-fusing-a-mag-accel-and-gyro-to-estimate-orientation-1569411056638.html\" target=\"_blank\" rel=\"noopener\">Orientation from IMU, NED frame (MATLAB)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=0rlvvYgmTvI\" target=\"_blank\" rel=\"noopener\">Orientation from IMU, NED frame (MATLAB)</a>"
    ],
    "build": "<strong>Waypoint: geometry.</strong> <code>geom::Transform</code> on Eigen (compose, inverse, apply to points) and <code>geom::integrate_gyro</code> for quaternion attitude with renormalization, tested against known rotations (<a href=\"https://docs.huihoo.com/eigen/3/group__TutorialGeometry.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry tutorial</a> · <a href=\"https://libeigen.gitlab.io/eigen/docs-3.4/group__Geometry__Module.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry module</a>). Be ready to explain quaternions in an EKF.",
    "depth": "Modern Robotics ch. 3 (<a href=\"https://hades.mech.northwestern.edu/index.php/Modern_Robotics\" target=\"_blank\" rel=\"noopener\">free PDF</a>); Solà paper above",
@@ -262,8 +262,8 @@ window.PLAN = {
     "<a href=\"https://ar5iv.labs.arxiv.org/html/2307.11758\" target=\"_blank\" rel=\"noopener\">Visual-inertial navigation intro</a>"
    ],
    "videos": [
-    "<a href=\"https://au.mathworks.com/videos/understanding-kalman-filters-part-4-optimal-state-estimator-algorithm--1493129749201.html\" target=\"_blank\" rel=\"noopener\">Kalman filter algorithm (MATLAB part 4)</a>",
-    "<a href=\"https://www.mathworks.com/videos/understanding-kalman-filters-part-5-nonlinear-state-estimators-1495052905460.html\" target=\"_blank\" rel=\"noopener\">EKF and UKF (MATLAB part 5)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=VFXf1lIZ3p8\" target=\"_blank\" rel=\"noopener\">Kalman filter algorithm (MATLAB part 4)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=Vefia3JMeHE\" target=\"_blank\" rel=\"noopener\">EKF and UKF (MATLAB part 5)</a>",
     "<a href=\"https://www.youtube.com/watch?v=E-6paM_Iwfc\" target=\"_blank\" rel=\"noopener\">KF and EKF lecture (Stachniss)</a>",
     "<a href=\"https://www.youtube.com/watch?v=lIdmbrRahk8\" target=\"_blank\" rel=\"noopener\">What is VIO (ModalAI)</a>: <a href=\"https://www.youtube.com/watch?v=lIdmbrRahk8&amp;t=20\" target=\"_blank\" rel=\"noopener\">00:20</a> what VIO is, <a href=\"https://www.youtube.com/watch?v=lIdmbrRahk8&amp;t=207\" target=\"_blank\" rel=\"noopener\">03:27</a> feature data, <a href=\"https://www.youtube.com/watch?v=lIdmbrRahk8&amp;t=381\" target=\"_blank\" rel=\"noopener\">06:21</a> assessing VIO"
    ],
@@ -290,7 +290,7 @@ window.PLAN = {
     "<a href=\"https://www.habrador.com/tutorials/unity-dubins-paths/2-basic-dubins-paths/\" target=\"_blank\" rel=\"noopener\">Dubins paths</a>"
    ],
    "videos": [
-    "<a href=\"https://www.mathworks.com/videos/autonomous-navigation-part-4-path-planning-with-a-and-rrt-1594987710455.html\" target=\"_blank\" rel=\"noopener\">A*, RRT and RRT* (MATLAB)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=QR3U1dgc5RE\" target=\"_blank\" rel=\"noopener\">A*, RRT and RRT* (MATLAB)</a>",
     "<a href=\"https://www.youtube.com/watch?v=GazC3A4OQTE\" target=\"_blank\" rel=\"noopener\">Dijkstra (Computerphile)</a>",
     "<a href=\"https://www.youtube.com/watch?v=ySN5Wnu88nE\" target=\"_blank\" rel=\"noopener\">A* (Computerphile)</a>",
     "<a href=\"https://www.youtube.com/watch?v=jOesC0wKpTQ\" target=\"_blank\" rel=\"noopener\">Dubins paths (Lynch 13.3.3)</a>"
@@ -318,10 +318,10 @@ window.PLAN = {
     "<a href=\"https://docs.px4.io/main/en/flight_stack/controller_diagrams.html\" target=\"_blank\" rel=\"noopener\">PX4 cascaded controllers</a>"
    ],
    "videos": [
-    "<a href=\"https://www.mathworks.com/videos/vehicle-path-tracking-using-pure-pursuit-controller-1595330917925.html\" target=\"_blank\" rel=\"noopener\">Pure pursuit (MATLAB)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=zMdoLO4kRKg\" target=\"_blank\" rel=\"noopener\">Pure pursuit (MATLAB)</a>",
     "<a href=\"https://www.youtube.com/watch?v=fPHVhlRFFCk\" target=\"_blank\" rel=\"noopener\">Wheeled robot kinematics (Lynch 13.3.1)</a>",
-    "<a href=\"https://www.mathworks.com/videos/understanding-pid-control-part-1-what-is-pid-control--1527089264373.html\" target=\"_blank\" rel=\"noopener\">What is PID (MATLAB part 1)</a>",
-    "<a href=\"https://www.mathworks.com/videos/understanding-pid-control-part-7-important-pid-concepts-1533639185431.html\" target=\"_blank\" rel=\"noopener\">Cascaded loops (MATLAB PID part 7)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=wkfEZmsQqiA\" target=\"_blank\" rel=\"noopener\">What is PID (MATLAB part 1)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=tbgV6caAVcs\" target=\"_blank\" rel=\"noopener\">Cascaded loops (MATLAB PID part 7)</a>"
    ],
    "build": "<strong>Waypoint: sim and guidance</strong> (timed 3 h, like a take-home). <code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 4 PID.",
    "depth": "Modern Robotics ch. 11 and 13; Probabilistic Robotics ch. 5",

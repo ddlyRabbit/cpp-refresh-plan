@@ -6,7 +6,10 @@ Each day has short reads, videos (with timestamps where a chapter list confirmed
 
 ## Use it
 
-Open the site, pick a day and tick items as you go. Progress and notes are saved in your browser's localStorage, nothing is sent anywhere. Use **Progress → Export** to move them to another browser.
+
+- **Full plan:** the home page shows all 14 days in two tables, with your ticks.
+- **Day pages:** press **Start the day** and each reading or video opens in a viewer beside the checklist. **Tick and next** moves through the day item by item. Videos play inside the page and timestamps jump to the part. A few sites refuse to be shown inside another page; those open in a new tab.
+- **Progress:** ticks and notes are saved in your browser's localStorage, and nothing is sent anywhere. Use **Progress → Export** to move them to another browser.
 
 ## Run locally
 
