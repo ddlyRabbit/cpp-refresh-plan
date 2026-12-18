@@ -56,7 +56,7 @@ export function homePage() {
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:30px 0 26px;border-bottom:1px solid var(--line)}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:32px;padding-bottom:28px}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:18px;color:var(--ink);text-decoration:none}
 .brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#4338ca);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px;box-shadow:0 4px 12px rgba(67,56,202,.35)}
 .brand span{color:var(--mute);font-weight:600}
