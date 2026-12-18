@@ -118,7 +118,8 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
 .acct-msg{font-size:13px;color:#b91c1c;margin-top:8px}
 /* rev 16: wider page, compact square cards */
 .courses{grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:20px}
-.course{aspect-ratio:1/1;width:100%;min-width:0;align-self:start;border-radius:18px;overflow:visible}
+.course{width:100%;min-width:0;min-height:min(440px,100%);align-self:stretch;border-radius:18px;overflow:visible}
+.courses{align-items:stretch}
 .course .art{border-radius:17px 17px 0 0}
 .course:hover{transform:translateY(-2px)}
 .art{flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:18px!important;padding:22px 22px!important;height:150px;flex:none}
