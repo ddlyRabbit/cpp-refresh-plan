@@ -557,7 +557,7 @@ details.ans[open] summary .sa{display:none}details.ans:not([open]) summary .ha{d
 .plan-page .bref{font-size:17px}
 .plan-page table.plan td:first-child{min-width:230px;max-width:260px}
 .plan-page .dtile{min-height:200px}
-.plan-page .dtile .t{font-size:21px}
+.plan-page table.plan td.dcell .dtile div.t{font-size:21px;line-height:1.3}
 .plan-page .dtile .dl,.plan-page .dtile .badge,.plan-page .dtile .dd,.plan-page .dtile .dp{font-size:16px}
 .plan-page .dtile .dn{font-size:44px}
 .plan-page ul.cell li::before{top:.62em}
