@@ -180,12 +180,12 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
     if (!a.token) return;
     var u = a.user || {};
     b.textContent = "";
-    if (u.avatar && /^https:\/\//.test(u.avatar)) { var i = document.createElement("img"); i.src = u.avatar; i.alt = ""; b.appendChild(i); }
+    if (u.avatar && u.avatar.indexOf("https://") === 0) { var i = document.createElement("img"); i.src = u.avatar; i.alt = ""; b.appendChild(i); }
     var s = document.createElement("span"); s.textContent = u.login || "Account"; b.appendChild(s);
     b.href = "/c++/#/settings"; b.title = "Signed in with GitHub. Open your progress and account."; b.classList.add("in");
   }
   function msg(t) { var m = document.createElement("div"); m.className = "acct-msg"; m.textContent = t; document.querySelector(".hero").appendChild(m); }
-  var h = location.hash, m = h.match(/^#login=([A-Za-z0-9_-]+)$/), e = h.match(/^#login-error=(\w+)$/);
+  var h = location.hash, m = h.match(/^#login=([A-Za-z0-9_-]+)$/), e = h.match(/^#login-error=([a-z]+)$/);
   if (m || e) history.replaceState(null, "", location.pathname + location.search);
   if (e) msg(e[1] === "cancelled" ? "Sign-in was cancelled." : "GitHub sign-in didn't finish. Try again.");
   if (m) {
@@ -199,6 +199,7 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:13px}
       .catch(function (err) { msg("Sign-in didn't finish: " + err.message); });
   }
   paint();
+  window.addEventListener("pageshow", paint);
 })();
 document.querySelectorAll(".course[data-key]").forEach(function (a) {
   try {
