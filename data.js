@@ -27,10 +27,10 @@ window.PLAN = {
    "build": "<strong>Practice.</strong> Set up a <code>cpp-refresh</code> CMake repo with GoogleTest and ASan/UBSan and TSan presets. Write an owning <code>Buffer&lt;T&gt;</code> with all five special members and a heap-free <code>StaticVector&lt;T, N&gt;</code>. (<a href=\"https://google.github.io/googletest/primer.html\" target=\"_blank\" rel=\"noopener\">GoogleTest primer</a>)",
    "depth": "Effective Modern C++ Item 17; A Tour of C++ ch. 5–6",
    "problems": [
-    "146 LRU Cache",
-    "155 Min Stack",
-    "20 Valid Parentheses",
-    "56 Merge Intervals"
+    "<a href=\"https://leetcode.com/problems/lru-cache/\" target=\"_blank\" rel=\"noopener\">146 LRU Cache</a>",
+    "<a href=\"https://leetcode.com/problems/min-stack/\" target=\"_blank\" rel=\"noopener\">155 Min Stack</a>",
+    "<a href=\"https://leetcode.com/problems/valid-parentheses/\" target=\"_blank\" rel=\"noopener\">20 Valid Parentheses</a>",
+    "<a href=\"https://leetcode.com/problems/merge-intervals/\" target=\"_blank\" rel=\"noopener\">56 Merge Intervals</a>"
    ],
    "done": "You can say when each special member is generated or deleted; both classes pass tests clean under ASan."
   },
@@ -59,10 +59,10 @@ window.PLAN = {
    "build": "<strong>Practice.</strong> Write your own <code>UniquePtr&lt;T&gt;</code> and a <code>SharedPtr&lt;T&gt;</code> with an atomic refcount control block (<a href=\"https://akcube.github.io/blog/smart-pointers\" target=\"_blank\" rel=\"noopener\">smart pointer walkthrough</a> · <a href=\"https://devblogs.microsoft.com/oldnewthing/20230814-00/?p=108597\" target=\"_blank\" rel=\"noopener\">shared_ptr layout</a>). Then a template <code>HashMap&lt;K, V&gt;</code> with open addressing, tombstones and rehash, a common interview question (<a href=\"https://craftinginterpreters.com/hash-tables.html\" target=\"_blank\" rel=\"noopener\">hash tables</a>).",
    "depth": "Effective Modern C++ Items 14, 18–21, 23–25, 29",
    "problems": [
-    "706 Design HashMap",
-    "705 Design HashSet",
-    "138 Copy List with Random Pointer",
-    "1 Two Sum"
+    "<a href=\"https://leetcode.com/problems/design-hashmap/\" target=\"_blank\" rel=\"noopener\">706 Design HashMap</a>",
+    "<a href=\"https://leetcode.com/problems/design-hashset/\" target=\"_blank\" rel=\"noopener\">705 Design HashSet</a>",
+    "<a href=\"https://leetcode.com/problems/copy-list-with-random-pointer/\" target=\"_blank\" rel=\"noopener\">138 Copy List with Random Pointer</a>",
+    "<a href=\"https://leetcode.com/problems/two-sum/\" target=\"_blank\" rel=\"noopener\">1 Two Sum</a>"
    ],
    "done": "You can explain moved-from state and why moves should be noexcept; hash map handles collisions, erase and rehash."
   },
@@ -92,10 +92,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: map.</strong> Create the <code>waypoint</code> repo (CMake, GoogleTest, sanitizer presets, GitHub Actions running tests). Add <code>map::OccupancyGrid</code> (row-major <code>std::vector&lt;uint8_t&gt;</code>, world-to-cell, <code>span</code> row access) and a lidar ray-cast that marks free and occupied cells (<a href=\"https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm\" target=\"_blank\" rel=\"noopener\">Bresenham</a> · <a href=\"https://www.eecs.yorku.ca/~amana/research/grid.pdf\" target=\"_blank\" rel=\"noopener\">fast voxel traversal</a>).",
    "depth": "A Tour of C++ ch. 12–14; Effective Modern C++ Item 42",
    "problems": [
-    "200 Number of Islands",
-    "994 Rotting Oranges",
-    "347 Top K Frequent Elements",
-    "215 Kth Largest Element"
+    "<a href=\"https://leetcode.com/problems/number-of-islands/\" target=\"_blank\" rel=\"noopener\">200 Number of Islands</a>",
+    "<a href=\"https://leetcode.com/problems/rotting-oranges/\" target=\"_blank\" rel=\"noopener\">994 Rotting Oranges</a>",
+    "<a href=\"https://leetcode.com/problems/top-k-frequent-elements/\" target=\"_blank\" rel=\"noopener\">347 Top K Frequent Elements</a>",
+    "<a href=\"https://leetcode.com/problems/kth-largest-element-in-an-array/\" target=\"_blank\" rel=\"noopener\">215 Kth Largest Element</a>"
    ],
    "done": "You can state iterator invalidation for vector, deque, map and unordered_map; grid and ray-cast tested on a toy map."
   },
@@ -123,10 +123,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: control.</strong> <code>control::Pid&lt;T&gt;</code> constrained by <code>std::floating_point</code>, with clamping, anti-windup, derivative on measurement and a D-term low-pass; test on a first-order plant (<a href=\"http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction/\" target=\"_blank\" rel=\"noopener\">Improving the beginner's PID</a>, follow the series). Practice extra: a compile-time <code>constexpr</code> sine table.",
    "depth": "A Tour of C++ ch. 7–8; Effective Modern C++ Item 15",
    "problems": [
-    "703 Kth Largest in a Stream",
-    "295 Find Median from Data Stream",
-    "232 Queue using Stacks",
-    "239 Sliding Window Maximum"
+    "<a href=\"https://leetcode.com/problems/kth-largest-element-in-a-stream/\" target=\"_blank\" rel=\"noopener\">703 Kth Largest in a Stream</a>",
+    "<a href=\"https://leetcode.com/problems/find-median-from-data-stream/\" target=\"_blank\" rel=\"noopener\">295 Find Median from Data Stream</a>",
+    "<a href=\"https://leetcode.com/problems/implement-queue-using-stacks/\" target=\"_blank\" rel=\"noopener\">232 Queue using Stacks</a>",
+    "<a href=\"https://leetcode.com/problems/sliding-window-maximum/\" target=\"_blank\" rel=\"noopener\">239 Sliding Window Maximum</a>"
    ],
    "done": "You can explain SFINAE vs concepts in two sentences; PID tested for windup and saturation."
   },
@@ -152,10 +152,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: middleware.</strong> <code>bus::SpscRing&lt;T, N&gt;</code> lock-free ring buffer for IMU samples, benchmarked against a mutex queue (<a href=\"https://rigtorp.se/ringbuffer/\" target=\"_blank\" rel=\"noopener\">ring buffer</a>), and <code>bus::Bus</code>, a typed pub/sub with a bounded queue per subscriber and clean shutdown (<a href=\"https://justsoftwaresolutions.co.uk/threading/implementing-a-thread-safe-queue-using-condition-variables.html\" target=\"_blank\" rel=\"noopener\">thread-safe queue</a>). Every later module talks through it. TSan clean.",
    "depth": "C++ Concurrency in Action ch. 3–5, skim ch. 7; Effective Modern C++ Item 40",
    "problems": [
-    "1114 Print in Order",
-    "1115 Print FooBar Alternately",
-    "1188 Bounded Blocking Queue",
-    "1226 Dining Philosophers"
+    "<a href=\"https://leetcode.com/problems/print-in-order/\" target=\"_blank\" rel=\"noopener\">1114 Print in Order</a>",
+    "<a href=\"https://leetcode.com/problems/print-foobar-alternately/\" target=\"_blank\" rel=\"noopener\">1115 Print FooBar Alternately</a>",
+    "<a href=\"https://leetcode.com/problems/design-bounded-blocking-queue/\" target=\"_blank\" rel=\"noopener\">1188 Bounded Blocking Queue</a>",
+    "<a href=\"https://leetcode.com/problems/the-dining-philosophers/\" target=\"_blank\" rel=\"noopener\">1226 Dining Philosophers</a>"
    ],
    "done": "You can explain why acquire/release is enough for SPSC; benchmark numbers written down."
   },
@@ -187,10 +187,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: runtime and telemetry.</strong> <code>rt::RateLoop</code> runs a task at a fixed rate with <code>sleep_until</code> on <code>steady_clock</code> and logs jitter (min, max, p99) (<a href=\"https://en.cppreference.com/cpp/thread/sleep_until\" target=\"_blank\" rel=\"noopener\">sleep_until</a>); message pool on a <code>pmr</code> buffer so the loop never allocates. <code>telemetry::</code> packs and unpacks state messages with explicit endianness, used later for logging and replay.",
    "depth": "C++ Concurrency in Action ch. 6; A Tour of C++ ch. 4",
    "problems": [
-    "191 Number of 1 Bits",
-    "190 Reverse Bits",
-    "371 Sum of Two Integers",
-    "136 Single Number"
+    "<a href=\"https://leetcode.com/problems/number-of-1-bits/\" target=\"_blank\" rel=\"noopener\">191 Number of 1 Bits</a>",
+    "<a href=\"https://leetcode.com/problems/reverse-bits/\" target=\"_blank\" rel=\"noopener\">190 Reverse Bits</a>",
+    "<a href=\"https://leetcode.com/problems/sum-of-two-integers/\" target=\"_blank\" rel=\"noopener\">371 Sum of Two Integers</a>",
+    "<a href=\"https://leetcode.com/problems/single-number/\" target=\"_blank\" rel=\"noopener\">136 Single Number</a>"
    ],
    "done": "Jitter measured and explained; 2-minute answers ready for FreeRTOS vs bare metal and for no-allocation design."
   },
@@ -217,9 +217,9 @@ window.PLAN = {
    "build": "<strong>Practice.</strong> Code review drill: take 10 buggy snippets from your week 1 code and find every bug in 20 minutes, checked against <a href=\"https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines\" target=\"_blank\" rel=\"noopener\">C++ Core Guidelines</a> sections R, C, CP and ES. Run the same review over the Waypoint code so far. Then write a small type-erased <code>Callback</code> with small-buffer storage (<a href=\"https://www.modernescpp.com/index.php/type-erasure/\" target=\"_blank\" rel=\"noopener\">type erasure</a>).",
    "depth": "Effective Modern C++ Items 31–32; C++ Concurrency in Action ch. 11",
    "problems": [
-    "208 Implement Trie",
-    "380 Insert Delete GetRandom O(1)",
-    "460 LFU Cache",
+    "<a href=\"https://leetcode.com/problems/implement-trie-prefix-tree/\" target=\"_blank\" rel=\"noopener\">208 Implement Trie</a>",
+    "<a href=\"https://leetcode.com/problems/insert-delete-getrandom-o1/\" target=\"_blank\" rel=\"noopener\">380 Insert Delete GetRandom O(1)</a>",
+    "<a href=\"https://leetcode.com/problems/lfu-cache/\" target=\"_blank\" rel=\"noopener\">460 LFU Cache</a>",
     "rapid-fire bank out loud"
    ],
    "done": "Rapid-fire bank answered once; week 1 gaps written down."
@@ -249,10 +249,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: geometry.</strong> <code>geom::Transform</code> on Eigen (compose, inverse, apply to points) and <code>geom::integrate_gyro</code> for quaternion attitude with renormalization, tested against known rotations (<a href=\"https://docs.huihoo.com/eigen/3/group__TutorialGeometry.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry tutorial</a> · <a href=\"https://libeigen.gitlab.io/eigen/docs-3.4/group__Geometry__Module.html\" target=\"_blank\" rel=\"noopener\">Eigen geometry module</a>). Be ready to explain quaternions in an EKF.",
    "depth": "Modern Robotics ch. 3 (<a href=\"https://hades.mech.northwestern.edu/index.php/Modern_Robotics\" target=\"_blank\" rel=\"noopener\">free PDF</a>); Solà paper above",
    "problems": [
-    "149 Max Points on a Line",
-    "223 Rectangle Area",
-    "48 Rotate Image",
-    "54 Spiral Matrix"
+    "<a href=\"https://leetcode.com/problems/max-points-on-a-line/\" target=\"_blank\" rel=\"noopener\">149 Max Points on a Line</a>",
+    "<a href=\"https://leetcode.com/problems/rectangle-area/\" target=\"_blank\" rel=\"noopener\">223 Rectangle Area</a>",
+    "<a href=\"https://leetcode.com/problems/rotate-image/\" target=\"_blank\" rel=\"noopener\">48 Rotate Image</a>",
+    "<a href=\"https://leetcode.com/problems/spiral-matrix/\" target=\"_blank\" rel=\"noopener\">54 Spiral Matrix</a>"
    ],
    "done": "You can explain why an error-state or multiplicative EKF handles the quaternion unit-norm constraint."
   },
@@ -278,10 +278,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: estimation.</strong> <code>est::KalmanFilter&lt;NX, NZ&gt;</code> with fixed-size Eigen matrices and no heap, tested on a constant-velocity tracker; then <code>est::Ekf2d</code> fusing IMU from the bus with GPS, and range-bearing landmarks for when GPS drops (<a href=\"https://bstaber.github.io/cppxplorers/kf_linear.html\" target=\"_blank\" rel=\"noopener\">templated KF in C++</a>). Prepare EKF vs UKF and a GPS-denied answer.",
    "depth": "Probabilistic Robotics ch. 3 (3.2 KF, 3.3 EKF, 3.4 UKF) and 7.4 EKF localization; <a href=\"https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python\" target=\"_blank\" rel=\"noopener\">Labbe's free book</a> ch. 10–11",
    "problems": [
-    "973 K Closest Points",
-    "621 Task Scheduler",
-    "207 Course Schedule",
-    "378 Kth Smallest in Sorted Matrix"
+    "<a href=\"https://leetcode.com/problems/k-closest-points-to-origin/\" target=\"_blank\" rel=\"noopener\">973 K Closest Points</a>",
+    "<a href=\"https://leetcode.com/problems/task-scheduler/\" target=\"_blank\" rel=\"noopener\">621 Task Scheduler</a>",
+    "<a href=\"https://leetcode.com/problems/course-schedule/\" target=\"_blank\" rel=\"noopener\">207 Course Schedule</a>",
+    "<a href=\"https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/\" target=\"_blank\" rel=\"noopener\">378 Kth Smallest in Sorted Matrix</a>"
    ],
    "done": "Filter is allocation-free and tested; you can write predict and update from memory."
   },
@@ -306,10 +306,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: planning.</strong> <code>plan::AStar</code> on the Day 3 grid with <code>std::priority_queue</code>, 8-connected moves and an octile heuristic (<a href=\"https://www.redblobgames.com/pathfinding/a-star/implementation.html\" target=\"_blank\" rel=\"noopener\">A* in C++</a>); then <code>plan::Rrt</code> with obstacle checks. Profile both on the same map and publish the path on the bus.",
    "depth": "Planning Algorithms <a href=\"https://lavalle.pl/planning/node35.html\" target=\"_blank\" rel=\"noopener\">ch. 2.2</a> and <a href=\"https://lavalle.pl/planning/node181.html\" target=\"_blank\" rel=\"noopener\">ch. 5.5</a>; Modern Robotics ch. 10",
    "problems": [
-    "1091 Shortest Path in Binary Matrix",
-    "743 Network Delay Time",
-    "1631 Path With Minimum Effort",
-    "787 Cheapest Flights Within K Stops"
+    "<a href=\"https://leetcode.com/problems/shortest-path-in-binary-matrix/\" target=\"_blank\" rel=\"noopener\">1091 Shortest Path in Binary Matrix</a>",
+    "<a href=\"https://leetcode.com/problems/network-delay-time/\" target=\"_blank\" rel=\"noopener\">743 Network Delay Time</a>",
+    "<a href=\"https://leetcode.com/problems/path-with-minimum-effort/\" target=\"_blank\" rel=\"noopener\">1631 Path With Minimum Effort</a>",
+    "<a href=\"https://leetcode.com/problems/cheapest-flights-within-k-stops/\" target=\"_blank\" rel=\"noopener\">787 Cheapest Flights Within K Stops</a>"
    ],
    "done": "A* and RRT tested on one map; you can state the time and memory cost of each."
   },
@@ -334,10 +334,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: sim and guidance</strong> (timed 3 h, like a take-home). <code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 4 PID.",
    "depth": "Modern Robotics ch. 11 and 13; Probabilistic Robotics ch. 5",
    "problems": [
-    "593 Valid Square",
-    "1232 Check If It Is a Straight Line",
-    "1041 Robot Bounded in Circle",
-    "874 Walking Robot Simulation"
+    "<a href=\"https://leetcode.com/problems/valid-square/\" target=\"_blank\" rel=\"noopener\">593 Valid Square</a>",
+    "<a href=\"https://leetcode.com/problems/check-if-it-is-a-straight-line/\" target=\"_blank\" rel=\"noopener\">1232 Check If It Is a Straight Line</a>",
+    "<a href=\"https://leetcode.com/problems/robot-bounded-in-circle/\" target=\"_blank\" rel=\"noopener\">1041 Robot Bounded in Circle</a>",
+    "<a href=\"https://leetcode.com/problems/walking-robot-simulation/\" target=\"_blank\" rel=\"noopener\">874 Walking Robot Simulation</a>"
    ],
    "done": "Submitted to yourself within 3 hours and reviewed against your Day 7 bug list."
   },
@@ -367,8 +367,8 @@ window.PLAN = {
    "build": "<strong>Waypoint: integration.</strong> Run the full loop on the Day 6 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim. Inject a GPS dropout and show the EKF and landmarks holding the track. Add logging and replay with the Day 6 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea). Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.",
    "depth": "C++ Concurrency in Action ch. 8",
    "problems": [
-    "981 Time Based Key-Value Store",
-    "1396 Design Underground System",
+    "<a href=\"https://leetcode.com/problems/time-based-key-value-store/\" target=\"_blank\" rel=\"noopener\">981 Time Based Key-Value Store</a>",
+    "<a href=\"https://leetcode.com/problems/design-underground-system/\" target=\"_blank\" rel=\"noopener\">1396 Design Underground System</a>",
     "2 timed mediums of your choice"
    ],
    "done": "Full loop runs on the runtime with a GPS dropout and replays from a log; design doc written."
@@ -391,10 +391,10 @@ window.PLAN = {
    "build": "<strong>Waypoint: package it (first 1.5 h).</strong> README with the architecture diagram, build steps and results; CI badge with tests and sanitizers green; a demo plot or GIF of the GPS-dropout run with jitter and error numbers; tag v0.1 and pin the repo. <strong>Then (1 h):</strong> the 45 to 60 min past-work talk on two projects, with Waypoint as the live demo: problem, constraints, design, hard bugs, results. Rehearse with a timer; write six STAR stories in the review block.",
    "depth": "None",
    "problems": [
-    "Timed set, 90 min: 49 Group Anagrams",
-    "238 Product Except Self",
-    "133 Clone Graph",
-    "79 Word Search"
+    "Timed set, 90 min: <a href=\"https://leetcode.com/problems/group-anagrams/\" target=\"_blank\" rel=\"noopener\">49 Group Anagrams</a>",
+    "<a href=\"https://leetcode.com/problems/product-of-array-except-self/\" target=\"_blank\" rel=\"noopener\">238 Product Except Self</a>",
+    "<a href=\"https://leetcode.com/problems/clone-graph/\" target=\"_blank\" rel=\"noopener\">133 Clone Graph</a>",
+    "<a href=\"https://leetcode.com/problems/word-search/\" target=\"_blank\" rel=\"noopener\">79 Word Search</a>"
    ],
    "done": "Repo public with green CI, README, demo and tag; slides rehearsed; six stories written."
   },
