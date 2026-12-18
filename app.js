@@ -90,7 +90,7 @@
     if (host === "youtube.com" || host === "m.youtube.com" || host === "youtu.be") {
       var id = host === "youtu.be" ? u.pathname.slice(1) : u.searchParams.get("v");
       var t = parseInt((u.searchParams.get("t") || "0").replace(/s$/, ""), 10) || 0;
-      if (id) return { kind: "video", url: href, src: "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&autoplay=1" + (t ? "&start=" + t : "") };
+      if (id) return { kind: "video", url: href, src: "https://www.youtube.com/embed/" + id + "?rel=0&autoplay=1" + (t ? "&start=" + t : "") };
     }
     if (host === "vimeo.com" && /^\/\d+/.test(u.pathname)) {
       return { kind: "video", url: href, src: "https://player.vimeo.com/video/" + u.pathname.split("/")[1] + "?autoplay=1" };
