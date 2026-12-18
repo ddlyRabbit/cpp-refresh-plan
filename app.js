@@ -299,6 +299,70 @@
   }
 
   // ---------- day: checklist on the left, the resource on the right ----------
+  // Desktop reader width is a device preference, separate from synced progress.
+  var widthKey = "cpp-refresh-checklist-width";
+  var preferredWidth = 0;
+  try { preferredWidth = Number(localStorage.getItem(widthKey)) || 0; } catch (e) {}
+
+  function updateSplit() {
+    var grip = document.querySelector(".day.open .splitter");
+    if (!grip || !grip.offsetWidth) return;
+    var layout = grip.parentNode;
+    var available = layout.clientWidth - grip.offsetWidth;
+    var max = Math.floor(available / 2);
+    var initial = Math.min(500, Math.max(340, Math.round(available * 0.31)));
+    var width = Math.max(260, Math.min(max, preferredWidth || initial));
+    layout.style.setProperty("--list-width", width + "px");
+    grip.setAttribute("aria-valuemax", max);
+    grip.setAttribute("aria-valuenow", width);
+    grip.setAttribute("aria-valuetext", width + " pixels");
+  }
+
+  function readerSplitter() {
+    var grip = el("div", {
+      "class": "splitter", role: "separator", tabindex: "0", "aria-orientation": "vertical",
+      "aria-label": "Checklist width", "aria-controls": "day-checklist", "aria-valuemin": "260",
+      title: "Drag or use arrow keys to resize. Double-click to reset."
+    });
+    function saveWidth() {
+      try { localStorage.setItem(widthKey, String(preferredWidth)); } catch (e) {}
+    }
+    function resize(width) {
+      preferredWidth = Math.max(260, Math.min(Number(grip.getAttribute("aria-valuemax")), Math.round(width)));
+      updateSplit();
+    }
+    function reset() { preferredWidth = 0; updateSplit(); saveWidth(); }
+    var startX, startWidth;
+    grip.onpointerdown = function (event) {
+      if (event.button !== 0 || !event.isPrimary) return;
+      startX = event.clientX;
+      startWidth = Number(grip.getAttribute("aria-valuenow"));
+      grip.setPointerCapture(event.pointerId);
+      grip.parentNode.classList.add("resizing");
+    };
+    grip.onpointermove = function (event) {
+      if (grip.hasPointerCapture(event.pointerId)) resize(startWidth + event.clientX - startX);
+    };
+    grip.onlostpointercapture = function () {
+      grip.parentNode.classList.remove("resizing");
+      saveWidth();
+    };
+    grip.ondblclick = reset;
+    grip.onkeydown = function (event) {
+      var width = Number(grip.getAttribute("aria-valuenow"));
+      var step = event.shiftKey ? 48 : 12;
+      if (event.key === "ArrowLeft") resize(width - step);
+      else if (event.key === "ArrowRight") resize(width + step);
+      else if (event.key === "Home") resize(260);
+      else if (event.key === "End") resize(Infinity);
+      else if (event.key === "Enter") reset();
+      else return;
+      event.preventDefault();
+      saveWidth();
+    };
+    return grip;
+  }
+
   function dayView(v, k) {
     var d = /^w/.test(k) ? byKey(k) : byNum(k);
     if (!d) { v.appendChild(el("p", null, "No such day.")); return; }
@@ -322,7 +386,7 @@
     v.appendChild(hero);
 
     var layout = el("div", { "class": "day" });
-    var left = el("div", { "class": "checklist" });
+    var left = el("div", { "class": "checklist", id: "day-checklist" });
     var pane = el("aside", { "class": "pane", "aria-label": "Resource viewer" });
     var outline = el("nav", { "class": "outline", "aria-label": "Day sections" },
       '<div class="outline-head"><strong>Day progress</strong><b></b></div>' +
@@ -335,7 +399,7 @@
     outline.appendChild(toggle);
     var shortcuts = el("div", { "class": "shortcuts", id: "shortcuts" });
     outline.appendChild(shortcuts);
-    layout.appendChild(outline); layout.appendChild(left); layout.appendChild(pane);
+    layout.append(outline, left, readerSplitter(), pane);
     v.appendChild(layout);
 
     var counts = [];
@@ -446,8 +510,6 @@
       pHead.appendChild(tools);
 
       if (r && (r.kind === "video" || r.kind === "page")) {
-        if (r.kind === "page") pBody.appendChild(el("div", { "class": "p-hint" },
-          'If this stays blank or says it refused to connect, the site doesn\'t allow being shown here. <a href="' + esc(href) + '" target="_blank" rel="noopener">Open it in a new tab</a>.'));
         var attrs = { src: r.src, title: title, referrerpolicy: "strict-origin-when-cross-origin", loading: "eager" };
         if (r.kind === "video") {
           attrs.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
@@ -513,6 +575,7 @@
       var first = !layout.classList.contains("open");
       layout.classList.add("open");
       document.body.classList.add("wide", "viewing");
+      updateSplit();
       if (window.innerWidth > 900) {
         if (first && layout.getBoundingClientRect().top > document.querySelector(".top").offsetHeight + 14) {
           layout.scrollIntoView({ block: "start" });
@@ -588,7 +651,7 @@
         return;
       }
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-      if (a.closest(".p-tools") || a.closest(".p-hint") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
+      if (a.closest(".p-tools") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
       var r = resource(a.href);
       if (!r || r.kind === "external") return;
       e.preventDefault();
@@ -1266,7 +1329,7 @@
     } else window.scrollTo(0, previousY);
   }
   window.addEventListener("hashchange", render);
-  window.addEventListener("resize", function () { setTopH(); syncViewerFocus(); });
+  window.addEventListener("resize", function () { setTopH(); updateSplit(); syncViewerFocus(); });
   cloudStart();
   render();
 

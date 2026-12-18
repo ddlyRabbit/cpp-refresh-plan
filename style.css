@@ -160,7 +160,6 @@ ul.items>li.current+li{border-top-color:transparent}
 .p-body.video{background:#000}
 .p-body.video iframe{flex:0 0 auto;aspect-ratio:16/9;height:auto;min-height:0;background:#000}
 .p-note{background:var(--card);padding:12px 14px;font-size:14px;flex:1 1 auto}
-.p-hint{font-size:12px;color:var(--mute);padding:7px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
 .p-card{padding:24px 26px;font-size:15px;line-height:1.7;max-width:780px}
 .p-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 50%,var(--card))}
 .p-foot .btn{box-shadow:none}
