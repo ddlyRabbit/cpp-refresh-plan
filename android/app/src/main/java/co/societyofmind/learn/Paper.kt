@@ -39,6 +39,7 @@ internal class Paper(context: Context, private val pdf: PdfRenderer, val key: St
     private val span get() = max(width * zoom, 1f)
     private fun ratio(page: Int) = sizes[page]?.let { it.y.toFloat() / it.x } ?: 1.414f
     private var lastReport = -1
+    private val persistSoon = Runnable { if (!closed) persist() }
 
     fun persist() {
         prefs.edit().putInt("$key.page", index).putFloat("$key.offset", offset)
@@ -46,6 +47,8 @@ internal class Paper(context: Context, private val pdf: PdfRenderer, val key: St
     }
 
     fun close() {
+        if (closed) return
+        main.removeCallbacks(persistSoon)
         persist()
         closed = true
         wanted = emptySet()
@@ -80,6 +83,8 @@ internal class Paper(context: Context, private val pdf: PdfRenderer, val key: St
         }
         offset = offset.coerceIn(0f, if (index == count-1) max(0f, ratio(index)-height/span) else ratio(index)+gap/span)
         invalidate()
+        main.removeCallbacks(persistSoon)
+        if (!closed) main.postDelayed(persistSoon, 500)
     }
 
     private fun visible(block: (Int, RectF) -> Unit) {
