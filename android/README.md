@@ -22,15 +22,14 @@ The Android profile stores its pending study snapshot and uses three-way merging
 ## Preview distribution and updates
 
 The private preview uses application ID `co.societyofmind.learn.preview` and a
-stable repository-managed preview signing key. Only the integration branch
-produces installable previews. Each workflow run uses its run number as version
+stable repository-managed preview signing key. The integration branch produces installable previews during migration. After consolidation, main is the active preview channel; the old branch is retained for rollback and historical downloads. Each workflow run uses its run number as version
 code and displays version `0.1.<run number>`. The workflow publishes the signed
 APK in a GitHub Actions artifact for 30 days and links it from the run summary.
 Download the archive while signed in to GitHub, extract the APK and install it.
 An installed preview can be upgraded in place using the same signing key.
 
 The app's Settings → App updates shows the installed version and checks public
-GitHub Actions metadata for signed, newer artifacts. It offers tested builds first
+GitHub Actions metadata from both main and the legacy codex/android-app branch for signed, newer artifacts. A transition APK must be released and installed before previews move exclusively to main. The same workflow filename, package ID and signing identity must be retained, so globally increasing workflow run numbers remain valid version codes. It offers tested builds first
 and labels unsuccessful runs experimental. Once daily, while online, it checks
 for a newer tested build and provides a dismissible link. Links open in the
 system browser; the app does not download or install packages silently and never
