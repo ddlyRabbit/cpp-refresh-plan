@@ -262,7 +262,9 @@ internal class OfflineBooks(context: Context) {
         require(old.generation==expected) { "Book changed. Reopen it." }
         check(old.state=="local" && old.base==0L)
         check(journalInternal(owner,book,course)==null) { "Open and finish pending ink first." }
-        check(metadata(owner,book,course).delete()) { "Could not remove PDF metadata" }
+        val meta=metadata(owner,book,course)
+        meta.delete()
+        check(!meta.baseFile.exists()) { "Could not remove PDF metadata" }
         folder(owner,book,course).listFiles()?.filter { it.name.endsWith(".pdf") }?.forEach { it.delete() }
     }
     fun input(owner: String,book: String,generation: String,course:String=LEGACY_COURSE): File = synchronized(lock) {
