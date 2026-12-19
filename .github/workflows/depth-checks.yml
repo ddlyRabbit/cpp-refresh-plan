@@ -6,6 +6,8 @@ on:
       - app.js
       - data.js
       - tests/depth-progress.cjs
+      - tests/progress-sync.mjs
+      - progress-sync.mjs
       - .github/workflows/depth-checks.yml
 permissions:
   contents: read
@@ -19,4 +21,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --check app.js && node --check data.js && node tests/depth-progress.cjs
+      - run: node --check app.js && node --check data.js && node tests/depth-progress.cjs && node tests/progress-sync.mjs

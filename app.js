@@ -1,7 +1,21 @@
 (function () {
   "use strict";
   var PLAN = window.PLAN;
-  var KEY = "cpp-refresh-progress-v1";
+  var KEY_BASE="cpp-refresh-progress-v1", BKEY_BASE="cpp-refresh-books-v1", AKEY="cpp-refresh-account-v1";
+  var tabletMode=false;
+  function parseLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch(e){return fallback;}}
+  function ownerFor(account){return account&&account.token&&account.user&&/^\d{1,20}$/.test(String(account.user.id))?String(account.user.id):"guest";}
+  var tabletScope=ownerFor(parseLocal(AKEY,{}));
+  // Adopt old local data once for the current owner. Never reuse it for a different account.
+  try {
+    var marker="cpp-web-v2-legacy-owner";
+    if(localStorage.getItem(marker)===null){
+      localStorage.setItem(marker,tabletScope);
+      [KEY_BASE,BKEY_BASE].forEach(function(k){var old=localStorage.getItem(k);if(old!==null&&localStorage.getItem(k+":"+tabletScope)===null)localStorage.setItem(k+":"+tabletScope,old);});
+    }
+  } catch(e){}
+  var KEY=KEY_BASE+":"+tabletScope;
+
   // No start date until a visitor sets one; then each day gets a date in their browser.
   var SECTIONS = [
     ["topics", "Read", "Short pages for the day's topics"],
@@ -819,9 +833,15 @@
   }
 
   // ---------- books: each visitor's own PDFs, kept in this browser ----------
-  var BKEY = "cpp-refresh-books-v1";
+  var BKEY = BKEY_BASE+":"+tabletScope;
   var SHORT = { emc: "EMC", tour: "Tour", ccia: "CCiA", pr: "Prob. Robotics", labbe: "Labbe", lav: "LaValle", mr: "Modern Robotics" };
   var bookMeta = (function () { try { return JSON.parse(localStorage.getItem(BKEY)) || {}; } catch (e) { return {}; } })();
+  function switchTabletScope(account){
+    var next=ownerFor(account);if(next===tabletScope)return;
+    writeLocal();Object.keys(urls).forEach(dropURL);
+    tabletScope=next;baseScope=null;KEY=KEY_BASE+":"+next;BKEY=BKEY_BASE+":"+next;
+    state=load();bookMeta=parseLocal(BKEY,{});
+  }
   function saveBooks() { try { localStorage.setItem(BKEY, JSON.stringify(bookMeta)); } catch (e) {} cloudDirty(); }
   function bookInfo(id) { return PLAN.booklist.filter(function (b) { return b.id === id; })[0]; }
   // Every reference to a book across the plan, once each, with the days that use it.
@@ -1203,24 +1223,25 @@
 
   // ---------- account: GitHub sign-in, synced progress, books kept in your account ----------
   var API = "https://api.societyofmind.co";
-  var AKEY = "cpp-refresh-account-v1";
   var MAX_UPLOAD = 100 * 1024 * 1024;
   var acct = (function () { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } })();
-  var cloudBooks = {}, syncing = false, pushTimer = null, lastPull = 0, acctMsg = "", uploading = {};
-  function signedIn() { return !!(acct && acct.token); }
+  var cloudBooks = {}, syncing = false, syncAccount=null,pushTimer = null,pushInFlight=null,pushAccount=null,dirtyVersion=0,lastPull = 0, acctMsg = "", uploading = {};
+  function signedIn() { return !!(acct&&acct.token&&ownerFor(acct)!=="guest"); }
   function saveAcct() { try { localStorage.setItem(AKEY, JSON.stringify(acct)); } catch (e) {} }
   function api(path, opts) {
     opts = opts || {};
-    var h = opts.headers || {};
+    var h = opts.headers || {},requestAccount=acct;
     if (acct.token) h.Authorization = "Bearer " + acct.token;
     opts.headers = h;
     return fetch(API + path, opts).then(function (r) {
+      if(acct!==requestAccount)throw new Error("Account changed");
       if (r.status === 401 && acct.token) { dropAccount("You were signed out. Sign in again to keep syncing."); throw new Error("signed out"); }
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || ("error " + r.status)); });
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { var e=new Error(b.error||("error "+r.status));e.status=r.status;throw e; });
       return r;
     });
   }
   function dropAccount(msg) {
+    switchTabletScope({}); clearTimeout(pushTimer);syncing=false;syncAccount=null;pushInFlight=null;pushAccount=null;dirtyVersion++;
     acct = {}; cloudBooks = {}; saveAcct(); acctMsg = msg || ""; paintAcct();
     if (location.hash === "#/settings") render();
   }
@@ -1230,51 +1251,104 @@
   }
   function cloudDirty() {
     if (!signedIn()) return;
+    dirtyVersion++;
     acct.dirty = true; saveAcct();
     clearTimeout(pushTimer);
     pushTimer = setTimeout(push, 2000);
   }
-  function push() {
-    if (!signedIn()) return Promise.resolve();
+  var tabletProgressTail=Promise.resolve(),baseCache=null,baseScope=null;
+  function baseKey(){return "cpp-progress-base-v2:"+tabletScope;}
+  function snapshot(){return JSON.parse(JSON.stringify(bundle()));}
+  function normalized(data){return {progress:fix((data&&data.progress)||{}),books:(data&&data.books)||{}};}
+  function baseline(){
+    if(baseScope===tabletScope)return baseCache;
+    baseScope=tabletScope;
+    var item=parseLocal(baseKey(),null);
+    if(item&&Number.isSafeInteger(item.revision)&&item.revision>=0&&item.data)return baseCache=item;
+    // Upgrade the Android baseline only if its old revision is still known.
+    if(tabletMode&&ownerFor(acct)===tabletScope&&Number.isSafeInteger(acct.synced)&&acct.synced>0&&!item){
+      var legacy=parseLocal("cpp-tablet-base-v1:"+tabletScope,null);
+      if(legacy&&legacy.progress)return baseCache={revision:acct.synced,data:normalized(legacy)};
+    }
+    return baseCache=null;
+  }
+  function rememberBase(revision,data){baseScope=tabletScope;baseCache={revision:revision,data:data};try{localStorage.setItem(baseKey(),JSON.stringify({revision:revision,data:data}));}catch(e){}}
+  function stageTabletProgress(){
+    if(!tabletMode||!signedIn())return Promise.resolve();
+    var session=acct,payload=snapshot(),known=baseline(),base=known?known.revision:(Number(acct.synced)||0);
+    var task=tabletProgressTail.catch(function(){}).then(async function(){
+      if(acct!==session)return;
+      var owner=await tabletSession();
+      if(acct!==session||owner==="guest")return;
+      await window.tabletOffline.progress(owner,base,payload,known?known.data:undefined);
+    });
+    tabletProgressTail=task.catch(function(){});
+    return task.catch(function(e){if(acct===session){acctMsg="Background queue: "+e.message;syncNote();}});
+  }
+  function progressSync(){
+    if(!signedIn())return Promise.resolve();
+    if(pushInFlight&&pushAccount===acct)return pushInFlight;
     clearTimeout(pushTimer);
-    return api("/state", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: bundle() }) })
-      .then(function (r) { return r.json(); })
-      .then(function (b) { acct.synced = b.updated; acct.at = Date.now(); acct.dirty = false; saveAcct(); syncNote(); })
-      .catch(function () { /* stays dirty; tried again on the next change or visit */ });
-  }
-  // Ticks and days off from both; for notes and dates, what this browser has wins.
-  function merge(server) {
-    var sp = fix((server && server.progress) || {});
-    Object.keys(sp.checks).forEach(function (k) { state.checks[k] = sp.checks[k]; });
-    state.checks = normalizeDepthChecks(state.checks);
-    Object.keys(sp.notes).forEach(function (k) { if (!state.notes[k]) state.notes[k] = sp.notes[k]; });
-    if (!state.start) state.start = sp.start;
-    sp.off.forEach(function (o) { if (state.off.indexOf(o) < 0) state.off.push(o); });
-    state.off.sort();
-    var sb = (server && server.books) || {};
-    Object.keys(sb).forEach(function (id) {
-      if (!bookMeta[id] || (sb[id].at || "") > (bookMeta[id].at || "")) bookMeta[id] = sb[id];
+    var session=acct,scope=tabletScope;
+    syncing=true;syncAccount=session;pushAccount=session;lastPull=Date.now();syncNote();
+    pushInFlight=(async function(){
+      var owner=scope;
+      if(tabletMode)owner=await tabletSession();
+      if(acct!==session||owner!==scope)return;
+      var lib=await import("./progress-sync.mjs?v=1");
+      if(acct!==session)return;
+      // Book-list failure must not prevent study-progress synchronization.
+      api("/books").then(function(r){return r.json();}).then(function(b){
+        if(acct!==session)return;cloudBooks={};(b.books||[]).forEach(function(x){cloudBooks[x.book]=x;});bookPlaceAll();
+      }).catch(function(){});
+      for(var attempt=0;attempt<4;attempt++){
+        var remote=await(await api("/state",{cache:"no-store"})).json();
+        if(acct!==session)return;
+        if(!Number.isSafeInteger(remote.updated)||remote.updated<0)throw new Error("Invalid server revision");
+        var head=normalized(remote.data),known=baseline(),submitted=snapshot();
+        // Unknown pre-upgrade baseline: adopt clean remote, otherwise retain local
+        // entries and merge additional remote entries without inventing deletions.
+        var payload=known?lib.mergeOfflineProgress(known.data,submitted,head):
+          (session.dirty?lib.mergeOfflineProgress(normalized(null),submitted,head):head);
+        payload=normalized(payload);
+        var revision=remote.updated;
+        if(!lib.equalProgress(payload,head)||!remote.data){
+          try {
+            var path="/state"+(remote.conditional===true?"?base="+encodeURIComponent(revision):"");
+            var saved=await(await api(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:payload})})).json();
+            if(!Number.isSafeInteger(saved.updated)||(remote.conditional===true?saved.updated<=revision:saved.updated<revision))throw new Error("Invalid saved revision");
+            revision=saved.updated;
+          } catch(e){if(e.status===409&&remote.conditional===true)continue;throw e;}
+        }
+        if(acct!==session)return;
+        // Preserve edits made during PUT while retaining newly adopted remote fields.
+        var applied=normalized(lib.mergeOfflineProgress(submitted,snapshot(),payload));
+        state=applied.progress;bookMeta=applied.books;
+        writeLocal();rememberBase(revision,payload);
+        acct.synced=revision;acct.at=Date.now();acct.dirty=!lib.equalProgress(applied,payload);acct.first=false;
+        saveAcct();acctMsg="";
+        if(tabletMode){
+          await tabletProgressTail.catch(function(){});
+          if(acct!==session)return;
+          await window.tabletOffline.progressAck(owner,revision,payload,submitted).catch(function(){});
+          if(acct!==session)return;
+          if(acct.dirty)stageTabletProgress();
+          window.tabletOffline.retry().catch(function(){});
+        }
+        if(acct.dirty){clearTimeout(pushTimer);pushTimer=setTimeout(pull,1000);}
+        return;
+      }
+      throw new Error("Concurrent changes; retrying");
+    })().catch(function(e){
+      if(acct===session){acctMsg="Progress sync will retry: "+e.message;saveAcct();if(tabletMode&&acct.dirty)stageTabletProgress();}
+    }).finally(function(){
+      if(pushAccount===session){pushInFlight=null;pushAccount=null;}
+      if(syncAccount===session){syncing=false;syncAccount=null;syncNote();redraw();}
     });
+    return pushInFlight;
   }
-  function pull() {
-    if (!signedIn() || syncing) return Promise.resolve();
-    syncing = true; lastPull = Date.now(); syncNote();
-    var books = api("/books").then(function (r) { return r.json(); }).then(function (b) {
-      cloudBooks = {}; (b.books || []).forEach(function (x) { cloudBooks[x.book] = x; });
-    });
-    var st = api("/state").then(function (r) { return r.json(); }).then(function (s) {
-      if (!s.data) return push();
-      if (s.updated === acct.synced && !acct.dirty) { acct.at = Date.now(); saveAcct(); return; }
-      if (s.updated === acct.synced) return push();
-      if (acct.dirty) { merge(s.data); writeLocal(); return push().then(redraw); }
-      state = fix(s.data.progress || {}); bookMeta = s.data.books || {};
-      Object.keys(urls).forEach(dropURL);
-      writeLocal(); acct.synced = s.updated; acct.at = Date.now(); saveAcct(); redraw();
-    });
-    return Promise.all([books, st]).then(function () { if (acct.first) { acct.first = false; saveAcct(); return uploadLocalBooks(); } })
-      .catch(function (e) { acctMsg = e.message === "signed out" ? acctMsg : "Couldn't sync just now (" + e.message + "). Your changes are kept here."; })
-      .then(function () { syncing = false; syncNote(); if (location.hash === "#/settings" || location.hash === "#/books") redraw(); });
-  }
+  function push(){return progressSync();}
+  function pull(){return progressSync();}
   function redraw() {
     if (document.querySelector(".ink-reader")) return;
     // Leave a page alone while someone is typing in it.
@@ -1352,10 +1426,21 @@
     toastEl.textContent = msg; toastEl.classList.toggle("show", !!msg);
     if (msg && ms) toastT = setTimeout(function () { toast(""); }, ms);
   }
-  function syncNote() {
-    var n = document.getElementById("syncnote");
-    if (!n) return;
-    n.textContent = syncing ? "Syncing..." : acct.at ? "Synced " + new Date(acct.at).toLocaleString(undefined, { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" }) + (acct.dirty ? ", changes waiting" : "") : "";
+  function syncNote(){
+    var n=document.getElementById("syncnote");
+    if(!n)return;
+    var session=acct;
+    function show(info){
+      if(acct!==session||!n.isConnected)return;
+      var when=Math.max(acct.at||0,(info&&info.lastSync)||0);
+      var status=syncing?"Syncing":acct.dirty?"Changes waiting":acct.at?"Up to date":"Not yet synced";
+      if(info&&["pending","syncing","conflict","foreground","auth"].includes(info.state)){
+        status={pending:"Background changes queued",syncing:"Background sync in progress",conflict:"Progress conflict; open and Sync now",foreground:"Waiting for foreground sync",auth:"Sign in again to sync"}[info.state];
+      }
+      n.textContent="Study progress: "+status+(when?" · Last sync "+new Date(when).toLocaleString():" · Not yet synced");
+    }
+    show(null);
+    if(tabletMode&&signedIn()&&window.tabletOffline.progressInfo)window.tabletOffline.progressInfo(tabletScope).then(show).catch(function(){});
   }
   function loginHref() { return API + "/login?return=" + encodeURIComponent(location.origin + location.pathname); }
   // The header button: Sign in when signed out, your GitHub name and picture when signed in.
@@ -1400,10 +1485,10 @@
     sync.addEventListener("click", function () { acctMsg = ""; pull(); });
     var out = el("button", { "class": "btn" }, "Sign out");
     out.addEventListener("click", function () {
-      var tok = acct.token;
+      var tok = acct.token,session=acct;
       (acct.dirty ? push() : Promise.resolve()).then(function () {
         return fetch(API + "/logout", { method: "POST", headers: { Authorization: "Bearer " + tok } }).catch(function () {});
-      }).then(function () { dropAccount("Signed out. Your progress stays in this browser."); render(); });
+      }).then(function () { if(acct===session){dropAccount("Signed out. Your progress stays in this browser."); render();} });
     });
     row2.appendChild(sync); row2.appendChild(out);
     if (acctMsg) row2.appendChild(el("span", { "class": "muted" }, esc(acctMsg)));
@@ -1419,22 +1504,21 @@
       fetch(API + "/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1] }) })
         .then(function (r) { return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || "sign-in failed"); return b; }); })
         .then(function (b) {
-          acct = { token: b.token, user: b.user, dirty: true, first: true, synced: 0 }; saveAcct(); acctMsg = ""; paintAcct();
+          var guest=tabletScope==="guest"?snapshot().progress:null;
+          switchTabletScope(b);
+          var known=baseline(),imported=false;
+          if(guest&&(Object.keys(guest.checks).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy your guest study progress into this signed-in account? Your guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
+          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
           render(); return pull();
         })
         .catch(function (err) { acctMsg = err.message; render(); });
     } else if (signedIn()) {
       pull();
     }
+    window.addEventListener("online",function(){if(signedIn())pull();});
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible" && signedIn() && Date.now() - lastPull > 30000) pull();
-      if (document.visibilityState === "hidden" && signedIn() && acct.dirty) {
-        var body = JSON.stringify({ data: bundle() });
-        if (body.length < 60000) {
-          fetch(API + "/state", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + acct.token }, body: body })
-            .then(function (r) { return r.json(); }).then(function (b) { acct.synced = b.updated; acct.dirty = false; saveAcct(); }).catch(function () {});
-        }
-      }
+
     });
   }
 
