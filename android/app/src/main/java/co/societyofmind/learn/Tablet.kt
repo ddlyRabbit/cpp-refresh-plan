@@ -22,6 +22,19 @@ import com.getcapacitor.annotation.CapacitorPlugin
 
 @CapacitorPlugin(name = "Tablet")
 class Tablet : Plugin() {
+    /** Returns public HTML as data only. The bundled UI owns inert sanitization and display. */
+    @PluginMethod
+    fun fetchReadLesson(call: PluginCall) {
+        val accepted = ReadLessonClient.fetch(call.data.opt("slug") as? String) { html ->
+            if (html == null) call.reject(
+                "Could not load this reading. Connect to the internet and try again.",
+                "READ_LESSON_UNAVAILABLE"
+            )
+            else call.resolve(JSObject().put("html", html))
+        }
+        if (!accepted) call.reject("That reading is not available.", "READ_LESSON_INVALID")
+    }
+
     @PluginMethod
     fun login(call: PluginCall) {
         activity.runOnUiThread {

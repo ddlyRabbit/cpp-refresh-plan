@@ -583,3 +583,6 @@ body:has(.ink-reader[open]){overflow:hidden}
   .ink-reader :is(button,input:not([type=checkbox])){padding-inline:6px;min-width:36px}
   .day-page .p-tools:has(.ink-launch) .btn{padding-inline:6px}
 }
+
+/* One concept, two route actions, one tick. */
+.concept-routes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}.concept-routes .btn{min-height:32px;font-size:.83rem;padding:6px 10px}.concept-routes button:disabled{opacity:.58;cursor:not-allowed}.library .blog-nudge{margin:1.2rem 0 .5rem;color:var(--mute);font-size:.9rem}.library .blog-nudge a{color:inherit;text-decoration:underline;text-underline-offset:3px}

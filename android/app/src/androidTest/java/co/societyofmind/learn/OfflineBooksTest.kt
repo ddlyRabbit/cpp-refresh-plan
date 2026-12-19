@@ -74,6 +74,22 @@ class OfflineBooksTest {
         assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
     }
 
+    @Test fun olderClientCannotDeleteModernExplicitChecks() {
+        val base=snapshot("""{"course-schema-v2":1,"concept-6-2":0,"dv2-2-depth-tour:chapter:2":0,"dv2-2-depth-0":0,"dv2-1-problems-leetcode-1":1,"oldDone":1}""","""{"note":"old"}""")
+        val local=base
+        val remote=snapshot("""{"d2-videos-1":1,"other":1}""","{}")
+        val expected=snapshot("""{"course-schema-v2":1,"concept-6-2":0,"dv2-2-depth-tour:chapter:2":0,"dv2-2-depth-0":0,"dv2-1-problems-leetcode-1":1,"d2-videos-1":1,"other":1}""","{}")
+        assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
+    }
+
+    @Test fun modernDepthUnassignedSiblingStaysAbsent() {
+        val base=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":1}""")
+        val local=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":0}""")
+        val remote=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":1,"dv2-2-depth-tour:chapter:5":1}""")
+        val expected=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":0,"dv2-2-depth-tour:chapter:5":1,"dv2-2-depth-0":0}""")
+        assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
+    }
+
     @Test fun progressSnapshotDoesNotClearNewerEdits() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val shelf=OfflineBooks(context)

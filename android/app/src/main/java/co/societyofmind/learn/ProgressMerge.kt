@@ -17,11 +17,19 @@ internal object ProgressMerge {
         else -> a==b
     }
     private fun choose(b:Any?,l:Any?,r:Any?) = if(equal(b,l))r else l
-    private fun map(b:Any?,l:Any?,r:Any?):JSONObject {
+    private val modernCheck=Regex("^(concept-[0-9]+-[0-9]+|dv2-[0-9]+-.*)$")
+    private fun map(b:Any?,l:Any?,r:Any?,checks:Boolean=false):JSONObject {
         val base=obj(b);val local=obj(l);val remote=obj(r)
         return JSONObject().apply {
             (keys(base)+keys(local)+keys(remote)).filterNot{it in blocked}.forEach{k->
-                choose(base.opt(k),local.opt(k),remote.opt(k))?.let{put(k,it)}
+                if(checks&&k=="course-schema-v2"){
+                    if(truth(base.opt(k))||truth(local.opt(k))||truth(remote.opt(k)))put(k,1)
+                }else{
+                    val modern=checks&&modernCheck.matches(k)
+                    val left=if(modern&&!truth(local.opt("course-schema-v2"))&&!local.has(k))base.opt(k) else local.opt(k)
+                    val right=if(modern&&!truth(remote.opt("course-schema-v2"))&&!remote.has(k))base.opt(k) else remote.opt(k)
+                    choose(base.opt(k),left,right)?.let{put(k,it)}
+                }
             }
         }
     }
@@ -38,12 +46,12 @@ internal object ProgressMerge {
             val out=JSONObject(obj(v).toString())
             for((aggregate,chapters) in groups){
                 if(!truth(out.opt(aggregate)) && chapters.none{out.has(it)})continue
-                for(k in chapters)if(!out.has(k))out.put(k,if(truth(out.opt(aggregate)))1 else 0)
+                for(k in chapters)if(!out.has(k)&&(!aggregate.startsWith("dv2-")||truth(out.opt(aggregate))))out.put(k,if(truth(out.opt(aggregate)))1 else 0)
                 out.put(aggregate,if(chapters.all{truth(out.opt(it))})1 else 0)
             }
             return out
         }
-        val merged=map(expand(b),expand(l),expand(r))
+        val merged=map(expand(b),expand(l),expand(r),true)
         for((aggregate,chapters) in groups)if(chapters.any{merged.has(it)})
             merged.put(aggregate,if(chapters.all{truth(merged.opt(it))})1 else 0)
         return merged

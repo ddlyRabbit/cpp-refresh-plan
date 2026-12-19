@@ -7,12 +7,19 @@ const stable=value=>JSON.stringify(value,(k,v)=>v&&typeof v==="object"&&!Array.i
 const equal=(a,b)=>stable(a)===stable(b);
 export const equalProgress=equal;
 const choose=(base,local,remote)=>equal(base,local)?remote:local;
-function mapMerge(base,local,remote){
+function modernCheck(k){return /^concept-\d+-\d+$|^dv2-\d+-/.test(k);}
+function mapMerge(base,local,remote,checks=false){
   base=object(base);local=object(local);remote=object(remote);
   const out={};
   for(const key of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)])){
     if(["__proto__","constructor","prototype"].includes(key))continue;
-    const value=choose(base[key],local[key],remote[key]);
+    const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+    const marker="course-schema-v2";
+    if(checks&&key===marker){if(base[key]||local[key]||remote[key])out[key]=1;continue;}
+    const legacy=checks&&modernCheck(key);
+    const l=legacy&&!local[marker]&&!own(local,key)?base[key]:local[key];
+    const r=legacy&&!remote[marker]&&!own(remote,key)?base[key]:remote[key];
+    const value=choose(base[key],l,r);
     if(value!==undefined)out[key]=clone(value);
   }
   return out;
@@ -24,7 +31,7 @@ function setMerge(base,local,remote){
 export function mergeOfflineProgress(base,local,remote){
   base=object(base);local=object(local);remote=object(remote);
   const b=object(base.progress),l=object(local.progress),r=object(remote.progress);
-  return {progress:{checks:mapMerge(b.checks,l.checks,r.checks),notes:mapMerge(b.notes,l.notes,r.notes),
+  return {progress:{checks:mapMerge(b.checks,l.checks,r.checks,true),notes:mapMerge(b.notes,l.notes,r.notes),
     start:choose(b.start||"",l.start||"",r.start||""),off:setMerge(b.off,l.off,r.off)},
     books:mapMerge(base.books,local.books,remote.books)};
 }
