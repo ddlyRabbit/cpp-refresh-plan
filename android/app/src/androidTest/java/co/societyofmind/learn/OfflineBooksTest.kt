@@ -66,6 +66,14 @@ class OfflineBooksTest {
         assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
     }
 
+    @Test fun legacyDepthAggregateCannotResurrectAnExplicitUntick() {
+        val base=snapshot("""{"d1-depth-0":1,"d1-depth-emc:item:1":1,"d1-depth-emc:item:2":1}""")
+        val local=snapshot("""{"d1-depth-0":0,"d1-depth-emc:item:1":0,"d1-depth-emc:item:2":1}""")
+        val remote=snapshot("""{"d1-depth-0":1,"other":1}""")
+        val expected=snapshot("""{"d1-depth-0":0,"d1-depth-emc:item:1":0,"d1-depth-emc:item:2":1,"other":1}""")
+        assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
+    }
+
     @Test fun progressSnapshotDoesNotClearNewerEdits() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val shelf=OfflineBooks(context)

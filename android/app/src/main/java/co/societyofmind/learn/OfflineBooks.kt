@@ -257,14 +257,17 @@ internal class OfflineBooks(context: Context) {
         val matching=old!=null && old.uiBase==base
         val stale=old!=null && base<old.base
         val next=when{
+            stale && old?.state=="conflict" && basePayload!=null -> ProgressMerge.merge(basePayload,payload,old!!.payload)
+            stale && old?.state=="conflict" -> old!!.payload
             matching -> ProgressMerge.merge(old!!.uiPayload,payload,old.payload)
             stale && basePayload!=null -> ProgressMerge.merge(basePayload,payload,old!!.payload)
+            stale -> old!!.payload // keep both durable snapshot and new UI snapshot for foreground
             else -> payload
         }
         val revision=maxOf(base,old?.base?:0)
         val baseline=if(old!=null && revision==old.base)old.basePayload?:if(base==revision)basePayload else null else basePayload
         val state=when{
-            stale && !matching && basePayload==null -> "conflict"
+            stale && basePayload==null && (!matching || old?.state=="conflict") -> "conflict"
             baseline!=null && ProgressMerge.equal(next,baseline) -> "clean"
             else -> "pending"
         }
