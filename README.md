@@ -28,22 +28,25 @@ The 21 days use 12-hour study windows including two hours of breaks. There are 5
 
 ### Watch coverage and known discrepancies
 
-Watch entries are **closest-match study aids, not guaranteed equivalents to Read or complete coverage of a concept**. Use Read for any part the video omits. Use the chapter or time window shown only as a navigation aid: a publisher chapter, transcript, or player timestamp is not proof of complete lesson alignment. Playback, embedding, regional availability and every suggested segment have not been independently verified. If playback or embedding fails, switch to Read. No new videos were produced.
+**Watch** opens the selected source directly. A numbered sequence appears only when separate parts teach distinct steps or when one video has separate useful chapters. Read and all Watch parts share one concept checkbox. For a timed YouTube selection, Learn requests the stated start and end in its embedded player. If you open YouTube separately, it opens at the start time; use the displayed end time as your stopping point.
 
-The [55-row source and evidence ledger](CURRICULUM-DRAFT.md#curated-row-ledger) lists the evidence or remaining verification limit for every topic. The following ten rows have a specific coverage discrepancy or replacement still to verify:
+Watch is not guaranteed to cover the same material as Read. Publisher chapters, transcripts or timestamps are evidence about a passage, not proof of full alignment or all-region player availability. Use Read for anything the selection misses or when playback fails.
 
-| Day | Topic | Known limitation |
+The [55-row Watch ledger](CURRICULUM-DRAFT.md#curated-row-ledger) links the current sources in order and records the coverage limits. In particular:
+
+| Day | Topic | Use Read for |
 | --- | --- | --- |
-| 2 | Class design and initialization | The selected videos only partly cover a worked class-invariant example. |
-| 5 | Lambdas and captured state | The capture-lifetime demonstration is partial. |
-| 7 | Hash tables | Removal and rehashing are only partly covered. |
-| 10 | Line/voxel traversal | The restricted lecture is excluded. The public visualization is a closest-match replacement whose alignment is unverified. |
-| 11 | Fixed step intuition | The worked fixed-step example is only partially covered. |
-| 12 | Threading, locks and condition variables | No complete concurrent-shutdown scenario has been verified across the selected material. |
-| 12 | Cancellation and join | The same shutdown scenario remains partial; this row's video is not a substitute for the full Read walkthrough. |
-| 14 | Timing principles | The main video supplies context; a worked runtime-timing example remains partial. |
-| 14 | Byte order | The video covers endianness, but not the full worked portable-binary-format example. |
-| 19 | Executors, QoS and DDS | Material spans separate sources; a single version-matched explanation of the full outcome is not verified. |
+| 1 | GDB and ASan | AddressSanitizer; the selected video covers GDB. |
+| 2 | Class design and initialization | Member-initialization order. |
+| 4 | Smart pointers | Weak ownership details not verified in the selected video. |
+| 5 | Lambdas and captured state | Capture lifetime and dangling-reference checks. |
+| 7 | Hash tables | Removal and rehashing details. |
+| 10 | Line/voxel traversal | Algorithms beyond the selected 2D DDA walkthrough. |
+| 11 | Fixed step intuition | The full worked fixed-step example; this selection is unchanged. |
+| 12 | Threading and cancellation | The full concurrent shutdown scenario in Read/Build; the CV video is unchanged. |
+| 14 | Timing and byte order | The worked runtime-timing and portable binary-format examples. |
+| 17 | Graph search | BFS; the sequence covers Dijkstra and A*. |
+| 19 | Executors, QoS and DDS | Jazzy-specific details, QoS and DDS; Watch covers executors and callback groups. |
 
 ### What the robotics material covers
 

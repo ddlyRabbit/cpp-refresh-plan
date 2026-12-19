@@ -234,14 +234,16 @@
   function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent; }
 
   // What to show in the side pane for a link.
-  function resource(href) {
+  function resource(href, clip) {
     var u;
     try { u = new URL(href); } catch (e) { return null; }
     var host = u.hostname.replace(/^www\./, "");
     if (host === "youtube.com" || host === "m.youtube.com" || host === "youtu.be") {
       var id = host === "youtu.be" ? u.pathname.slice(1) : u.searchParams.get("v");
       var t = parseInt((u.searchParams.get("t") || "0").replace(/s$/, ""), 10) || 0;
-      if (id) return { kind: "video", url: href, src: "https://www.youtube.com/embed/" + id + "?rel=0&autoplay=1" + (t ? "&start=" + t : "") };
+      var bounded = clip && Number.isInteger(clip.start) && Number.isInteger(clip.end) && clip.start >= 0 && clip.end > clip.start;
+      if (/^[A-Za-z0-9_-]{11}$/.test(id || "")) return { kind: "video", url: href, src: "https://www.youtube.com/embed/" + id + "?rel=0&autoplay=1" +
+        (bounded ? "&start=" + clip.start + "&end=" + clip.end : t ? "&start=" + t : "") };
     }
     if (host === "vimeo.com" && /^\/\d+/.test(u.pathname)) {
       return { kind: "video", url: href, src: "https://player.vimeo.com/video/" + u.pathname.split("/")[1] + "?autoplay=1" };
@@ -359,7 +361,7 @@
     var videos = PLAN.days.reduce(function(total,d){return total+(d.concepts||[]).filter(function(c){return !!c.watch;}).length;},0);
     var hero = el("section", { "class": "plan-hero" },
       '<h1>C++ refresh</h1><p>From modern C++17/20 to robotics and ROS 2.</p>' +
-      '<div class="stats"><span>' + PLAN.days.length + ' days</span><span>12 h windows</span><span>' + videos + ' video candidates</span><span>48 book anchors</span></div>' +
+      '<div class="stats"><span>' + PLAN.days.length + ' days</span><span>12 h windows</span><span>' + videos + ' Watch routes</span><span>48 book anchors</span></div>' +
       '<div class="row"><a class="plan-action" href="' + dayHref(next) + '">' + action + ' ' + next.label + ' →</a>' +
       '<button type="button">Showcase project ↓</button></div>');
     hero.querySelector("button").onclick = function () { document.getElementById("showcase").scrollIntoView(); };
@@ -615,7 +617,8 @@
           var routes=el("div",{"class":"concept-routes"});
           var rd=el("button",{type:"button","class":"btn","aria-label":"Read "+step.concept.title},"Read");
           rd.onclick=function(){open(k,step.concept.read);};
-          var wt=el("button",{type:"button","class":"btn","aria-label":"Watch "+step.concept.title},step.concept.watch?"Watch"+(step.concept.watchTiming&&step.concept.watchTiming.length?" · "+step.concept.watchTiming[0]:""):"Watch unavailable");
+          var parts=step.concept.watchSteps||[], first=parts[0];
+          var wt=el("button",{type:"button","class":"btn","aria-label":"Watch "+step.concept.title},first?"Watch"+(parts.length>1?" · "+parts.length+" parts":first.range?" · "+first.range:""):"Watch unavailable");
           wt.disabled=!step.concept.watch;
           wt.title=step.concept.watchEvidence||"Final player and segment review pending";
           if(step.concept.watch) wt.onclick=function(){open(k,step.concept.watch);};
@@ -663,7 +666,9 @@
     function show(href) {
       var step=steps[cur], concept=step.concept;
       if(concept && !href)href=concept.read;
-      var r = href ? resource(href) : null;
+      var parts=concept?(concept.watchSteps||[]):[];
+      var clip=parts.find(function(part){return part.url===href;});
+      var r = href ? resource(href,clip) : null;
       pBody.innerHTML = "";
       var title = concept ? concept.title : href ? plain(step.html).replace(/^Start here:\s*/, "").split(":")[0] : step.label;
       pHead.innerHTML = '<div class="p-crumb">' + esc(step.label) + " · item " + (step.i + 1) + " of " + list(d, step.sec).length +
@@ -671,8 +676,7 @@
       var tools = el("div", { "class": "p-tools" });
       if (href) tools.appendChild(el("a", { "class": "btn", href: href, target: "_blank", rel: "noopener noreferrer" }, "Open in new tab ↗"));
       if(concept){
-        var isWatch=(concept.watchOptions||[]).some(function(x){return x.url===href;})||href===concept.watch;
-        var route=isWatch?"Read":"Watch";
+        var route=clip?"Read":"Watch";
         var alt=el("button",{type:"button","class":"btn"},route);
         alt.disabled=route==="Watch"&&!concept.watch;
         alt.onclick=function(){open(cur,route==="Read"?concept.read:concept.watch);};
@@ -697,7 +701,7 @@
         }
         pBody.appendChild(el("iframe", attrs));
         pBody.className = "p-body " + r.kind;
-        if (r.kind === "video") pBody.appendChild(el("div", { "class": "p-note txt" }, concept?esc(concept.watchEvidence||"Curated video; final playback review pending."):step.html));
+        if (r.kind === "video" && !concept) pBody.appendChild(el("div", { "class": "p-note txt" }, step.html));
       } else {
         pBody.className = "p-body text";
         var c = el("div", { "class": "p-card txt" }, step.html);
@@ -709,18 +713,37 @@
         }
         pBody.appendChild(c);
       }
-      if(concept){
-        var watchSelected=(concept.watchOptions||[]).some(function(x){return x.url===href;});
-        var sources=watchSelected?concept.watchOptions:concept.readOptions;
-        if(sources&&sources.length){
-          var info=el("div",{"class":"p-note"});
-          info.appendChild(el("p",null,esc(watchSelected?concept.watchEvidence:concept.readTitle)));
-          sources.forEach(function(src){
-            var b=el("button",{type:"button","class":"btn"},esc(src.title));
-            b.disabled=src.url===href;b.onclick=function(){open(cur,src.url);};info.appendChild(b);
+      if (clip) {
+        var watchNote=el("div",{"class":"p-note"});
+        var current=el("strong",{"class":"watch-current"});
+        current.textContent=clip.title+(clip.range?" · "+clip.range:"");
+        watchNote.appendChild(current);
+        var evidence=el("p");
+        evidence.textContent=concept.watchEvidence||"Curated video; final playback review pending.";
+        watchNote.appendChild(evidence);
+        if (parts.length>1) {
+          var sequence=el("ol",{"class":"watch-sequence","aria-label":"Watch in order"});
+          parts.forEach(function(part){
+            var item=el("li");
+            var button=el("button",{type:"button","class":"btn"});
+            button.textContent=part.title+(part.range?" · "+part.range:"");
+            if (part===clip) button.setAttribute("aria-current","step");
+            button.disabled=part===clip;
+            button.onclick=function(){open(cur,part.url);};
+            item.appendChild(button);
+            sequence.appendChild(item);
           });
-          pBody.appendChild(info);
+          watchNote.appendChild(sequence);
         }
+        pBody.appendChild(watchNote);
+      } else if (concept && concept.readOptions && concept.readOptions.length) {
+        var info=el("div",{"class":"p-note"});
+        info.appendChild(el("p",null,esc(concept.readTitle)));
+        concept.readOptions.forEach(function(src){
+          var b=el("button",{type:"button","class":"btn"},esc(src.title));
+          b.disabled=src.url===href;b.onclick=function(){open(cur,src.url);};info.appendChild(b);
+        });
+        pBody.appendChild(info);
       }
       pBody.scrollTop = 0;
       paneFoot();
