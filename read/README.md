@@ -1,6 +1,6 @@
 # First-party Read lessons — proposed serving contract
 
-This is an editorial draft for the 21-day C++ refresher. Main is unchanged. The source is one Markdown file per learning outcome; HTML is a generated, accessible reading edition (no JavaScript, network dependencies, accounts or tracking). Lessons on pure C++ topics use original neutral software examples; the robotics days (10, 14, 16 and 19) use robotics examples because those topics are the point of the day. External primary references remain available for further reading.
+This is the first-party reading edition for the 21-day C++ refresher. The generated articles are intended for standalone publication; integration into the web and Android course checklists is pending. The source is one Markdown file per learning outcome; HTML is a generated, accessible reading edition (no JavaScript, network dependencies, accounts or tracking). Lessons on pure C++ topics use original neutral software examples; the robotics days (10, 14, 16 and 19) use robotics examples because those topics are the point of the day. External primary references remain available for further reading.
 
 ## Review locally
 
@@ -21,7 +21,7 @@ Open `http://localhost:8000/read/`. The index links all 15 rendered lessons and 
 - For S Pen ink, generate PDFs from the same authoritative Markdown/HTML source as an optional secondary rendition, then add stable course-owned document IDs and version-aware routing to the existing PDF reader. HTML does not automatically support the existing PDF annotation layer. Do not silently claim ink sync for these articles until this integration is tested.
 - Review before merging. Validate links and rendered code blocks, confirm all 15 lessons match their paired Watch outcomes and the day budget, and test both web and Android. Keep existing Depth and Build items intact. Do not add a duplicated mandatory Read assignment.
 
-## Android on-demand retrieval (proposed; no code changes in this draft)
+## Android on-demand retrieval (proposed; no app code changes in this package)
 
 ### Why a normal iframe or fetch is not sufficient
 
@@ -46,7 +46,7 @@ The site's existing `app.js` resource viewer also gives ordinary page iframes sc
 - Negative tests: malformed slug, path traversal/encoded separators, arbitrary origin/port/query, redirect to external or login route, HTML scripts/event handlers/base/meta refresh/forms/iframe, external resource requests and attempted bridge access. Confirm only the authorized public path is fetched, no received scripts run, and app account or native files cannot be accessed from article content.
 - Verify the build allowlist excludes the lesson directory; the deployed website remains the authoritative first-party reading edition. PDF annotation remains a separate optional rendition, not part of this HTML retrieval proposal.
 
-No app, Worker, deployment, or syllabus change is authorized by this README. Implement and test only after the syllabus/service integration approval.
+Standalone publication does not change any app, Worker, or syllabus behavior. Implement and test course integration separately after its approval.
 
 `source/` is canonical; `lessons/` is generated. The production repository can generate and check deterministic HTML in CI or check in the rendered HTML to keep the current zero-build-step publishing model.
 

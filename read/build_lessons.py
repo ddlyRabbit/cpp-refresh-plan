@@ -26,7 +26,7 @@ def render(path: pathlib.Path) -> None:
          "--metadata", f"pagetitle={title}", "--metadata", "lang=en"],
         check=True, capture_output=True, text=True).stdout
     footer = (f'<footer><a href="../source/{path.name}">View Markdown source</a>'
-              " · Draft for editorial review</footer>\n")
+              " · First-party reading edition</footer>\n")
     page = page.replace("<body>\n", "<body>\n" + NAV, 1)
     page = page.replace("</body>", footer + "</body>", 1)
     (OUT / f"{path.stem}.html").write_text(page)
@@ -45,7 +45,7 @@ def index(paths) -> None:
         '<title>First-party Read lessons</title><link rel="stylesheet" href="lesson.css">'
         '</head><body><h1>First-party Read lessons</h1>'
         f'<p>{len(items)} original lessons for the revised 21-day course. '
-        'Editorial draft; not deployed.</p><ol>' + "".join(items) +
+        'Available as standalone readings; course integration pending.</p><ol>' + "".join(items) +
         '</ol><footer>These are companion lessons for the paired Read/Watch curriculum. '
         'See the <a href="README.md">serving plan</a>.</footer></body></html>')
 
