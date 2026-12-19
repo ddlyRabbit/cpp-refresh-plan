@@ -46,6 +46,7 @@ internal class OfflineBooks(context: Context) {
         const val MAX_CLOUD = 100L * 1024 * 1024
         const val MAX_LOCAL = 512L * 1024 * 1024
         const val CHUNK = 384 * 1024
+        const val BINARY_CHUNK = 768 * 1024
         private const val KEY_ALIAS = "society-of-mind-preview-sync-v1"
         private const val WORK = "society-of-mind-book-sync"
         private fun ownerOK(owner: String) = owner == "guest" || owner.matches(Regex("[0-9]{1,20}"))
@@ -96,7 +97,9 @@ internal class OfflineBooks(context: Context) {
         Session(owner,token)
     }
     private fun activeOwner(owner: String) {
-        require(ownerOK(owner) && session().owner==owner) { "The book belongs to a different account" }
+        // The identity is stored separately from its encrypted network token. Reading
+        // local bytes never uses that token; avoid a Keystore decrypt per chunk.
+        require(ownerOK(owner) && prefs.getString("owner","guest")==owner) { "The book belongs to a different account" }
     }
     private fun folder(owner: String, book: String): File {
         require(ownerOK(owner) && book in ids)
@@ -115,6 +118,7 @@ internal class OfflineBooks(context: Context) {
         return e
     }
     fun info(owner: String,book: String): Entry? = synchronized(lock) { activeOwner(owner); infoInternal(owner,book) }
+    fun syncing(owner:String,book:String):Boolean = synchronized(lock) { activeOwner(owner); "$owner/$book" in active }
     private fun writeMeta(entry: Entry) {
         val m=metadata(entry.owner,entry.book)
         val out=m.startWrite()
@@ -125,7 +129,7 @@ internal class OfflineBooks(context: Context) {
         folder(entry.owner,entry.book).listFiles()?.filter { it.name.endsWith(".pdf") && it.name!=entry.generation+".pdf" }
             ?.forEach { it.delete() }
     }
-    fun store(owner: String,book: String,source: File,name: String,base: Long,mode: String,expected: String?): Entry = synchronized(lock) {
+    fun store(owner: String,book: String,source: File,name: String,base: Long,mode: String,expected: String?,moveSource:Boolean=false): Entry = synchronized(lock) {
         activeOwner(owner); require(base>=0 && source.isFile && source.length() in 1..MAX_LOCAL)
         val old=infoInternal(owner,book)
         require(old?.generation==expected) { "This book changed on the tablet. Reopen before saving; your existing copy is safe." }
@@ -145,7 +149,13 @@ internal class OfflineBooks(context: Context) {
             name.take(200),source.length(),newBase,state)
         val dest=pdf(entry)
         try {
-            FileOutputStream(dest).use { out -> source.inputStream().use { it.copyTo(out) }; out.fd.sync() }
+            // Flush staged bytes before moving them in place. Cache and no-backup
+            // directories usually share a filesystem; fall back to a flushed copy.
+            val moved=if(moveSource) {
+                RandomAccessFile(source,"rw").use { it.fd.sync() }
+                source.renameTo(dest)
+            } else false
+            if(!moved) FileOutputStream(dest).use { out -> source.inputStream().use { it.copyTo(out) }; out.fd.sync() }
             check(dest.length()==entry.size)
             writeMeta(entry)
         } catch (e:Exception) { dest.delete(); throw e }
@@ -175,10 +185,10 @@ internal class OfflineBooks(context: Context) {
         require(e.generation==generation) { "Book changed. Reopen it." }
         pdf(e)
     }
-    fun part(owner: String,book: String,generation: String,offset: Long): ByteArray = synchronized(lock) {
+    fun part(owner: String,book: String,generation: String,offset: Long,chunk:Int=CHUNK): ByteArray = synchronized(lock) {
         val f=input(owner,book,generation)
-        require(offset>=0 && offset<f.length())
-        val n=minOf(CHUNK.toLong(),f.length()-offset).toInt()
+        require(offset>=0 && offset<f.length() && chunk in 1..BINARY_CHUNK)
+        val n=minOf(chunk.toLong(),f.length()-offset).toInt()
         RandomAccessFile(f,"r").use { r -> ByteArray(n).also { r.seek(offset);r.readFully(it) } }
     }
     fun pending(owner: String): List<Entry> = synchronized(lock) {

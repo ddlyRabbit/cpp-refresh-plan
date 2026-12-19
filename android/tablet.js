@@ -9,7 +9,44 @@ document.addEventListener("click", event => {
 // The course owns navigation and PDF serialization. The tablet stores PDFs privately
 // and uses an Android Keystore-wrapped account session for background book uploads.
 const tablet = () => window.Capacitor.Plugins.Tablet;
+const BINARY_CHUNK=768*1024;
+let binaryTail=Promise.resolve();
+let binaryDisabled=false;
+function binaryAvailable(){return !binaryDisabled && typeof window.tabletBinary?.postMessage==="function";}
+function binaryRequest(payload) {
+  const task=binaryTail.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{
+    if(!binaryAvailable()){reject(new Error("Binary transfer unavailable"));return;}
+    const channel=window.tabletBinary;
+    const complete=(error,value)=>{
+      clearTimeout(timeout);
+      channel.onmessage=null;
+      if(error) reject(error); else resolve(value);
+    };
+    const timeout=setTimeout(()=>{
+      binaryDisabled=true;
+      complete(new Error("File transfer timed out. Retry saving."));
+    },30000);
+    channel.onmessage=event=>{
+      const data=event.data;
+      if(typeof data==="string" && data.startsWith("error:"))complete(new Error(data.slice(6)));
+      else complete(null,data);
+    };
+    try{channel.postMessage(payload);}catch(e){complete(e);}
+  }));
+  binaryTail=task.catch(()=>{});
+  return task;
+}
 async function transfer(blob) {
+  if(binaryAvailable()){
+    for(let offset=0;offset<blob.size;offset+=BINARY_CHUNK){
+      const data=await blob.slice(offset,offset+BINARY_CHUNK).arrayBuffer();
+      const packet=new Uint8Array(data.byteLength+4);
+      new DataView(packet.buffer).setInt32(0,offset);
+      packet.set(new Uint8Array(data),4);
+      if(await binaryRequest(packet.buffer)!=="ok")throw new Error("Incomplete local file transfer");
+    }
+    return;
+  }
   const chunkSize = 384 * 1024;
   for (let offset = 0; offset < blob.size; offset += chunkSize) {
     const data = await new Promise((resolve,reject) => {
@@ -57,10 +94,24 @@ window.tabletOffline = {
   },
   async blob(entry) {
     const parts=[];
-    for(let offset=0;offset<entry.size;offset+=384*1024) {
-      const {data}=await tablet().offlinePart({owner:entry.owner,book:entry.book,generation:entry.generation,offset});
-      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
-      if(bytes.length !== Math.min(384*1024,entry.size-offset)) throw new Error("Incomplete local PDF transfer");
+    const binary=binaryAvailable(),chunk=binary?BINARY_CHUNK:384*1024;
+    for(let offset=0;offset<entry.size;offset+=chunk) {
+      const request={owner:entry.owner,book:entry.book,generation:entry.generation,offset};
+      let bytes;
+      if(binary){
+        const data=await binaryRequest(JSON.stringify(request));
+        if(!(data instanceof ArrayBuffer))throw new Error("Invalid local PDF transfer");
+        bytes=new Uint8Array(data);
+      }else{
+        const {data}=await tablet().offlinePart(request);
+        if(typeof Uint8Array.fromBase64==="function")bytes=Uint8Array.fromBase64(data);
+        else{
+          const decoded=atob(data);
+          bytes=new Uint8Array(decoded.length);
+          for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+        }
+      }
+      if(bytes.length !== Math.min(chunk,entry.size-offset)) throw new Error("Incomplete local PDF transfer");
       parts.push(bytes);
     }
     return new File(parts,entry.name,{type:"application/pdf"});
@@ -205,7 +256,7 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
     if (busy) return;
     busy = true;
     controls();
-    let saved = false;
+    let saved = false, committed;
     status.textContent = "Preparing PDF…";
     try {
       const {marks} = await control("export");
@@ -218,11 +269,16 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
         status.textContent = "Saving PDF on this tablet…";
         status.textContent = await save(file,current) || "Saved.";
         saved = true;
+        committed = file;
         dirty = false;
       }
     } catch (error) { status.textContent = "Couldn’t save. " + error.message; }
     finally {
-      await control("resume",{saved}).catch(showError);
+      try {
+        await control("resume",{saved});
+        // Reader now exports only strokes added after this committed base.
+        if(saved) blob=committed;
+      }catch(error){showError(error);}
       busy = false;
       controls();
     }

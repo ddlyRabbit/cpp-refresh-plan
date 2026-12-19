@@ -7,6 +7,11 @@ import android.provider.MediaStore
 import android.util.Base64
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import androidx.webkit.WebMessageCompat
+import java.nio.ByteBuffer
+import org.json.JSONObject
 import com.getcapacitor.JSObject
 import java.io.File
 import kotlin.math.roundToInt
@@ -53,16 +58,54 @@ class Tablet : Plugin() {
     private var reader: Reader? = null
     private val incoming get() = File(context.cacheDir, "incoming.tmp")
 
+    // Binary chunks avoid base64 encoding, JSON strings and per-byte JavaScript decoding.
+    // Only the bundled course's top-level origin can use this channel. All book
+    // reads still check the current owner and exact generation through shelf.part.
+    override fun load() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
+            !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) return
+        WebViewCompat.addWebMessageListener(bridge.webView,"tabletBinary",setOf("https://learn.societyofmind.co")) {
+            _, message, origin, mainFrame, reply ->
+            if (!mainFrame || origin.scheme!="https" || origin.host!="learn.societyofmind.co") return@addWebMessageListener
+            // Capture the payload while on the WebView thread; perform disk I/O off it.
+            val bytes=if(message.type==WebMessageCompat.TYPE_ARRAY_BUFFER) message.arrayBuffer else null
+            val command=if(message.type==WebMessageCompat.TYPE_STRING) message.data else null
+            bridge.execute {
+                try {
+                    if(bytes!=null) {
+                        require(bytes.size in 5..(OfflineBooks.BINARY_CHUNK+4))
+                        val buffer=ByteBuffer.wrap(bytes)
+                        val offset=buffer.int
+                        val size=buffer.remaining()
+                        stage(offset,bytes,4,size,OfflineBooks.BINARY_CHUNK)
+                        activity.runOnUiThread { reply.postMessage("ok") }
+                    } else {
+                        val request=JSONObject(command ?: error("Missing read request"))
+                        val data=shelf.part(request.getString("owner"),request.getString("book"),
+                            request.getString("generation"),request.getLong("offset"),OfflineBooks.BINARY_CHUNK)
+                        activity.runOnUiThread { reply.postMessage(data) }
+                    }
+                } catch(e:Exception) {
+                    activity.runOnUiThread { reply.postMessage("error:"+(e.message ?: "File transfer failed")) }
+                }
+            }
+        }
+    }
+
+    private fun stage(offset:Int,bytes:ByteArray,start:Int,length:Int,max:Int) {
+        require(offset>=0 && length in 1..max && offset.toLong()+length<=OfflineBooks.MAX_LOCAL)
+        if(offset==0) incoming.delete()
+        require(offset.toLong()==incoming.length())
+        java.io.FileOutputStream(incoming,true).use { it.write(bytes,start,length) }
+    }
+
     // Chunked transfers keep large books out of a single WebView bridge message.
     @PluginMethod
     fun chunk(call: PluginCall) {
         try {
             val offset = call.getInt("offset") ?: error("Missing offset")
             val bytes = Base64.decode(call.getString("data"),Base64.DEFAULT)
-            require(offset>=0 && bytes.size<=OfflineBooks.CHUNK && offset.toLong()+bytes.size<=OfflineBooks.MAX_LOCAL)
-            if (offset == 0) incoming.delete()
-            require(offset.toLong() == incoming.length())
-            incoming.appendBytes(bytes)
+            stage(offset,bytes,0,bytes.size,OfflineBooks.CHUNK)
             call.resolve()
         } catch (e: Exception) { call.reject("Could not stage file",e) }
     }
@@ -108,7 +151,7 @@ class Tablet : Plugin() {
         try {
             val entry=shelf.info(call.getString("owner")!!,call.getString("book")!!)
             val response=JSObject()
-            response.put("entry", entry?.json() ?: org.json.JSONObject.NULL)
+            response.put("entry", entry?.let { it.json().put("syncing",shelf.syncing(it.owner,it.book)) } ?: org.json.JSONObject.NULL)
             call.resolve(response)
         } catch(e:Exception){call.reject(e.message,e)}
     }
@@ -118,7 +161,7 @@ class Tablet : Plugin() {
         try {
             val entry=shelf.store(call.getString("owner")!!,call.getString("book")!!,incoming,
                 call.getString("name") ?: "Book.pdf",(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"),
-                call.getString("mode")!!,call.getString("expected"))
+                call.getString("mode")!!,call.getString("expected"),moveSource=true)
             if(entry.state=="pending") shelf.schedule()
             call.resolve(JSObject().put("entry",entry.json()))
         } catch(e:Exception){ call.reject(e.message,e) }

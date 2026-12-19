@@ -252,7 +252,7 @@ internal class Reader(context: Context, pdf: PdfRenderer, key: String, start: In
     // Normalized page coordinates let PDF.js apply CropBox and rotation on export.
     fun export(): JSONArray {
         val output = JSONArray()
-        for ((origin,stroke) in marks) {
+        for ((origin,stroke) in marks.drop(savedCount)) {
             val frame = origin.frame
             val points = JSONArray()
             for (i in 0 until stroke.inputs.size) {
