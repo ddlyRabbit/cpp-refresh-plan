@@ -89,7 +89,12 @@
     return Array.isArray(d[key]) ? d[key] : [d[key]];
   }
   // Video ticks use a stable slot number, so reordering videos keeps ticks on the same video.
-  function sid(d, sec, i) { return sec === "depth" && depthRefs(d)[i] ? depthId(d,depthRefs(d)[i]) : "d" + d.n + "-" + sec + "-" + (sec === "videos" && d.vk ? d.vk[i] : i); }
+  function sid(d, sec, i) {
+    if (sec === "depth" && depthRefs(d)[i]) return depthId(d,depthRefs(d)[i]);
+    var slot = sec === "videos" && d.vk ? d.vk[i] :
+      sec !== "depth" && sec !== "videos" && d.slots && d.slots[sec] && d.slots[sec][i] != null ? d.slots[sec][i] : i;
+    return "d" + d.n + "-" + sec + "-" + slot;
+  }
   function secLabel(d, s) {
     if (d.kind === "warmup" && s[0] === "build") return "Hands-on";
     if (d.kind === "warmup" && s[0] === "problems") return "Problems";
@@ -190,7 +195,7 @@
     var tabs = document.getElementById("tabs"), t = todayN();
     tabs.innerHTML = "";
     var current = route.startsWith("#/day/") && byNum(route.split("/").pop());
-    var links = [["#/", "Full plan"], ["#/bank", "Rapid-fire"], ["#/books", "Books"], ["#/settings", "Progress"]];
+    var links = [["#/", "Full plan"], ["#/bank", "Concept review"], ["#/books", "Books"], ["#/settings", "Progress"]];
     links.forEach(function (l) {
       var a = el("a", { href: l[0] }, l[1]);
       if (l[0] === route) { a.className = "on"; a.setAttribute("aria-current", "page"); }
@@ -741,7 +746,7 @@
         return;
       }
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-      if (a.closest(".p-tools") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
+      if (a.closest(".depth-note") || a.closest(".p-tools") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
       var r = resource(a.href);
       if (!r || r.kind === "external") return;
       e.preventDefault();
@@ -766,7 +771,7 @@
 
   function bank(v) {
     var rows = PLAN.bank.rows;
-    toolHeader(v, "bank", "C++ rapid-fire", "Answer out loud, reveal the answer, then tick the question.", rows.length + " questions · Under a minute each");
+    toolHeader(v, "bank", "C++ concept review", "Explain your reasoning, reveal the answer, then tick the question.", rows.length + " questions");
     var layout = el("div", { "class": "practice-layout" });
     var index = el("nav", { "class": "outline", "aria-label": "Question navigator" },
       '<div class="outline-head"><strong>Practice progress</strong><b></b></div>' +

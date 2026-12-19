@@ -30,6 +30,11 @@ for (const day of ctx.PLAN.days) {
  assert.equal(ctx.sid(day,'topics',0),'d'+day.n+'-topics-0');
  if (!day.refs.length) assert.equal(ctx.sid(day,'depth',0),ctx.legacyDepthId(day));
 }
+const changed={...d,slots:{topics:['updated-topic',1],build:['updated-build'],videos:['ignored']}};
+assert.equal(ctx.sid(changed,'topics',0),'d'+d.n+'-topics-updated-topic');
+assert.equal(ctx.sid(changed,'topics',1),'d'+d.n+'-topics-1');
+assert.equal(ctx.sid(changed,'build',0),'d'+d.n+'-build-updated-build');
+assert.equal(ctx.sid(changed,'videos',0),ctx.sid(d,'videos',0));
 assert.match(app,/openRef\(ref\.b,ref\.k \+ ":" \+ ref\.x,function/);
 assert.match(app,/if \(window\.tabletReader\)[\s\S]*?openRef\(ref\.b,key\)/);
 console.log('PASS: stable chapter IDs, existing aggregate migration, independent checks, explicit unchecks and legacy compatibility.');
