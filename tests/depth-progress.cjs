@@ -54,6 +54,16 @@ for(const key of [readKey,watchKey]){
  assert.equal(late.checks[forwarded.id],0);
  assert.equal(late.checks.unrelated,1);
 }
+const partialDay=ctx.PLAN.days.find(d=>d.num===2);
+const second=ctx.depthId(partialDay,partialDay.refs[1]);
+let sparse=ctx.migrateCourseProgress({'dw2-depth-0':1},{});
+ctx.state.checks=ctx.normalizeDepthChecks(sparse.checks);
+assert.equal(ctx.state.checks[second],undefined);
+ctx.setDepthCheck(partialDay,partialDay.refs[0],false);
+assert.equal(ctx.state.checks[second],undefined);
+let lateSibling=ctx.migrateCourseProgress({...ctx.state.checks,'d1-depth-0':1},{});
+assert.equal(lateSibling.checks[second],1);
+assert.equal(lateSibling.checks[ctx.depthId(partialDay,partialDay.refs[0])],0);
 assert.equal(ctx.PLAN.days.length,21);
 const anchors=ctx.PLAN.days.flatMap(d=>d.refs.map(r=>r.b+':'+r.k+':'+r.x));
 assert.equal(anchors.length,48);

@@ -46,7 +46,7 @@ internal object ProgressMerge {
             val out=JSONObject(obj(v).toString())
             for((aggregate,chapters) in groups){
                 if(!truth(out.opt(aggregate)) && chapters.none{out.has(it)})continue
-                for(k in chapters)if(!out.has(k))out.put(k,if(truth(out.opt(aggregate)))1 else 0)
+                for(k in chapters)if(!out.has(k)&&(!aggregate.startsWith("dv2-")||truth(out.opt(aggregate))))out.put(k,if(truth(out.opt(aggregate)))1 else 0)
                 out.put(aggregate,if(chapters.all{truth(out.opt(it))})1 else 0)
             }
             return out

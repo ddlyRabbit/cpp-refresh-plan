@@ -112,7 +112,7 @@
       if (!out[old] && !refs.some(function(r) { return Object.prototype.hasOwnProperty.call(out,depthId(d,r)); })) return;
       refs.forEach(function(r) {
         var id = depthId(d,r);
-        if (!Object.prototype.hasOwnProperty.call(out,id)) out[id] = out[old] ? 1 : 0;
+        if (!Object.prototype.hasOwnProperty.call(out,id) && (!String(d.n).startsWith("v2-")||out[old])) out[id] = out[old] ? 1 : 0;
       });
       out[old] = refs.every(function(r) {return !!out[depthId(d,r)];}) ? 1 : 0;
     });
@@ -123,7 +123,7 @@
     var old = legacyDepthId(d);
     depthRefs(d).forEach(function(r) {
       var id = depthId(d,r);
-      if (!Object.prototype.hasOwnProperty.call(state.checks,id)) state.checks[id] = state.checks[old] ? 1 : 0;
+      if (!Object.prototype.hasOwnProperty.call(state.checks,id) && (!String(d.n).startsWith("v2-")||state.checks[old])) state.checks[id] = state.checks[old] ? 1 : 0;
     });
     state.checks[depthId(d,ref)] = on ? 1 : 0;
     state.checks[old] = depthRefs(d).every(function(r) {return !!state.checks[depthId(d,r)];}) ? 1 : 0;
@@ -772,10 +772,13 @@
         frame.srcdoc=sanitized.document;
         pBody.appendChild(frame);
         var references=el("div",{"class":"p-note"});
-        (concept.readOptions||[]).forEach(function(ref){references.appendChild(el("p",null,"<a href=\""+esc(ref.url)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(ref.title)+" ↗</a>"));});
-        sanitized.links.slice(0,30).forEach(function(ref){
-          references.appendChild(el("p",null,"<a href=\""+esc(ref.url)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(ref.title)+" ↗</a>"));
-        });
+        (concept.readOptions||[]).forEach(function(ref){appendRef(ref);});
+        sanitized.links.slice(0,30).forEach(appendRef);
+        function appendRef(ref){
+          var u=new URL(ref.url);if(u.protocol!=="https:"||u.username||u.password)return;
+          var link=el("a",{href:u.href,target:"_blank",rel:"noopener noreferrer"});link.textContent=ref.title+" ↗";
+          var paragraph=el("p");paragraph.appendChild(link);references.appendChild(paragraph);
+        }
         if(references.childNodes.length)pBody.appendChild(references);
       }catch(e){
         if(token!==openEpoch||!layout.isConnected)return;

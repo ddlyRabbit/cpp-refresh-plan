@@ -82,6 +82,14 @@ class OfflineBooksTest {
         assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
     }
 
+    @Test fun modernDepthUnassignedSiblingStaysAbsent() {
+        val base=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":1}""")
+        val local=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":0}""")
+        val remote=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":1,"dv2-2-depth-tour:chapter:5":1}""")
+        val expected=snapshot("""{"course-schema-v2":1,"dv2-2-depth-tour:chapter:2":0,"dv2-2-depth-tour:chapter:5":1,"dv2-2-depth-0":0}""")
+        assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
+    }
+
     @Test fun progressSnapshotDoesNotClearNewerEdits() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val shelf=OfflineBooks(context)
