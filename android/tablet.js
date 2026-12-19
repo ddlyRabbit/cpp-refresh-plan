@@ -121,8 +121,9 @@ window.tabletOffline = {
   },
   discard(entry) { return tablet().offlineDiscard({owner:entry.owner,book:entry.book,generation:entry.generation}); },
   retry() { return tablet().offlineRetry(); },
-  progress(owner,base,payload) { return tablet().offlineProgress({owner,base,payload}); },
-  progressAck(owner,base,payload) { return tablet().offlineProgressAck({owner,base,payload}); },
+  progress(owner,base,payload,basePayload) { return tablet().offlineProgress({owner,base,payload,basePayload}); },
+  progressAck(owner,base,payload,submitted) { return tablet().offlineProgressAck({owner,base,payload,submitted}); },
+  progressInfo(owner) { return tablet().offlineProgressInfo({owner}); },
   async merge(base,local,remote) {
     const {mergeOfflineProgress}=await import("/offline-progress.mjs");
     return mergeOfflineProgress(base,local,remote);
