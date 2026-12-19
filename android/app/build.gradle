@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'co.societyofmind.learn'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'co.societyofmind.learn.preview'
+        minSdk 33
+        targetSdk 36
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName '0.1.' + versionCode
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('site')
+    packaging.resources.excludes += ['META-INF/DEPENDENCIES','META-INF/LICENSE*','META-INF/NOTICE*']
+}
+
+tasks.register('packageSite', Exec) {
+    workingDir rootDir
+    commandLine 'node', 'package-site.mjs'
+}
+preBuild.dependsOn packageSite
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.activity:activity-ktx:1.11.0'
+    implementation 'androidx.coordinatorlayout:coordinatorlayout:1.3.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.ink:ink-authoring:1.0.0'
+    implementation 'androidx.ink:ink-rendering:1.0.0'
+    implementation 'androidx.ink:ink-brush:1.0.0'
+    implementation 'androidx.input:input-motionprediction:1.0.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+}
