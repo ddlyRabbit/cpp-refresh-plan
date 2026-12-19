@@ -1,4 +1,4 @@
-import {validateHostedCourseCatalog} from "/course-catalog.mjs";
+import {validateHostedCourseCatalog,MAX_CATALOG_BYTES} from "/course-catalog.mjs";
 
 let pending;
 function database(){
@@ -73,13 +73,28 @@ export async function cachedCatalog(){
   }catch(_){/* An invalid or unavailable cache must not replace the app baseline. */}
   return bundledCatalog();
 }
+export async function readNativeCatalog(){
+  const bridge=window.Capacitor.Plugins.Tablet;
+  const {id,size,json}=await bridge.fetchCourseCatalog();
+  // Browser-only test shims may provide JSON directly. Native uses bounded chunks.
+  if(typeof json==="string")return JSON.parse(json);
+  if(typeof id!=="string"||!Number.isSafeInteger(size)||size<1||size>MAX_CATALOG_BYTES)
+    throw new Error("Invalid course transfer");
+  const bytes=new Uint8Array(size),chunk=32*1024;
+  for(let offset=0;offset<size;offset+=chunk){
+    const {data}=await bridge.courseCatalogPart({id,offset});
+    const raw=atob(data);
+    if(raw.length!==Math.min(chunk,size-offset))throw new Error("Incomplete course transfer");
+    for(let i=0;i<raw.length;i++)bytes[offset+i]=raw.charCodeAt(i);
+  }
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+}
 export function refreshCatalog(){
   if(pending)return pending;
   pending=(async()=>{
     if(navigator.onLine===false)throw new Error("Offline");
     const order=await requestOrder();
-    const {json}=await window.Capacitor.Plugins.Tablet.fetchCourseCatalog();
-    const raw=JSON.parse(json);
+    const raw=await readNativeCatalog();
     validateHostedCourseCatalog(raw);
     // Cache the entire original snapshot atomically, and validate again on restore.
     // Publish only after durable commit so newly shown courses are available offline.

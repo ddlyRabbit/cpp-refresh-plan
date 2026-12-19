@@ -35,7 +35,19 @@ class Tablet : Plugin() {
         if (!accepted) call.reject("That reading is not available.", "READ_LESSON_INVALID")
     }
 
-    /** Returns public JSON as data only. The bundled UI verifies the catalog schema. */
+    private val catalogs=linkedMapOf<String,ByteArray>()
+    private fun prepareCatalog(json:String):JSObject {
+        val bytes=json.toByteArray(Charsets.UTF_8)
+        require(bytes.isNotEmpty() && bytes.size<=CourseCatalogClient.MAX_BYTES)
+        val id=java.util.UUID.randomUUID().toString()
+        synchronized(catalogs){
+            if(catalogs.size>=2)catalogs.remove(catalogs.keys.first())
+            catalogs[id]=bytes
+        }
+        return JSObject().put("id",id).put("size",bytes.size)
+    }
+
+    /** Returns a bounded transfer handle, not one potentially huge bridge message. */
     @PluginMethod
     fun fetchCourseCatalog(call: PluginCall) {
         val finish: (String?) -> Unit = { json ->
@@ -43,10 +55,27 @@ class Tablet : Plugin() {
                 "Could not load the course catalog. Connect to the internet and try again.",
                 "COURSE_CATALOG_UNAVAILABLE"
             )
-            else call.resolve(JSObject().put("json", json))
+            else try { call.resolve(prepareCatalog(json)) }catch(e:Exception){call.reject(e.message,e)}
         }
         val fixture = CourseCatalogFixture.read(context)
         if (fixture != null) finish(fixture) else CourseCatalogClient.fetch(finish)
+    }
+
+    @PluginMethod
+    fun courseCatalogPart(call:PluginCall) {
+        try{
+            val id=call.getString("id")?:error("Missing catalog handle")
+            val offset=call.getInt("offset")?:error("Missing offset")
+            val part=synchronized(catalogs){
+                val bytes=catalogs[id]?:error("Catalog transfer expired")
+                require(offset in bytes.indices && offset % (32*1024)==0)
+                val end=minOf(offset+32*1024,bytes.size)
+                val slice=bytes.copyOfRange(offset,end)
+                if(end==bytes.size)catalogs.remove(id)
+                slice
+            }
+            call.resolve(JSObject().put("data",Base64.encodeToString(part,Base64.NO_WRAP)))
+        }catch(e:Exception){call.reject(e.message,e)}
     }
 
     @PluginMethod

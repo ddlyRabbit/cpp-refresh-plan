@@ -79,9 +79,9 @@ class HostedCatalogTest {
                 waitFor("navigator.onLine && document.querySelector('.catalog-refresh-button:not(:disabled)')")
                 js("""
                     (async()=>{
-                      const native=await Capacitor.Plugins.Tablet.fetchCourseCatalog();
-                      window.fixtureNativeTitle=JSON.parse(native.json).courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
                       const cache=await import(new URL('/course-cache.mjs',location.href).href);
+                      const native=await cache.readNativeCatalog();
+                      window.fixtureNativeTitle=native.courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
                       const downloaded=await cache.refreshCatalog();
                       window.fixtureCacheTitle=downloaded.courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
                     })().catch(e=>window.catalogProblem=e.message);true
@@ -110,6 +110,18 @@ class HostedCatalogTest {
                 waitFor("window.pdfStored")
                 CourseCatalogFixture.setForTest(context,fixture("Fixture edition B",true))
                 load("index.html")
+                waitFor("navigator.onLine && document.querySelector('.catalog-refresh-button:not(:disabled)')")
+                js("""
+                    (async()=>{
+                      const cache=await import(new URL('/course-cache.mjs',location.href).href);
+                      const native=await cache.readNativeCatalog();
+                      window.fixtureBCount=native.courses.length;
+                      const candidate=await cache.refreshCatalog();
+                      window.fixtureBCacheCount=candidate.courses.length;
+                      document.querySelector('.catalog-refresh-button').click();
+                    })().catch(e=>window.catalogProblem=e.message);true
+                """)
+                waitFor("window.fixtureBCount===3 && window.fixtureBCacheCount===3")
                 waitFor("document.querySelector('.course[href*=fixture-course]')")
                 js("document.querySelector('.course[href*=fixture-course]').click()")
                 waitFor("window.hostedCourse?.id==='fixture-course' && document.querySelector('.plan-action')")
