@@ -29,7 +29,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs && node tests/offline-progress.mjs && node tests/progress-cas.mjs
+      - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs && node tests/offline-progress.mjs && node tests/progress-cas.mjs && node tests/updates.mjs
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest
       - name: Sign private Android preview
         id: sign
@@ -56,12 +56,13 @@ jobs:
           "$signer" verify --verbose app/build/outputs/apk/release/app-release-signed.apk
           echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        id: upload_signed
         if: steps.sign.outputs.signed == 'true'
         with:
           name: android-preview-apk
           path: android/app/build/outputs/apk/release/app-release-signed.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: steps.sign.outputs.signed != 'true'
         with:
@@ -69,6 +70,12 @@ jobs:
           path: android/app/build/outputs/apk/release/*unsigned.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Signed preview download
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          APK_URL: ${{ steps.upload_signed.outputs.artifact-url }}
+        run: |
+          printf '### Android preview 0.1.%s\n\n[Download signed APK archive](%s)\n\nEmulator test status is shown below.\n' "$GITHUB_RUN_NUMBER" "$APK_URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Test on Android 16
         timeout-minutes: 18
         run: |

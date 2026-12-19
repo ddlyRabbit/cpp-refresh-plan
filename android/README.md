@@ -18,3 +18,22 @@ The Android profile stores its pending study snapshot and uses three-way merging
 - Android instrumentation: native shelf generation, account boundaries, upload rebasing, conflict retention, progress acknowledgments; reader smoke test on Android 16.
 - The integration workflow builds and signs preview APKs with the existing encrypted preview keys. The separate PR workflow checks development branches without signing secrets.
 - Real Samsung S Pen, sign-in on physical hardware, storage limits, and live multi-device synchronization must still be verified before public release.
+
+## Preview distribution and updates
+
+The private preview uses application ID `co.societyofmind.learn.preview` and a
+stable repository-managed preview signing key. Only the integration branch
+produces installable previews. Each workflow run uses its run number as version
+code and displays version `0.1.<run number>`. The workflow publishes the signed
+APK in a GitHub Actions artifact for 30 days and links it from the run summary.
+Download the archive while signed in to GitHub, extract the APK and install it.
+An installed preview can be upgraded in place using the same signing key.
+
+The app's Settings → App updates shows the installed version and checks public
+GitHub Actions metadata for signed, newer artifacts. It offers tested builds first
+and labels unsuccessful runs experimental. Once daily, while online, it checks
+for a newer tested build and provides a dismissible link. Links open in the
+system browser; the app does not download or install packages silently and never
+handles GitHub credentials. Expired and unsigned artifacts are excluded.
+Play Store publishing and a production signing identity are separate from this
+preview workflow.

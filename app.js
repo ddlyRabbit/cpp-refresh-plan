@@ -1209,6 +1209,7 @@
     var panels = el("div", { "class": "settings-grid" });
     v.appendChild(panels);
     panels.appendChild(accountCard());
+    if (window.tabletUpdates) panels.appendChild(window.tabletUpdates.card());
     var c1 = el("section", { "class": "card schedule" }, '<div class="sec-h"><h3>Your dates</h3><small>Set a start date for Day 1. The plan skips any days off you add.</small></div>');
     var r1 = el("div", { "class": "row" });
     r1.appendChild(el("label", { for: "start-date" }, "Start date"));

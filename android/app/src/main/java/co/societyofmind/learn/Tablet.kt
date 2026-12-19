@@ -27,6 +27,28 @@ class Tablet : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun versionInfo(call: PluginCall) {
+        try {
+            val info = context.packageManager.getPackageInfo(context.packageName,0)
+            call.resolve(JSObject().put("versionCode",info.longVersionCode)
+                .put("versionName",info.versionName).put("packageName",context.packageName))
+        } catch (e: Exception) { call.reject("Installed version unavailable",e) }
+    }
+
+    @PluginMethod
+    fun openPreviewArtifact(call: PluginCall) {
+        try {
+            val run = call.getString("runId")?.toLongOrNull() ?: error("Invalid run")
+            val artifact = call.getString("artifactId")?.toLongOrNull() ?: error("Invalid artifact")
+            require(run > 0 && artifact > 0)
+            require(context.packageName == "co.societyofmind.learn.preview")
+            val uri = android.net.Uri.parse("https://github.com/ddlyRabbit/knowledge_fountain/actions/runs/$run/artifacts/$artifact")
+            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,uri))
+            call.resolve()
+        } catch (e: Exception) { call.reject("Could not open the GitHub download",e) }
+    }
+
     private val shelf by lazy { OfflineBooks(context) }
     private var reader: Reader? = null
     private val incoming get() = File(context.cacheDir, "incoming.tmp")
