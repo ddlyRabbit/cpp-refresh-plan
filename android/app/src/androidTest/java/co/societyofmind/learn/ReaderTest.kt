@@ -1,0 +1,154 @@
+package co.societyofmind.learn
+
+import android.graphics.pdf.PdfDocument
+import android.graphics.Paint
+import android.os.SystemClock
+import android.util.Base64
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.ViewGroup
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ReaderTest {
+    @Test fun libraryCourseReaderAndInk() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun js(expr: String): String {
+                val result = ArrayBlockingQueue<String>(1)
+                scenario.onActivity { it.bridge.webView.evaluateJavascript(expr) { value -> result.offer(value) } }
+                return result.poll(4,TimeUnit.SECONDS) ?: "timeout"
+            }
+            fun waitFor(expr: String) {
+                repeat(100) {
+                    if (js("Boolean($expr)") == "true") return
+                    SystemClock.sleep(150)
+                }
+                fail("Missing $expr. Page: "+js("document.body?.innerText?.slice(-260)")+" Error: "+js("window.problem"))
+            }
+            waitFor("document.querySelector('.course[data-key]')")
+            js("document.querySelector('.course[data-key]').click()")
+            waitFor("document.querySelector('.plan-action')")
+            // Exercise both directions of the installed binary path, with a multi-chunk PDF
+            // fixture and account/generation checks inherited from native shelf operations.
+            js("""
+                (async()=>{
+                  let bytes=new Uint8Array(1700000);
+                  for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+                  const owner=await tabletOffline.session(null);
+                  const old=await tabletOffline.info(owner,'emc');
+                  const file=new File([bytes],"transfer.pdf",{type:"application/pdf"});
+                  const entry=await tabletOffline.put(owner,'emc',file,file.name,0,'local',old?.generation);
+                  const result=new Uint8Array(await (await tabletOffline.blob(entry)).arrayBuffer());
+                  window.transferVerified=result.length===bytes.length && result.every((byte,i)=>byte===bytes[i]);
+                  window.binaryVerified=!!window.tabletBinary;
+                  await tabletOffline.discard(entry);
+                })().catch(e=>window.problem=String(e));true
+            """)
+            waitFor("window.transferVerified && window.binaryVerified")
+            js("location.hash='#/day/1'")
+            waitFor("document.querySelector('.day .checklist')")
+            js("document.querySelector('.checklist input').click()")
+            waitFor("document.querySelector('.checklist input').checked")
+            val stream = ByteArrayOutputStream()
+            val doc = PdfDocument()
+            try {
+                for (i in 1..3) {
+                    val page = doc.startPage(PdfDocument.PageInfo.Builder(612,792,i).create())
+                    page.canvas.drawText("Chapter $i",50f,70f,Paint().apply { textSize = 24f })
+                    doc.finishPage(page)
+                }
+                doc.writeTo(stream)
+            } finally {
+                doc.close()
+            }
+            val data = Base64.encodeToString(stream.toByteArray(),Base64.NO_WRAP)
+            js("""
+                (async () => {
+                  const editor = await import(new URL('./annotate.mjs',location.href).href);
+                  const lib = await import(new URL('./vendor/pdfjs/pdf.min.mjs',location.href).href);
+                  lib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs',location.href).href;
+                  const blob = new Blob([Uint8Array.from(atob('$data'), c=>c.charCodeAt(0))],{type:'application/pdf'});
+                  await tabletReader({id:'test',blob,page:2,name:'test.pdf',editor,pdfjs:async()=>lib,
+                    save:async file=>{
+                      const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+                      const annotations=await (await doc.getPage(2)).getAnnotations();
+                      window.verified=(annotations.filter(a=>a.subtype==='Ink')).length; window.savedFixture=file;
+                      await doc.destroy();
+                    }});
+                })().catch(e=>window.problem=String(e));true
+            """)
+            waitFor("document.querySelector('#count')?.textContent==='/ 3'")
+            waitFor("document.querySelector('.ink-reader input[type=number]').value==='2'")
+            SystemClock.sleep(900)
+            fun draw(offset:Float,eraser:Boolean=false) = scenario.onActivity { activity ->
+                val parent = activity.findViewById<ViewGroup>(android.R.id.content)
+                val reader = parent.getChildAt(parent.childCount-1) as Reader
+                assertTrue(reader.width>200 && reader.height>200)
+                val start = SystemClock.uptimeMillis()-60
+                for (i in 0..6) {
+                    val properties = MotionEvent.PointerProperties().apply { id = 0; toolType = if(eraser) MotionEvent.TOOL_TYPE_ERASER else MotionEvent.TOOL_TYPE_STYLUS }
+                    val coords = MotionEvent.PointerCoords().apply { x = 80f+i*10; y = 120f+i*3+offset; pressure = .4f+i*.06f }
+                    val action = when (i) {0->MotionEvent.ACTION_DOWN;6->MotionEvent.ACTION_UP;else->MotionEvent.ACTION_MOVE}
+                    val event = MotionEvent.obtain(start,start+i*10L,action,1,arrayOf(properties),arrayOf(coords),
+                        0,0,1f,1f,0,0, InputDevice.SOURCE_STYLUS,0)
+                    reader.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+            }
+            draw(0f)
+            waitFor("!document.querySelector('#save')")
+            waitFor("window.verified===1")
+            waitFor("document.querySelector('#close:enabled')")
+            draw(60f)
+            waitFor("!document.querySelector('#save')")
+            waitFor("window.verified===2")
+            waitFor("document.querySelector('#close:enabled')")
+            js("document.querySelector('#undo').click()")
+            waitFor("window.verified===1")
+            js("document.querySelector('#close').click()")
+            waitFor("!document.querySelector('.ink-reader')")
+            // The previous saved standard annotation must be visible in the
+            // reopened Android native overlay and erasable as a PDF object.
+            js("""
+                (async()=>{
+                  const editor=await import(new URL('./annotate.mjs',location.href).href);
+                  const lib=await import(new URL('./vendor/pdfjs/pdf.min.mjs',location.href).href);
+                  await tabletReader({id:'test',blob:window.savedFixture,page:2,name:'test.pdf',editor,pdfjs:async()=>lib,
+                    save:async file=>{
+                      const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+                      window.verified=(await (await doc.getPage(2)).getAnnotations()).filter(a=>a.subtype==='Ink').length;
+                      await doc.destroy();
+                    }});
+                })().catch(e=>window.problem=String(e));true
+            """)
+            waitFor("document.querySelector('#count')?.textContent==='/ 3' && document.querySelector('#close:enabled')")
+            SystemClock.sleep(400)
+            scenario.onActivity { activity ->
+                val parent=activity.findViewById<ViewGroup>(android.R.id.content)
+                val reader=parent.getChildAt(parent.childCount-1) as Reader
+                val bitmap=android.graphics.Bitmap.createBitmap(reader.width,reader.height,android.graphics.Bitmap.Config.ARGB_8888)
+                try {
+                    reader.draw(android.graphics.Canvas(bitmap))
+                    var blue=0
+                    for(y in 0 until bitmap.height step 2)for(x in 0 until bitmap.width step 2){
+                        val px=bitmap.getPixel(x,y)
+                        if(android.graphics.Color.blue(px)>android.graphics.Color.red(px)+75 &&
+                            android.graphics.Color.blue(px)>android.graphics.Color.green(px)+60)blue++
+                    }
+                    assertTrue("Reopened blue ink should be drawn by native reader",blue>5)
+                }finally{bitmap.recycle()}
+            }
+            draw(0f,true)
+            waitFor("window.verified===0")
+            js("document.querySelector('#close').click()")
+            waitFor("!document.querySelector('.ink-reader')")
+        }
+    }
+}

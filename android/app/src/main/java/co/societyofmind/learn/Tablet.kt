@@ -1,0 +1,355 @@
+package co.societyofmind.learn
+
+import android.content.ContentValues
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import android.util.Base64
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import androidx.webkit.WebMessageCompat
+import java.nio.ByteBuffer
+import org.json.JSONObject
+import com.getcapacitor.JSObject
+import java.io.File
+import kotlin.math.roundToInt
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+
+@CapacitorPlugin(name = "Tablet")
+class Tablet : Plugin() {
+    @PluginMethod
+    fun login(call: PluginCall) {
+        activity.runOnUiThread {
+            try {
+                (activity as MainActivity).signIn()
+                call.resolve()
+            } catch (e: Exception) { call.reject("Open a browser to sign in.", e) }
+        }
+    }
+
+    @PluginMethod
+    fun versionInfo(call: PluginCall) {
+        try {
+            val info = context.packageManager.getPackageInfo(context.packageName,0)
+            call.resolve(JSObject().put("versionCode",info.longVersionCode)
+                .put("versionName",info.versionName).put("packageName",context.packageName))
+        } catch (e: Exception) { call.reject("Installed version unavailable",e) }
+    }
+
+    @PluginMethod
+    fun openPreviewArtifact(call: PluginCall) {
+        try {
+            val run = call.getString("runId")?.toLongOrNull() ?: error("Invalid run")
+            val artifact = call.getString("artifactId")?.toLongOrNull() ?: error("Invalid artifact")
+            require(run > 0 && artifact > 0)
+            require(context.packageName == "co.societyofmind.learn.preview")
+            val uri = android.net.Uri.parse("https://github.com/ddlyRabbit/knowledge_fountain/actions/runs/$run/artifacts/$artifact")
+            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,uri))
+            call.resolve()
+        } catch (e: Exception) { call.reject("Could not open the GitHub download",e) }
+    }
+
+    private val shelf by lazy { OfflineBooks(context) }
+    private var reader: Reader? = null
+    private var journalOwner:String?=null
+    private var journalBook:String?=null
+    private val incoming get() = File(context.cacheDir, "incoming.tmp")
+
+    // Binary chunks avoid base64 encoding, JSON strings and per-byte JavaScript decoding.
+    // Only the bundled course's top-level origin can use this channel. All book
+    // reads still check the current owner and exact generation through shelf.part.
+    override fun load() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
+            !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)) return
+        WebViewCompat.addWebMessageListener(bridge.webView,"tabletBinary",setOf("https://learn.societyofmind.co")) {
+            _, message, origin, mainFrame, reply ->
+            if (!mainFrame || origin.scheme!="https" || origin.host!="learn.societyofmind.co") return@addWebMessageListener
+            // Capture the payload while on the WebView thread; perform disk I/O off it.
+            val bytes=if(message.type==WebMessageCompat.TYPE_ARRAY_BUFFER) message.arrayBuffer else null
+            val command=if(message.type==WebMessageCompat.TYPE_STRING) message.data else null
+            bridge.execute {
+                try {
+                    if(bytes!=null) {
+                        require(bytes.size in 5..(OfflineBooks.BINARY_CHUNK+4))
+                        val buffer=ByteBuffer.wrap(bytes)
+                        val offset=buffer.int
+                        val size=buffer.remaining()
+                        stage(offset,bytes,4,size,OfflineBooks.BINARY_CHUNK)
+                        activity.runOnUiThread { reply.postMessage("ok") }
+                    } else {
+                        val request=JSONObject(command ?: error("Missing read request"))
+                        val data=shelf.part(request.getString("owner"),request.getString("book"),
+                            request.getString("generation"),request.getLong("offset"),OfflineBooks.BINARY_CHUNK)
+                        activity.runOnUiThread { reply.postMessage(data) }
+                    }
+                } catch(e:Exception) {
+                    activity.runOnUiThread { reply.postMessage("error:"+(e.message ?: "File transfer failed")) }
+                }
+            }
+        }
+    }
+
+    private fun stage(offset:Int,bytes:ByteArray,start:Int,length:Int,max:Int) {
+        require(offset>=0 && length in 1..max && offset.toLong()+length<=OfflineBooks.MAX_LOCAL)
+        if(offset==0) incoming.delete()
+        require(offset.toLong()==incoming.length())
+        java.io.FileOutputStream(incoming,true).use { it.write(bytes,start,length) }
+    }
+
+    // Chunked transfers keep large books out of a single WebView bridge message.
+    @PluginMethod
+    fun chunk(call: PluginCall) {
+        try {
+            val offset = call.getInt("offset") ?: error("Missing offset")
+            val bytes = Base64.decode(call.getString("data"),Base64.DEFAULT)
+            stage(offset,bytes,0,bytes.size,OfflineBooks.CHUNK)
+            call.resolve()
+        } catch (e: Exception) { call.reject("Could not stage file",e) }
+    }
+
+    @PluginMethod
+    fun download(call: PluginCall) {
+        val resolver = context.contentResolver
+        val json = call.getBoolean("json",false) == true
+        val values = ContentValues().apply {
+            val supplied = call.getString("name")?.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_")?.take(160)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, if (json) "cpp-refresh-progress.json" else (supplied?.takeIf { it.endsWith(".pdf", true) } ?: "Annotated book.pdf"))
+            put(MediaStore.MediaColumns.MIME_TYPE, if (json) "application/json" else "application/pdf")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        try {
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values) ?: error("Downloads unavailable")
+            try {
+                resolver.openOutputStream(uri)!!.use { output -> incoming.inputStream().use { it.copyTo(output) } }
+                values.clear()
+                values.put(MediaStore.MediaColumns.IS_PENDING,0)
+                resolver.update(uri,values,null,null)
+                call.resolve()
+            } catch (e: Exception) {
+                resolver.delete(uri,null,null)
+                throw e
+            }
+        } catch (e: Exception) { call.reject("Download failed",e) }
+        finally { incoming.delete() }
+    }
+
+    @PluginMethod
+    fun offlineSession(call: PluginCall) {
+        try {
+            val owner=call.getString("owner") ?: "guest"
+            shelf.setSession(owner,call.getString("token"))
+            if(owner!="guest") shelf.schedule()
+            call.resolve()
+        } catch(e:Exception){call.reject("Could not establish offline session",e)}
+    }
+
+    @PluginMethod
+    fun offlineInfo(call: PluginCall) {
+        try {
+            val entry=shelf.info(call.getString("owner")!!,call.getString("book")!!)
+            val response=JSObject()
+            response.put("entry", entry?.let { it.json().put("syncing",shelf.syncing(it.owner,it.book)).put("inkJournal",shelf.journalPending(it.owner,it.book)) } ?: org.json.JSONObject.NULL)
+            call.resolve(response)
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlinePut(call: PluginCall) {
+        try {
+            val entry=shelf.store(call.getString("owner")!!,call.getString("book")!!,incoming,
+                call.getString("name") ?: "Book.pdf",(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"),
+                call.getString("mode")!!,call.getString("expected"),moveSource=true)
+            if(entry.state=="pending") shelf.schedule()
+            call.resolve(JSObject().put("entry",entry.json()))
+        } catch(e:Exception){ call.reject(e.message,e) }
+        finally { incoming.delete() }
+    }
+
+    @PluginMethod
+    fun offlinePart(call: PluginCall) {
+        try {
+            val bytes=shelf.part(call.getString("owner")!!,call.getString("book")!!,
+                call.getString("generation")!!,(call.data.opt("offset") as? Number)?.toLong() ?: error("Missing offset"))
+            call.resolve(JSObject().put("data",Base64.encodeToString(bytes,Base64.NO_WRAP)))
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineQueue(call: PluginCall) {
+        try {
+            val entry=shelf.queue(call.getString("owner")!!,call.getString("book")!!,
+                call.getString("generation")!!,(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"))
+            shelf.schedule()
+            call.resolve(JSObject().put("entry",entry.json()))
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineDiscard(call: PluginCall) {
+        try {
+            shelf.useCloud(call.getString("owner")!!,call.getString("book")!!,call.getString("generation")!!)
+            call.resolve()
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineProgress(call:PluginCall) {
+        try {
+            val owner=call.getString("owner")!!
+            val base=(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision")
+            val payload=call.getObject("payload") ?: error("Missing progress")
+            val record=shelf.stageProgress(owner,base,payload,call.getObject("basePayload"))
+            if(record.state=="pending")shelf.schedule()
+            call.resolve()
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineProgressAck(call:PluginCall) {
+        try {
+            shelf.acknowledgeProgress(call.getString("owner")!!,call.getObject("payload")!!,
+                (call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"),
+                call.getObject("submitted") ?: call.getObject("payload")!!)
+            if(shelf.progress(call.getString("owner")!!)?.state=="pending")shelf.schedule()
+            call.resolve()
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineProgressInfo(call:PluginCall) {
+        try {
+            val info=shelf.progressInfo(call.getString("owner")!!)
+            call.resolve(JSObject().put("state",info.getString("state")).put("base",info.getLong("base")).put("lastSync",info.getLong("lastSync")))
+        }catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineRetry(call: PluginCall) {
+        try { shelf.schedule(); call.resolve() }
+        catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun journalPart(call:PluginCall) {
+        try{val bytes=shelf.journalPart(call.getString("owner")!!,call.getString("book")!!,
+            (call.data.opt("offset") as? Number)?.toLong()?:error("Offset required"))
+            call.resolve(JSObject().put("data",Base64.encodeToString(bytes,Base64.NO_WRAP)))
+        }catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun open(call: PluginCall) = openPdf(call,incoming,true)
+
+    @PluginMethod
+    fun openStored(call:PluginCall) {
+        try {
+            val owner=call.getString("owner")!!;val book=call.getString("book")!!;val generation=call.getString("generation")!!
+            val file=shelf.input(owner,book,generation)
+            val journal=shelf.journalOpen(owner,book,generation)
+            openPdf(call,file,false,journal,owner,book)
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    private fun openPdf(call:PluginCall,file:File,temporary:Boolean,journal:JSONObject?=null,owner:String?=null,book:String?=null) {
+        val pdf = try {
+            val fd = ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)
+            try { PdfRenderer(fd) } catch (e: Exception) { fd.close(); throw e }
+        } catch (e: Exception) { call.reject("Android could not read this PDF",e); return }
+        finally { if(temporary) incoming.delete() }
+        activity.runOnUiThread {
+            var view: Reader? = null
+            try {
+                check(reader == null && pdf.pageCount > 0)
+                val created = Reader(activity,pdf,call.getString("key")!!,call.getInt("page") ?: 0,
+                    { page, percent -> notifyListeners("position",JSObject().put("page",page).put("percent",percent)) },
+                    {
+                        val current=reader
+                        val event=JSObject().put("dirty",current?.dirty==true)
+                        if(current?.dirty==true && owner!=null && book!=null) {
+                            try{shelf.journalStage(owner,book,current.snapshot())}
+                            catch(e:Exception){event.put("journalError",e.message ?: "Could not retain ink")}
+                        }
+                        notifyListeners("edits",event)
+                    })
+                view = created
+                place(created,call)
+                val parent = activity.findViewById<FrameLayout>(android.R.id.content)
+                parent.addView(created,created.layoutParams)
+                reader = created
+                journalOwner=owner;journalBook=book
+                call.resolve(JSObject().put("count",pdf.pageCount).put("journal",journal))
+            } catch (e: Exception) {
+                if (view != null) {
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view.paper.close()
+                    if (reader === view) reader = null
+                } else pdf.close()
+                call.reject("Cannot display PDF",e)
+            }
+        }
+    }
+
+    private fun place(view: Reader, call: PluginCall) {
+        val web = bridge.webView
+        val scale = web.width / (call.getFloat("viewport") ?: 1f)
+        fun px(name: String) = ((call.getFloat(name) ?: 0f)*scale).roundToInt()
+        val params = FrameLayout.LayoutParams(px("width").coerceAtLeast(1),px("height").coerceAtLeast(1))
+        params.leftMargin = px("x")
+        params.topMargin = px("y")
+        view.layoutParams = params
+    }
+
+    @PluginMethod
+    fun control(call: PluginCall) {
+        activity.runOnUiThread {
+            val view = reader
+            if (view == null) { call.reject("Reader closed"); return@runOnUiThread }
+            try {
+                val action = call.getString("action")
+                if (view.busy && action !in setOf("resize","snapshot","saved")) error("Finish the stroke first")
+                if (view.frozen && action !in setOf("resume", "resize")) error("PDF save is in progress")
+                when (action) {
+                    "resize" -> place(view,call)
+                    "jump" -> view.paper.jump(call.getInt("page")!!)
+                    "fit" -> view.paper.scaleBy(.1f,0f,0f)
+                    "pen" -> view.configure(call.getString("tool")!!,call.getString("color")!!,call.getFloat("size")!!)
+                    "undo" -> view.undo()
+                    "redo" -> view.redo()
+                    "loadMarks" -> view.loadMarks(call.getArray("marks") ?: org.json.JSONArray(),call.getObject("recovered"))
+                    "snapshot" -> { call.resolve(JSObject().put("delta",view.snapshot()));return@runOnUiThread }
+                    "saved" -> view.saved((call.data.opt("version") as? Number)?.toLong()?:error("Version required"))
+                    "export" -> {
+                        view.frozen = true
+                        bridge.execute {
+                            try { call.resolve(JSObject().put("marks",view.export())) }
+                            catch (e: Exception) { call.reject("Export failed",e) }
+                        }
+                        return@runOnUiThread
+                    }
+                    "resume" -> {
+                        if (call.getBoolean("saved",false) == true) view.saved()
+                        view.frozen = false
+                    }
+                    "close" -> { check(!view.dirty){"Pending ink is not saved yet"}; val o=journalOwner;val b=journalBook;if(view.ready&&o!=null&&b!=null)shelf.journalClear(o,b);dismiss() }
+                }
+                call.resolve()
+            } catch (e: Exception) { call.reject(e.message,e) }
+        }
+    }
+
+    private fun dismiss() {
+        reader?.let {
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.paper.close()
+        }
+        reader = null
+        journalOwner=null;journalBook=null
+    }
+    override fun handleOnPause() { reader?.paper?.persist();notifyListeners("inkPause",JSObject()) }
+    override fun handleOnDestroy() { dismiss(); incoming.delete() }
+}

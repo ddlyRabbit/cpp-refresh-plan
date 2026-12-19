@@ -1,0 +1,58 @@
+package co.societyofmind.learn
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import androidx.activity.addCallback
+import com.getcapacitor.BridgeActivity
+import java.util.UUID
+
+class MainActivity : BridgeActivity() {
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        val content = findViewById<View>(android.R.id.content)
+        content.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        content.requestApplyInsets()
+        onBackPressedDispatcher.addCallback(this) {
+            val web = bridge.webView
+            web.evaluateJavascript("window.tabletBack?.() === true") { handled ->
+                if (handled != "true") {
+                    if (web.canGoBack()) web.goBack() else moveTaskToBack(true)
+                }
+            }
+        }
+    }
+
+    override fun load() {
+        registerPlugin(Tablet::class.java)
+        super.load()
+    }
+
+    fun signIn() {
+        val nonce = UUID.randomUUID().toString().replace("-", "")
+        getPreferences(MODE_PRIVATE).edit().putString("pending", nonce)
+            .putLong("started", System.currentTimeMillis()).apply()
+        val target = "https://learn.societyofmind.co/c++/android-return.html?state=$nonce"
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://api.societyofmind.co/login?return=" + Uri.encode(target))))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val uri = intent.data ?: return
+        if (uri.scheme != packageName || uri.host != "signin") return
+        val pieces = uri.pathSegments
+        val prefs = getPreferences(MODE_PRIVATE)
+        if (pieces.size != 2 || pieces[0] != prefs.getString("pending", null) ||
+            !pieces[1].matches(Regex("[A-Za-z0-9_-]{32}")) ||
+            System.currentTimeMillis() - prefs.getLong("started", 0) !in 0..900000L) return
+        prefs.edit().remove("pending").apply()
+        // Force a new document even if sign-in began on the Progress page.
+        bridge.webView.loadUrl("https://learn.societyofmind.co/c++/index.html?app=" + pieces[0] + "#login=" + pieces[1])
+    }
+}
