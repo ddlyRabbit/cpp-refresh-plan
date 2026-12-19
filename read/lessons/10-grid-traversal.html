@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Pixels, Lines, and Raster Grid Traversal</title>
+  <title>Occupancy grids and ray traversal: turning a lidar beam into map cells</title>
   <style>
     code{white-space: pre-wrap;}
     span.smallcaps{font-variant: small-caps;}
@@ -26,92 +26,177 @@
 </head>
 <body>
 <nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
-<h1 id="pixels-lines-and-raster-grid-traversal">Pixels, Lines, and Raster Grid Traversal</h1>
-<p>Imagine drawing a line in a paint application. The mathematical line has no width, and infinitely many points lie on it. Your screen, however, is a finite rectangle of discrete pixels. Which cells should change colour? It seems like a tiny implementation detail, until a line gets gaps, an endpoint disappears, or drawing from right to left produces an unexpected shape.</p>
-<p>Grid traversal is the bridge between continuous geometry and discrete representation. In graphics, you need that bridge for line drawing, sampling a picture, and understanding why pixels are not the same thing as points in space.</p>
-<h2 id="two-different-questions">Two different questions</h2>
-<p>There are two related but distinct problems. A rasterizer chooses pixels to approximate a geometric line. A grid traversal algorithm can instead enumerate cells through which an ideal geometric segment actually passes. Those aren't interchangeable.</p>
-<p>Think of a shallow diagonal drawn across four columns:</p>
-<pre class="text"><code>y
-3 | . . . .
-2 | . . . X
-1 | . X X .
-0 | X . . .
-    0 1 2 3  x</code></pre>
-<p>The rasterizer can select one preferred pixel per major-axis step. An exhaustive geometric traversal may include additional cells when a segment grazes an edge, depending on the convention. In this lesson we intentionally implement Bresenham-style <strong>rasterization</strong>, not exhaustive intersection. Our contract is simple: given integer pixel centres, draw a connected one-pixel-wide line, including both ends.</p>
-<h2 id="incremental-error-instead-of-repeated-rounding">Incremental error instead of repeated rounding</h2>
-<p>A straightforward method could calculate a slope, repeatedly evaluate the line equation, and round the result. But steep and vertical lines require extra handling; repeated floating-point arithmetic introduces a rounding decision at every step.</p>
-<p>Bresenham's insight is that you can move one grid cell at a time while maintaining integer error. Instead of starting a calculation from scratch for every new pixel, update the decision from the previous step. This is a particularly useful way to think about algorithms: remember just the state required to make the next decision.</p>
-<p>For a line going right and upward, the error records how far the selected discrete path has deviated from the ideal slope. The sign of the decision determines whether the next point changes only x or also changes y. A symmetric formulation supports all eight octants, including vertical and horizontal lines.</p>
-<p>Here is a compact implementation with C++20 value semantics. It returns pixels in drawing order rather than manipulating a specific GUI library. That separation keeps the geometry testable without opening a window.</p>
-<pre class="cpp"><code>#include &lt;cstdlib&gt;
+<h1 id="occupancy-grids-and-ray-traversal-turning-a-lidar-beam-into-map-cells">Occupancy grids and ray traversal: turning a lidar beam into map cells</h1>
+<p>A small robot stands in a room with a 2D lidar. One beam leaves the sensor, travels 3.7 metres and reflects off a wall. That single reading says two things. The cell where the beam stopped is probably occupied. Every cell the beam passed through on the way is probably free. An occupancy grid is the data structure that collects thousands of such readings into a map, and ray traversal is the algorithm that decides which cells a beam actually crossed.</p>
+<p>Both halves are classic places for quiet bugs: a sign error in a coordinate conversion, a row-major index with x and y swapped, or a line algorithm that skips the corner cell a beam clipped. This lesson builds both halves in plain C++20 and tests them on a fixture small enough to check by eye.</p>
+<h2 id="three-coordinate-systems">Three coordinate systems</h2>
+<pre class="text"><code>world (metres)          grid (cells)             memory (row-major)
+y                        iy
+^                        ^                        index = iy * width + ix
+|   . robot (-0.75,-0.75)|  [0,0] [1,0] ...
+|                        |
++------&gt; x               +------&gt; ix              [row 0][row 1][row 2] ...
+origin = map corner      resolution = 0.5 m       one std::vector&lt;float&gt;</code></pre>
+<p>A grid needs three numbers to connect the world to cells: the world position of its corner (the <em>origin</em>), the size of one square cell (the <em>resolution</em>), and its width and height in cells. ROS uses the same convention in <code>nav_msgs/OccupancyGrid</code>: the origin is the world pose of the bottom-left corner of cell (0,0), and the data is stored row by row, starting with (0,0).</p>
+<p>The conversion from metres to a cell index is <code>floor((x - origin_x) / resolution)</code>. Use <code>std::floor</code>, not a plain cast to <code>int</code>. A cast truncates toward zero, so a point 0.1 m outside the map's left edge gives <code>-0.2</code>, which truncates to cell 0 and silently lands inside the map. <code>floor</code> gives -1, which the bounds check rejects.</p>
+<p>Store each cell's belief as <strong>log-odds</strong> rather than a probability. The log-odds of p is log(p / (1 − p)). Zero means unknown, positive values mean occupied and negative values mean free. A new observation becomes a simple addition: add a positive constant for a hit and a negative one for a pass-through. Clamp the value so the map can still change its mind if a door opens later.</p>
+<h2 id="which-cells-did-the-beam-cross">Which cells did the beam cross?</h2>
+<p>Bresenham's line algorithm picks one cell per step along the longer axis. That is ideal for drawing lines on a screen, but a beam that clips the corner of a cell can pass through that cell without Bresenham choosing it. If that cell holds an obstacle, the map never learns that the beam went near it.</p>
+<p>Amanatides and Woo's traversal (1987) visits every cell the segment passes through, in order. The idea is to track, for each axis, how far along the segment you must travel to reach the next vertical or horizontal grid line:</p>
+<pre class="text"><code>          |       |       |
+     -----+-------+-------+----
+          |   ●---|---    |      t_max_x: distance (as a fraction of the beam)
+          |       |   `---|--●     to the next vertical line
+     -----+-------+-------+----  t_max_y: same for the next horizontal line
+          |       |       |      step into whichever boundary comes first</code></pre>
+<p>At each step, cross whichever boundary comes first, move one cell in that direction, and push that axis's next boundary one cell further on (<code>t_delta</code>). No square roots and no rounding of the line equation are needed. It works for any direction, and in 3D you add a third axis for voxels.</p>
+<h2 id="build-it">Build it</h2>
+<p>Save as <code>grid.cpp</code>. The <code>traverse</code> function takes a callback, so the same traversal can mark free cells, check for collisions or draw a debug image.</p>
+<pre class="cpp"><code>#include &lt;algorithm&gt;
+#include &lt;cmath&gt;
+#include &lt;cstdint&gt;
 #include &lt;iostream&gt;
-#include &lt;utility&gt;
+#include &lt;limits&gt;
+#include &lt;optional&gt;
 #include &lt;vector&gt;
 
-using Pixel = std::pair&lt;int, int&gt;;
+struct Cell { int ix; int iy; };
 
-std::vector&lt;Pixel&gt; raster_line(Pixel a, Pixel b) {
-    // Deliberately restricted to modest image coordinates.
-    auto [x, y] = a;
-    const auto [x1, y1] = b;
-    const int dx = std::abs(x1 - x);
-    const int dy = -std::abs(y1 - y);
-    const int sx = x &lt; x1 ? 1 : -1;
-    const int sy = y &lt; y1 ? 1 : -1;
-    int error = dx + dy;
-    std::vector&lt;Pixel&gt; pixels;
+class OccupancyGrid {
+public:
+    OccupancyGrid(int width, int height, double resolution_m,
+                  double origin_x_m, double origin_y_m)
+        : width_{width}, height_{height}, res_{resolution_m},
+          ox_{origin_x_m}, oy_{origin_y_m},
+          log_odds_(static_cast&lt;std::size_t&gt;(width) * height, 0.0f) {}
 
-    for (;;) {
-        pixels.emplace_back(x, y);
-        if (x == x1 &amp;&amp; y == y1) break;
-
-        const int decision = 2 * error;
-        if (decision &gt;= dy) {
-            error += dy;
-            x += sx;
-        }
-        if (decision &lt;= dx) {
-            error += dx;
-            y += sy;
-        }
+    // World metres -&gt; cell. Floor, not truncation: -0.05 m is cell -1.
+    std::optional&lt;Cell&gt; world_to_cell(double x, double y) const {
+        const int ix = static_cast&lt;int&gt;(std::floor((x - ox_) / res_));
+        const int iy = static_cast&lt;int&gt;(std::floor((y - oy_) / res_));
+        if (ix &lt; 0 || iy &lt; 0 || ix &gt;= width_ || iy &gt;= height_)
+            return std::nullopt;
+        return Cell{ix, iy};
     }
-    return pixels;
+
+    void update(Cell c, float delta) {
+        float&amp; l = log_odds_[index(c)];
+        l = std::clamp(l + delta, -kClamp, kClamp);
+    }
+
+    char glyph(Cell c) const {
+        const float l = log_odds_[index(c)];
+        return l &gt; 0.5f ? &#39;#&#39; : (l &lt; -0.2f ? &#39;.&#39; : &#39;?&#39;);
+    }
+
+    int width() const noexcept { return width_; }
+    int height() const noexcept { return height_; }
+    double resolution() const noexcept { return res_; }
+    double origin_x() const noexcept { return ox_; }
+    double origin_y() const noexcept { return oy_; }
+
+private:
+    static constexpr float kClamp = 4.0f;
+    std::size_t index(Cell c) const {   // row-major: y selects the row
+        return static_cast&lt;std::size_t&gt;(c.iy) * width_ + c.ix;
+    }
+    int width_, height_;
+    double res_, ox_, oy_;
+    std::vector&lt;float&gt; log_odds_;
+};
+
+// Amanatides &amp; Woo: visit every cell the segment passes through, in order.
+template&lt;class Visit&gt;
+void traverse(const OccupancyGrid&amp; g, double x0, double y0,
+              double x1, double y1, Visit visit) {
+    auto start = g.world_to_cell(x0, y0);
+    auto end = g.world_to_cell(x1, y1);
+    if (!start || !end) return;   // keep the example simple: no clipping
+    int ix = start-&gt;ix, iy = start-&gt;iy;
+    const double dx = x1 - x0, dy = y1 - y0;
+    const int step_x = dx &gt; 0 ? 1 : -1, step_y = dy &gt; 0 ? 1 : -1;
+    constexpr double inf = std::numeric_limits&lt;double&gt;::infinity();
+    const double r = g.resolution();
+    // Parametric t in [0,1] along the segment.
+    auto first_boundary = [&amp;](double p0, double origin, int i, int step) {
+        return origin + (step &gt; 0 ? i + 1 : i) * r - p0;
+    };
+    double t_max_x = dx != 0 ? first_boundary(x0, g.origin_x(), ix, step_x) / dx : inf;
+    double t_max_y = dy != 0 ? first_boundary(y0, g.origin_y(), iy, step_y) / dy : inf;
+    const double t_delta_x = dx != 0 ? r / std::abs(dx) : inf;
+    const double t_delta_y = dy != 0 ? r / std::abs(dy) : inf;
+
+    const int max_steps = std::abs(end-&gt;ix - ix) + std::abs(end-&gt;iy - iy);
+    for (int n = 0; n &lt;= max_steps; ++n) {
+        visit(Cell{ix, iy});
+        if (ix == end-&gt;ix &amp;&amp; iy == end-&gt;iy) return;
+        if (t_max_x &lt; t_max_y) { ix += step_x; t_max_x += t_delta_x; }
+        else                   { iy += step_y; t_max_y += t_delta_y; }
+    }
+}
+
+void integrate_beam(OccupancyGrid&amp; g, double sx, double sy,
+                    double hx, double hy) {
+    const auto hit = g.world_to_cell(hx, hy);
+    traverse(g, sx, sy, hx, hy, [&amp;](Cell c) {
+        const bool is_hit = hit &amp;&amp; c.ix == hit-&gt;ix &amp;&amp; c.iy == hit-&gt;iy;
+        g.update(c, is_hit ? 0.85f : -0.4f);
+    });
 }
 
 int main() {
-    for (auto [x, y] : raster_line({0, 0}, {5, 2})) {
-        std::cout &lt;&lt; &#39;(&#39; &lt;&lt; x &lt;&lt; &#39;,&#39; &lt;&lt; y &lt;&lt; &quot;) &quot;;
+    OccupancyGrid grid(8, 5, 0.5, -1.0, -1.0);   // 4 m x 2.5 m, 0.5 m cells
+    const double sx = -0.75, sy = -0.75;          // sensor in cell (0,0)
+    integrate_beam(grid, sx, sy, 2.6, 0.9);       // hit at cell (7,3)
+    integrate_beam(grid, sx, sy, 2.6, 0.9);       // same beam again
+    integrate_beam(grid, sx, sy, 0.3, 1.3);       // hit at cell (2,4)
+
+    for (int iy = grid.height() - 1; iy &gt;= 0; --iy) {
+        for (int ix = 0; ix &lt; grid.width(); ++ix)
+            std::cout &lt;&lt; grid.glyph({ix, iy});
+        std::cout &lt;&lt; &#39;\n&#39;;
     }
-    std::cout &lt;&lt; &#39;\n&#39;;
+    const auto c = grid.world_to_cell(-0.01, -0.01);
+    std::cout &lt;&lt; &quot;(-0.01, -0.01) m -&gt; cell (&quot; &lt;&lt; c-&gt;ix &lt;&lt; &#39;,&#39; &lt;&lt; c-&gt;iy &lt;&lt; &quot;)\n&quot;
+              &lt;&lt; std::boolalpha &lt;&lt; &quot;(-1.1, 0) m inside? &quot;
+              &lt;&lt; grid.world_to_cell(-1.1, 0.0).has_value() &lt;&lt; &#39;\n&#39;;
 }</code></pre>
-<p>Compile with <code>g++ -std=c++20 -Wall -Wextra line.cpp -o line</code> and run <code>./line</code>.</p>
-<p>Expected output:</p>
-<pre class="text"><code>(0,0) (1,0) (2,1) (3,1) (4,2) (5,2)</code></pre>
-<p>Notice the two independent conditions. We compute <code>decision</code> once before modifying error. If both tests pass, both coordinates advance, creating a diagonal neighbour. Replacing the second <code>if</code> with <code>else if</code> changes the algorithm. Think of this as a tiny state machine rather than a series of unrelated arithmetic expressions.</p>
-<h2 id="what-happens-at-the-edges">What happens at the edges?</h2>
-<p>Horizontal and vertical lines should contain no unnecessary changes along the stationary axis. A line whose endpoints coincide must contain exactly one pixel. Negative coordinate values are valid mathematically, but a paint application's drawing buffer must clip or discard coordinates outside the image. The traversal should not write directly into an unchecked buffer.</p>
-<p>An exact tie means two candidate pixels are equally reasonable. The chosen comparison operators determine which gets picked. Reversing the endpoints does not necessarily produce the identical set of pixels on ties. If an application needs symmetric output, specify a canonical ordering and reverse only the returned sequence when necessary. Do not assume that all mathematically reasonable conventions are identical.</p>
-<p>The code uses signed integer arithmetic for clarity. It assumes modest image coordinates: subtracting arbitrary signed coordinates or doubling an unusually large error could overflow. Production code must validate bounds or use a wider checked arithmetic representation. Returning every pixel allocates memory proportional to line length; for drawing, a callback or iterator-based interface could reduce temporary allocation.</p>
-<h2 id="a-related-idea-cell-boundary-walking">A related idea: cell-boundary walking</h2>
-<p>The classic Amanatides and Woo paper describes traversal through a uniform spatial grid. It is a different algorithm because the state tracks which cell boundary the ideal geometric line reaches next. One way to visualize that distinction is to overlay translucent graph paper on a digital illustration. Bresenham chooses a representative pixel; boundary walking records successive regions.</p>
-<p>The paper is worth recognizing in depth because it illustrates incremental decision-making: compute initial state, update by constant increments, and avoid recalculating the entire problem. However, the rasterization example above is sufficient for this lesson's implementation. Keep each algorithm's output contract explicit.</p>
+<p>Compile with sanitizers on, because index arithmetic is exactly where they help:</p>
+<pre class="sh"><code>g++ -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined grid.cpp -o grid
+./grid</code></pre>
+<p>Expected output, printed with the top row first so y points up as in the world picture:</p>
+<pre class="text"><code>??#?????
+?..??..#
+?.?...??
+....????
+..??????
+(-0.01, -0.01) m -&gt; cell (1,1)
+(-1.1, 0) m inside? false</code></pre>
+<p><code>#</code> is occupied, <code>.</code> is free and <code>?</code> is still unknown. The first beam crosses from cell (0,0) to its hit at (7,3), and every cell it passed through is now free. It was observed twice, so those cells are more confidently free. The second beam ends at (2,4) on the top row. The last line shows <code>floor</code> rejecting a point just outside the left edge; a truncating cast would have accepted it as cell 0.</p>
+<h2 id="details-that-decide-whether-the-map-is-right">Details that decide whether the map is right</h2>
+<p><strong>Exact corners.</strong> When the beam passes exactly through a grid corner, <code>t_max_x</code> equals <code>t_max_y</code>. This code then steps in y first. Either choice is valid, but pick one on purpose and keep it stable, because tests and replayed logs depend on it.</p>
+<p><strong>Termination.</strong> Floating-point error can, in rare cases, make the walk miss the end cell by a hair. The loop is bounded by the Manhattan distance between the start and end cells, so it can never run away.</p>
+<p><strong>Max range readings.</strong> Many lidars report their maximum range when nothing reflected the beam. Treat such a reading as free space along the beam with no hit at the end. Marking a wall at max range is a common source of phantom obstacles.</p>
+<p><strong>Beams leaving the map.</strong> This example ignores beams that start or end outside the grid. A real mapper clips the segment to the map rectangle first, then traverses only the part inside.</p>
+<p><strong>Memory layout.</strong> <code>index()</code> is the single place that knows about row-major order. Keeping it private means the rest of the code cannot swap x and y by accident. For a 4000 × 4000 map at 5 cm, <code>float</code> log-odds take 64 MB; many mappers store <code>int8_t</code> values instead.</p>
 <h2 id="retrieval-prompts">Retrieval prompts</h2>
 <ol type="1">
-<li>Why would switching the second conditional to an <code>else if</code> make certain line directions behave differently?</li>
-<li>Why is a visually acceptable line not necessarily the set of every cell touched by the continuous line?</li>
+<li>A point lies 0.1 m to the left of the map's origin, and the resolution is 0.5 m. What does <code>static_cast&lt;int&gt;</code> give for its x index, and why is <code>std::floor</code> correct?</li>
+<li>Why can Bresenham's algorithm leave an obstacle cell unobserved when a beam clips its corner, and how does Amanatides–Woo avoid that?</li>
+<li>Why store log-odds instead of probabilities, and why clamp them?</li>
 </ol>
-<p>Pause and answer before looking below.</p>
-<h3 id="answers">Answers</h3>
+<h2 id="answers">Answers</h2>
 <ol type="1">
-<li>Independent decisions allow x and y to advance together. An <code>else if</code> suppresses the y movement whenever the x condition passes, changing the path.</li>
-<li>Rasterization intentionally selects representative pixels to approximate geometry. Boundary traversal has a different inclusion rule, particularly at edges and corners.</li>
+<li>The quotient is -0.2. Truncation gives 0, so the point is wrongly accepted as being inside the map. <code>floor</code> gives -1, which the bounds check rejects.</li>
+<li>Bresenham chooses one representative cell per step along the major axis, so it can skip a cell the segment only clips. Amanatides–Woo steps to the next cell boundary each time, so every cell the segment passes through is visited.</li>
+<li>With log-odds, combining independent observations is an addition rather than a multiplication and renormalisation. Clamping keeps cells from becoming so certain that later evidence, such as a door opening, can never change them.</li>
 </ol>
 <h2 id="references">References</h2>
 <ul>
+<li>John Amanatides and Andrew Woo, <a href="https://www.eecs.yorku.ca/~amana/research/grid.pdf">A Fast Voxel Traversal Algorithm for Ray Tracing</a>, 1987.</li>
+<li>Sebastian Thrun, <a href="https://www.cs.cmu.edu/~thrun/papers/thrun.occ-journal.pdf">Learning Occupancy Grids With Forward Sensor Models</a>, for the log-odds update.</li>
+<li>ROS 2, <a href="https://github.com/ros2/common_interfaces/blob/jazzy/nav_msgs/msg/OccupancyGrid.msg">nav_msgs/OccupancyGrid</a> and <a href="https://github.com/ros2/common_interfaces/blob/jazzy/nav_msgs/msg/MapMetaData.msg">MapMetaData</a> message definitions, for the row-major and origin conventions.</li>
 <li>J. E. Bresenham, <a href="https://doi.org/10.1147/sj.41.0025">Algorithm for computer control of a digital plotter</a>, IBM Systems Journal, 1965.</li>
-<li>John Amanatides and Andrew Woo, <a href="https://www.eecs.yorku.ca/~amana/research/grid.pdf">A Fast Voxel Traversal Algorithm for Ray Tracing</a>, original paper, 1987 (for the distinction between rasterization and cell traversal).</li>
-<li>University of Texas at Austin, <a href="https://www.cs.utexas.edu/~bajaj/graphics2012/cs354/lectures/lect02.pdf">Computer graphics: Rasterization lecture</a>.</li>
 </ul>
 <footer><a href="../source/10-grid-traversal.md">View Markdown source</a> · Draft for editorial review</footer>
 </body>

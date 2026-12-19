@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Memory resources and RTOS scheduling: making time predictable</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="memory-resources-and-rtos-scheduling-making-time-predictable">Memory resources and RTOS scheduling: making time predictable</h1>
+<p>A 100 Hz control loop has 10 ms per cycle. On a desktop, one call to <code>new</code> usually takes well under a microsecond, so allocating a few vectors per cycle looks harmless. The problem is the word <em>usually</em>. A general-purpose heap may take a lock that another thread holds, ask the operating system for more memory, or walk a fragmented free list. None of that has a bound you can write down. On a robot, the slow call arrives at a random moment, and the loop misses a deadline you cannot reproduce.</p>
+<p>This lesson covers two tools that put time back under your control. C++17's polymorphic memory resources (PMR) let a container take its memory from a buffer you chose. A real-time operating system (RTOS) lets you say which task runs first, and it also brings a classic trap, priority inversion, that you will reproduce and fix.</p>
+<h2 id="part-1-where-does-a-containers-memory-come-from">Part 1: where does a container's memory come from?</h2>
+<p>Two ideas are easy to mix up:</p>
+<ul>
+<li>A <strong>memory resource</strong> is an object that hands out raw bytes, such as <code>std::pmr::monotonic_buffer_resource</code>. It decides the <em>policy</em>.</li>
+<li>An <strong>allocator</strong> is the small handle a container stores. <code>std::pmr::polymorphic_allocator</code> is just a pointer to a memory resource, so <code>std::pmr::vector&lt;T&gt;</code> is a <code>std::vector&lt;T&gt;</code> whose allocator forwards to whichever resource you pass in.</li>
+</ul>
+<pre class="text"><code>std::pmr::vector&lt;Point&gt; --- polymorphic_allocator --- memory_resource*
+                                                          |
+                          monotonic_buffer_resource ------+--&gt; your 4 KB buffer
+                                                          |    (full? ask upstream)
+                                                          +--&gt; null_memory_resource
+                                                               (throws bad_alloc)</code></pre>
+<p>The standard library provides three resources worth knowing:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Resource</th>
+<th>Behaviour</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>monotonic_buffer_resource</code></td>
+<td>Hands out memory by moving a pointer forward; frees nothing until it is destroyed.</td>
+<td>Scratch data for one cycle or one message.</td>
+</tr>
+<tr class="even">
+<td><code>unsynchronized_pool_resource</code></td>
+<td>Pools of fixed-size blocks, reused after <code>deallocate</code>; one thread only.</td>
+<td>Many small objects created and freed repeatedly.</td>
+</tr>
+<tr class="odd">
+<td><code>synchronized_pool_resource</code></td>
+<td>The same, with locking.</td>
+<td>Pools shared between threads.</td>
+</tr>
+</tbody>
+</table>
+<p>A monotonic resource built on a fixed buffer with <code>null_memory_resource()</code> as its upstream gives you two guarantees: no heap call can happen, and running out of space throws <code>std::bad_alloc</code> at once rather than quietly falling back to the heap.</p>
+<h2 id="prove-it-with-a-counting-resource">Prove it with a counting resource</h2>
+<p>The program below routes the <em>default</em> resource through a counter, so any heap use, even a hidden one, shows up. Save as <code>pmr.cpp</code>:</p>
+<pre class="cpp"><code>#include &lt;array&gt;
+#include &lt;cstddef&gt;
+#include &lt;iostream&gt;
+#include &lt;memory_resource&gt;
+#include &lt;new&gt;
+#include &lt;vector&gt;
+
+// Forwards to another resource and counts calls, so we can prove
+// where memory came from.
+class CountingResource : public std::pmr::memory_resource {
+public:
+    explicit CountingResource(std::pmr::memory_resource* upstream)
+        : upstream_{upstream} {}
+    int allocations = 0;
+private:
+    void* do_allocate(std::size_t bytes, std::size_t align) override {
+        ++allocations;
+        return upstream_-&gt;allocate(bytes, align);
+    }
+    void do_deallocate(void* p, std::size_t bytes, std::size_t align) override {
+        upstream_-&gt;deallocate(p, bytes, align);
+    }
+    bool do_is_equal(const memory_resource&amp; other) const noexcept override {
+        return this == &amp;other;
+    }
+    std::pmr::memory_resource* upstream_;
+};
+
+struct Point { float x, y; };
+
+int main() {
+    CountingResource heap{std::pmr::new_delete_resource()};
+    std::pmr::set_default_resource(&amp;heap);   // count any stray heap use
+
+    // One control cycle: an arena carved from a fixed buffer.
+    alignas(std::max_align_t) std::array&lt;std::byte, 4096&gt; buffer;
+    for (int cycle = 0; cycle &lt; 3; ++cycle) {
+        std::pmr::monotonic_buffer_resource arena{
+            buffer.data(), buffer.size(), std::pmr::null_memory_resource()};
+        std::pmr::vector&lt;Point&gt; points{&amp;arena};
+        points.reserve(200);
+        for (int i = 0; i &lt; 200; ++i)
+            points.push_back({float(i), float(cycle)});
+    }   // arena destroyed: everything released at once, no per-object free
+    std::cout &lt;&lt; &quot;heap allocations after 3 cycles: &quot; &lt;&lt; heap.allocations &lt;&lt; &#39;\n&#39;;
+
+    // Overflow is loud: the upstream is null_memory_resource.
+    try {
+        std::pmr::monotonic_buffer_resource arena{
+            buffer.data(), buffer.size(), std::pmr::null_memory_resource()};
+        std::pmr::vector&lt;Point&gt; too_many{&amp;arena};
+        too_many.reserve(1000);   // 8000 bytes &gt; 4096
+    } catch (const std::bad_alloc&amp;) {
+        std::cout &lt;&lt; &quot;arena full: bad_alloc instead of a hidden heap call\n&quot;;
+    }
+
+    // Trap: a copy does not inherit the source&#39;s resource.
+    std::pmr::monotonic_buffer_resource arena{
+        buffer.data(), buffer.size(), std::pmr::null_memory_resource()};
+    std::pmr::vector&lt;Point&gt; original{&amp;arena};
+    original.assign(10, Point{1, 2});
+    std::pmr::vector&lt;Point&gt; copy = original;
+    std::cout &lt;&lt; &quot;copy uses arena? &quot; &lt;&lt; std::boolalpha
+              &lt;&lt; (copy.get_allocator().resource() == &amp;arena)
+              &lt;&lt; &quot;, heap allocations now: &quot; &lt;&lt; heap.allocations &lt;&lt; &#39;\n&#39;;
+    std::pmr::set_default_resource(nullptr);   // restore before heap dies
+}</code></pre>
+<pre class="sh"><code>g++ -std=c++20 -Wall -Wextra -Wpedantic pmr.cpp -o pmr
+./pmr</code></pre>
+<p>Expected output:</p>
+<pre class="text"><code>heap allocations after 3 cycles: 0
+arena full: bad_alloc instead of a hidden heap call
+copy uses arena? false, heap allocations now: 1</code></pre>
+<p>Three lessons are in those lines. Each cycle builds 200 points with no heap traffic, and destroying the arena releases everything in one step. An oversized request fails loudly. And copying a <code>pmr::vector</code> does <strong>not</strong> copy its resource: the copy uses the default resource, which here is the counted heap. That rule is deliberate, because the source's arena may not outlive the copy, but it surprises almost everyone. Copy into a vector you constructed with the right resource, or use the allocator-extended constructor <code>std::pmr::vector&lt;Point&gt; copy(original, &amp;arena)</code>.</p>
+<p>Two more rules: a resource must outlive every container that uses it, and a monotonic resource never reuses freed memory, so a long-lived container that grows and shrinks inside one will exhaust it.</p>
+<h2 id="part-2-what-an-rtos-adds">Part 2: what an RTOS adds</h2>
+<p>On a microcontroller without an operating system, code often runs as a <strong>superloop</strong>:</p>
+<pre class="text"><code>superloop                              RTOS
+for (;;) {                             task &quot;control&quot;   priority 3, every 10 ms
+    read_sensors();                    task &quot;telemetry&quot; priority 2, every 50 ms
+    run_control();                     task &quot;logger&quot;    priority 1, when idle
+    send_telemetry();
+    write_log();    &lt;- one slow write  the scheduler preempts a lower priority
+}                      delays control  the moment a higher one is ready</code></pre>
+<p>In a superloop, the control code waits for everything before it. An RTOS such as FreeRTOS, Zephyr or VxWorks runs each job as a task with a fixed priority and <strong>preempts</strong>: when a higher-priority task becomes ready, it runs immediately. A periodic control task in FreeRTOS looks like this:</p>
+<pre class="text"><code>void control_task(void*) {
+    TickType_t wake = xTaskGetTickCount();
+    for (;;) {
+        xTaskDelayUntil(&amp;wake, pdMS_TO_TICKS(10));   // absolute schedule, no drift
+        run_control();
+    }
+}</code></pre>
+<p>This is the same absolute scheduling idea as <code>sleep_until</code> in the runtime-timing lesson, with one difference: nothing of lower priority can delay the wake-up.</p>
+<h2 id="priority-inversion">Priority inversion</h2>
+<p>Preemption has a trap. Suppose the low-priority logger holds a lock that the high-priority control task needs. The control task blocks, which is expected for a short critical section. But now a medium-priority task with no interest in the lock becomes ready. It preempts the logger, so the logger cannot finish and release the lock, and the control task ends up waiting for the medium task's work as well. In 1997 this exact pattern kept resetting NASA's Mars Pathfinder lander until engineers turned on priority inheritance remotely.</p>
+<p><strong>Priority inheritance</strong> is the fix: while a low-priority task holds a lock that a higher-priority task is waiting for, it temporarily runs at the waiter's priority, so medium tasks cannot preempt it. In FreeRTOS, a mutex created with <code>xSemaphoreCreateMutex()</code> does this; a binary semaphore does not.</p>
+<h2 id="reproduce-it-on-your-linux-machine">Reproduce it on your Linux machine</h2>
+<p>FreeRTOS ships a simulator port that runs on Linux, so you can watch inversion happen without hardware. Save this as <code>inversion.cpp</code>:</p>
+<pre class="cpp"><code>// Priority inversion on FreeRTOS, run on Linux with the POSIX simulator port.
+#include &lt;cstdio&gt;
+#include &lt;cstring&gt;
+
+#include &quot;FreeRTOS.h&quot;
+#include &quot;semphr.h&quot;
+#include &quot;task.h&quot;
+
+static SemaphoreHandle_t lock;          // guards a shared sensor buffer
+
+// Stand-in for real work: spins until it has *run* for `ticks` ticks.
+// Ticks that pass while another task has the CPU do not count.
+static void busy_for(TickType_t ticks) {
+    TickType_t last = xTaskGetTickCount(), done = 0;
+    while (done &lt; ticks) {
+        const TickType_t now = xTaskGetTickCount();
+        if (now - last == 1) ++done;     // we were running for that tick
+        last = now;
+    }
+}
+
+static void low_task(void*) {           // priority 1: logger
+    xSemaphoreTake(lock, portMAX_DELAY);
+    busy_for(30);                        // 30 ms of work holding the lock
+    xSemaphoreGive(lock);
+    vTaskDelete(nullptr);
+}
+
+static void medium_task(void*) {        // priority 2: needs no lock at all
+    vTaskDelay(pdMS_TO_TICKS(10));
+    busy_for(100);                       // 100 ms of unrelated CPU work
+    vTaskDelete(nullptr);
+}
+
+static void high_task(void*) {          // priority 3: control loop
+    vTaskDelay(pdMS_TO_TICKS(5));
+    const TickType_t asked = xTaskGetTickCount();
+    xSemaphoreTake(lock, portMAX_DELAY);
+    const TickType_t waited = xTaskGetTickCount() - asked;
+    xSemaphoreGive(lock);
+    std::printf(&quot;control task waited %lu ms for the lock\n&quot;,
+                static_cast&lt;unsigned long&gt;(waited));
+    vTaskEndScheduler();
+}
+
+int main(int argc, char** argv) {
+    const bool use_mutex = argc &gt; 1 &amp;&amp; std::strcmp(argv[1], &quot;mutex&quot;) == 0;
+    // A mutex has priority inheritance; a binary semaphore does not.
+    lock = use_mutex ? xSemaphoreCreateMutex() : xSemaphoreCreateBinary();
+    if (!use_mutex) xSemaphoreGive(lock);   // binary semaphores start empty
+    std::printf(&quot;%s: &quot;, use_mutex ? &quot;mutex&quot; : &quot;binary semaphore&quot;);
+    std::fflush(stdout);
+
+    xTaskCreate(low_task, &quot;low&quot;, configMINIMAL_STACK_SIZE, nullptr, 1, nullptr);
+    xTaskCreate(medium_task, &quot;medium&quot;, configMINIMAL_STACK_SIZE, nullptr, 2, nullptr);
+    xTaskCreate(high_task, &quot;high&quot;, configMINIMAL_STACK_SIZE, nullptr, 3, nullptr);
+    vTaskStartScheduler();               // returns after vTaskEndScheduler
+}</code></pre>
+<p>Save this as <code>FreeRTOSConfig.h</code> in the same folder:</p>
+<pre class="c"><code>#ifndef FREERTOS_CONFIG_H
+#define FREERTOS_CONFIG_H
+#define configUSE_PREEMPTION                1
+#define configUSE_IDLE_HOOK                 0
+#define configUSE_TICK_HOOK                 0
+#define configTICK_RATE_HZ                  1000
+#define configMAX_PRIORITIES                5
+#define configMINIMAL_STACK_SIZE            ( ( unsigned short ) PTHREAD_STACK_MIN )
+#define configTOTAL_HEAP_SIZE               ( ( size_t ) ( 64 * 1024 ) )
+#define configMAX_TASK_NAME_LEN             12
+#define configUSE_16_BIT_TICKS              0
+#define configIDLE_SHOULD_YIELD             1
+#define configUSE_MUTEXES                   1
+#define configUSE_COUNTING_SEMAPHORES       1
+#define configUSE_TIME_SLICING              1
+#define configSUPPORT_DYNAMIC_ALLOCATION    1
+#define configSUPPORT_STATIC_ALLOCATION     0
+#define configCHECK_FOR_STACK_OVERFLOW      0
+#define configUSE_TRACE_FACILITY            0
+#define configUSE_TIMERS                    0
+#define configUSE_CO_ROUTINES               0
+#define INCLUDE_vTaskDelay                  1
+#define INCLUDE_xTaskDelayUntil             1
+#define INCLUDE_vTaskDelete                 1
+#define INCLUDE_xTaskGetSchedulerState      1
+#define configASSERT( x ) if( ( x ) == 0 ) { abort(); }
+#include &lt;limits.h&gt;
+#include &lt;stdlib.h&gt;
+#endif</code></pre>
+<p>Build and run:</p>
+<pre class="sh"><code>git clone --depth 1 https://github.com/FreeRTOS/FreeRTOS-Kernel
+K=FreeRTOS-Kernel; P=$K/portable/ThirdParty/GCC/Posix
+for f in $K/tasks.c $K/queue.c $K/list.c $P/port.c $P/utils/wait_for_event.c \
+         $K/portable/MemMang/heap_3.c; do
+    gcc -c -O1 -I. -I$K/include -I$P -I$P/utils &quot;$f&quot;
+done
+g++ -std=c++20 -O1 -I. -I$K/include -I$P -I$P/utils inversion.cpp *.o -pthread -o inversion
+./inversion
+./inversion mutex</code></pre>
+<p>Expected output (each figure can differ by a few milliseconds from run to run):</p>
+<pre class="text"><code>binary semaphore: control task waited 126 ms for the lock
+mutex: control task waited 26 ms for the lock</code></pre>
+<p>With the binary semaphore, the control task waits for the rest of the logger's 30 ms of work <em>and</em> all 100 ms of the medium task. With the mutex, the logger inherits priority 3, finishes its remaining 25 ms or so, and hands over the lock. The medium task runs only after the control task is done.</p>
+<h2 id="c-habits-for-hard-real-time-tasks">C++ habits for hard real-time tasks</h2>
+<ul>
+<li>Allocate everything at start-up. After that, use fixed buffers, PMR arenas or static allocation (<code>xTaskCreateStatic</code> in FreeRTOS). Many safety standards forbid heap use after initialisation.</li>
+<li>Keep critical sections short, and use a mutex, never a binary semaphore, for mutual exclusion between tasks of different priorities.</li>
+<li>Keep interrupt handlers minimal: record the event and wake a task.</li>
+<li>Many embedded builds use <code>-fno-exceptions -fno-rtti</code>, so be comfortable with error codes and result types as well as exceptions.</li>
+<li>Guidelines such as MISRA C++:2023 and AUTOSAR C++14 turn these habits into checkable rules. Read them as a comparison with how you write desktop C++, not as a list to memorise.</li>
+</ul>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>What is the difference between <code>std::pmr::polymorphic_allocator</code> and <code>std::pmr::monotonic_buffer_resource</code>?</li>
+<li>You copy a <code>pmr::vector</code> that lives in an arena. Where does the copy's memory come from, and how do you keep it in the arena?</li>
+<li>Why did the control task wait about 126 ms with the binary semaphore, but only about 26 ms with the mutex?</li>
+</ol>
+<h2 id="answers">Answers</h2>
+<ol type="1">
+<li>The memory resource decides how bytes are handed out. The polymorphic allocator is the handle stored inside the container, and it simply forwards requests to a resource.</li>
+<li>From the default resource, normally the heap, because a copy does not inherit the source's resource. Construct the copy with the arena explicitly, for example <code>pmr::vector&lt;Point&gt; copy(original, &amp;arena)</code>.</li>
+<li>Without inheritance, the medium task preempted the logger, so the control task waited for the logger's remaining work plus the medium task's 100 ms. With the mutex, the logger ran at priority 3 until it released the lock.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://timsong-cpp.github.io/cppwp/n4861/mem.res">C++20 working draft: memory resources</a>, including the pool and monotonic resources.</li>
+<li>FreeRTOS, <a href="https://www.freertos.org/Real-time-embedded-RTOS-mutexes.html">Mutexes and priority inheritance</a>.</li>
+<li>FreeRTOS, <a href="https://www.freertos.org/FreeRTOS-simulator-for-Linux.html">Linux simulator (POSIX port)</a>.</li>
+<li>Mike Jones, <a href="https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html">What really happened on Mars Rover Pathfinder</a>, based on David Wilner's account of the incident.</li>
+</ul>
+<footer><a href="../source/14-memory-resources-and-rtos.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

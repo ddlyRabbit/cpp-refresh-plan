@@ -1,6 +1,6 @@
 # First-party Read lessons — proposed serving contract
 
-This is an editorial draft for the 21-day C++ refresher. Main is unchanged. The source is one Markdown file per learning outcome; HTML is a generated, accessible reading edition (no JavaScript, network dependencies, accounts or tracking). The lessons use original neutral software examples. External primary references remain available for further reading.
+This is an editorial draft for the 21-day C++ refresher. Main is unchanged. The source is one Markdown file per learning outcome; HTML is a generated, accessible reading edition (no JavaScript, network dependencies, accounts or tracking). Lessons on pure C++ topics use original neutral software examples; the robotics days (10, 14, 16 and 19) use robotics examples because those topics are the point of the day. External primary references remain available for further reading.
 
 ## Review locally
 
@@ -10,7 +10,7 @@ From the package root:
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/read/`. The index links all 14 rendered lessons and their source Markdown.
+Open `http://localhost:8000/read/`. The index links all 15 rendered lessons and their source Markdown.
 
 ## Production (when approved)
 
@@ -19,7 +19,7 @@ Open `http://localhost:8000/read/`. The index links all 14 rendered lessons and 
 - On Android, **do not bundle the Read lessons in the APK**. Retrieve the selected hosted first-party article on demand from precisely the same canonical URL used on the website. Do not add `read/` to the package-site allowlist. The existing app shell, paired checkboxes, PDF books and Watch behavior remain independent of article availability. The implementation and security contract are below.
 - Avoid storing rendered articles in the progress database. Use stable concept IDs, not filenames, for completion. Preserve progress across course versions.
 - For S Pen ink, generate PDFs from the same authoritative Markdown/HTML source as an optional secondary rendition, then add stable course-owned document IDs and version-aware routing to the existing PDF reader. HTML does not automatically support the existing PDF annotation layer. Do not silently claim ink sync for these articles until this integration is tested.
-- Review before merging. Validate links and rendered code blocks, confirm all 14 lessons match their paired Watch outcomes and the day budget, and test both web and Android. Keep existing Depth and Build items intact. Do not add a duplicated mandatory Read assignment.
+- Review before merging. Validate links and rendered code blocks, confirm all 15 lessons match their paired Watch outcomes and the day budget, and test both web and Android. Keep existing Depth and Build items intact. Do not add a duplicated mandatory Read assignment.
 
 ## Android on-demand retrieval (proposed; no code changes in this draft)
 
@@ -49,3 +49,6 @@ The site's existing `app.js` resource viewer also gives ordinary page iframes sc
 No app, Worker, deployment, or syllabus change is authorized by this README. Implement and test only after the syllabus/service integration approval.
 
 `source/` is canonical; `lessons/` is generated. The production repository can generate and check deterministic HTML in CI or check in the rendered HTML to keep the current zero-build-step publishing model.
+
+- `python3 read/build_lessons.py` regenerates `lessons/*.html` and `index.html` with pandoc 3.x. Unchanged sources render byte-for-byte the same as the checked-in HTML.
+- `python3 read/check_examples.py` compiles every C++ example with `g++ -std=c++20 -Wall -Wextra -Wpedantic`. The ROS 2 node (Day 19) and the FreeRTOS demo (Day 14) are skipped there; build them as their lessons describe.
