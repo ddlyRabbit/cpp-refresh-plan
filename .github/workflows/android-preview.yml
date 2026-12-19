@@ -70,10 +70,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Test on Android 16
-        timeout-minutes: 13
+        timeout-minutes: 18
         run: |
+          set -euo pipefail
           sudo chmod 666 /dev/kvm
-          # Hosted runners may have the SDK installed without its tools on PATH.
+          # Give avdmanager and emulator the identical, explicit configuration.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sdk_bin="$ANDROID_HOME/cmdline-tools/latest/bin"
           if [ ! -x "$sdk_bin/sdkmanager" ]; then
             sdkmanager_path=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
@@ -82,11 +87,19 @@ jobs:
           fi
           export PATH="$sdk_bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
-          echo no | "$sdk_bin/avdmanager" create avd -f -n tablet -k "system-images;android-36;google_apis;x86_64"
-          "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1920x1200 > /tmp/boot.log 2>&1 &
-          trap 'tail -30 /tmp/boot.log; adb logcat -d -s AndroidRuntime:E TestRunner:E chromium:E Capacitor/Console:E | tail -100; adb emu kill' EXIT
-          adb wait-for-device
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
+          printf 'no\n' | "$sdk_bin/avdmanager" create avd -f -n tablet -p "$ANDROID_AVD_HOME/tablet.avd" -k "system-images;android-36;google_apis;x86_64"
+          test -s "$ANDROID_AVD_HOME/tablet.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx tablet
+          "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1920x1200 > "$RUNNER_TEMP/boot.log" 2>&1 &
+          emulator_pid=$!
+          trap 'tail -80 "$RUNNER_TEMP/boot.log" || true; adb logcat -d -s AndroidRuntime:E TestRunner:E chromium:E Capacitor/Console:E | tail -100 || true; adb emu kill || true' EXIT
+          for i in $(seq 1 90); do
+            kill -0 "$emulator_pid" || { echo "Emulator exited during startup"; exit 1; }
+            if adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -qx 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | tr -d '\r' | grep -qx 1
+          adb shell wm size 1920x1200
           adb shell wm density 240
           adb shell input keyevent 82
           gradle --console=plain :app:connectedDebugAndroidTest
