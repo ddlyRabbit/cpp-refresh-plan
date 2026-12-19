@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: android
@@ -30,3 +30,38 @@ jobs:
           gradle-version: '8.14.3'
       - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs && node tests/annotation-import.mjs && node tests/offline-progress.mjs && node tests/progress-cas.mjs && node tests/updates.mjs && node ../worker/tests/progress-cas.mjs
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest :app:testDebugUnitTest
+      - name: Test on Android 16 without signing secrets
+        if: github.base_ref == 'main'
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          # Give avdmanager and emulator the identical, explicit configuration.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          sdk_bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+          if [ ! -x "$sdk_bin/sdkmanager" ]; then
+            sdkmanager_path=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+            test -n "$sdkmanager_path"
+            sdk_bin=$(dirname "$sdkmanager_path")
+          fi
+          export PATH="$sdk_bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+          printf 'no\n' | "$sdk_bin/avdmanager" create avd -f -n tablet -p "$ANDROID_AVD_HOME/tablet.avd" -k "system-images;android-36;google_apis;x86_64"
+          test -s "$ANDROID_AVD_HOME/tablet.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx tablet
+          "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1920x1200 > "$RUNNER_TEMP/boot.log" 2>&1 &
+          emulator_pid=$!
+          trap 'tail -80 "$RUNNER_TEMP/boot.log" || true; adb logcat -d -s AndroidRuntime:E TestRunner:E chromium:E Capacitor/Console:E | tail -100 || true; adb emu kill || true' EXIT
+          for i in $(seq 1 90); do
+            kill -0 "$emulator_pid" || { echo "Emulator exited during startup"; exit 1; }
+            if adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -qx 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | tr -d '\r' | grep -qx 1
+          adb shell wm size 1920x1200
+          adb shell wm density 240
+          adb shell input keyevent 82
+          gradle --console=plain :app:connectedDebugAndroidTest
