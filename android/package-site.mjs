@@ -16,6 +16,7 @@ writeFileSync(assets+'capacitor.config.json', JSON.stringify({
   loggingBehavior:'none'
 }));
 cpSync('tablet.js',root+'tablet.js');
+cpSync('annotations.mjs',root+'annotations.mjs');
 cpSync('offline-progress.mjs',root+'offline-progress.mjs');
 cpSync('updates.mjs',root+'updates.mjs');
 cpSync('tablet.css',root+'tablet.css');
