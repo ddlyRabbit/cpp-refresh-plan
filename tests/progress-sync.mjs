@@ -5,9 +5,9 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const block=source.slice(source.indexOf('  var tabletProgressTail='),source.indexOf('  function redraw()')).replace('await import("./progress-sync.mjs?v=1")','testLib');
 const data=(checks={},notes={},off=[])=>({progress:{checks,notes,start:"",off},books:{}});
-function fixture(local,head,known){
+function fixture(local,head,known,guestImport=false){
  let revision=10,retries=0,puts=[],queue=[],persisted=new Map();
- let ctx=vm.createContext({testLib:lib,tabletMode:false,tabletScope:'1',acct:{token:'test',dirty:true,synced:10},state:local.progress,bookMeta:{},syncing:false,syncAccount:null,pushInFlight:null,pushAccount:null,pushTimer:null,acctMsg:'',lastPull:0,
+ let ctx=vm.createContext({testLib:lib,tabletMode:false,tabletScope:'1',acct:{token:'test',dirty:true,synced:10,guestImport},state:local.progress,bookMeta:{},syncing:false,syncAccount:null,pushInFlight:null,pushAccount:null,pushTimer:null,acctMsg:'',lastPull:0,
  signedIn:()=>true,clearTimeout:()=>{},setTimeout:f=>{queue.push(f)},syncNote:()=>{},redraw:()=>{},saveAcct:()=>{},writeLocal:()=>{},fix:p=>p&&p.checks?p:data().progress,
  bundle:()=>({progress:ctx.state,books:ctx.bookMeta}),parseLocal:(k,d)=>persisted.get(k)??d,
  localStorage:{setItem:(k,v)=>persisted.set(k,JSON.parse(v))},bookPlaceAll:()=>{},cloudBooks:{},
@@ -36,3 +36,10 @@ assert.deepEqual(puts[1].payload.progress.off,['2026-01-02']);
 assert.equal(ctx.state.checks.late,1);assert.equal(ctx.acct.dirty,true);assert.ok(queue.length);
 assert.equal(ctx.acct.synced,12);
 console.log('PASS: conditional rebase, explicit uncheck, deleted note/day off, remote additions and in-flight local edits.');
+
+const guest=fixture(data({a:0,z:1},{n:"guest"}),remote,base,true);
+await guest.ctx.pull();
+assert.equal(guest.puts[0].payload.progress.checks.a,1);
+assert.equal(guest.puts[0].payload.progress.checks.z,1);
+assert.equal(guest.puts[0].payload.progress.notes.n,"old");
+console.log('PASS: guest import only fills gaps; existing remote choices retain precedence.');

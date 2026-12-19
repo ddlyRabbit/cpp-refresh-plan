@@ -840,7 +840,7 @@
     var next=ownerFor(account);if(next===tabletScope)return;
     writeLocal();Object.keys(urls).forEach(dropURL);
     tabletScope=next;baseScope=null;KEY=KEY_BASE+":"+next;BKEY=BKEY_BASE+":"+next;
-    state=load();bookMeta=parseLocal(BKEY,{});
+    state=load();bookMeta=parseLocal(BKEY,{});dbP=null;
   }
   function saveBooks() { try { localStorage.setItem(BKEY, JSON.stringify(bookMeta)); } catch (e) {} cloudDirty(); }
   function bookInfo(id) { return PLAN.booklist.filter(function (b) { return b.id === id; })[0]; }
@@ -863,7 +863,8 @@
   function db() {
     if (dbP) return dbP;
     dbP = new Promise(function (res, rej) {
-      var rq = indexedDB.open("cpp-refresh-books", 1);
+      var legacyOwner=localStorage.getItem("cpp-web-v2-legacy-owner");
+      var rq = indexedDB.open(legacyOwner===tabletScope?"cpp-refresh-books":"cpp-refresh-books:"+tabletScope, 1);
       rq.onupgradeneeded = function () { rq.result.createObjectStore("pdfs"); };
       rq.onsuccess = function () { res(rq.result); };
       rq.onerror = function () { rej(rq.error); };
@@ -871,10 +872,12 @@
     return dbP;
   }
   function idb(mode, fn) {
+    var scope=tabletScope;
     return db().then(function (x) {
+      if(scope!==tabletScope)throw new Error("Account changed.");
       return new Promise(function (res, rej) {
         var tx = x.transaction("pdfs", mode), rq = fn(tx.objectStore("pdfs"));
-        tx.oncomplete = function () { res(rq && rq.result); };
+        tx.oncomplete = function () { if(scope!==tabletScope)rej(new Error("Account changed."));else res(rq && rq.result); };
         tx.onerror = function () { rej(tx.error); };
       });
     });
@@ -887,13 +890,15 @@
     });
   }
   async function bookURL(id) {
-    var blob = await getBlob(id);
+    var scope=tabletScope,blob = await getBlob(id);
+    if(scope!==tabletScope)throw new Error("Account changed.");
     if (!blob) return null;
     dropURL(id);
     return urls[id] = URL.createObjectURL(blob);
   }
   async function remoteBook(id) {
-    var list = await (await api("/books", { cache: "no-store" })).json();
+    var scope=tabletScope,list = await (await api("/books", { cache: "no-store" })).json();
+    if(scope!==tabletScope)throw new Error("Account changed.");
     var row = list.books.find(function (b) { return b.book === id; });
     if (row) cloudBooks[id] = row;
     else delete cloudBooks[id];
@@ -901,7 +906,7 @@
   }
   // Check the object revision even when a previous reader still has a blob URL.
   async function readBook(id, editing) {
-    var rev;
+    var scope=tabletScope,rev;
     var blob = await idb("readonly", function (st) {
       rev = st.get("rev:" + id);
       return st.get(id);
@@ -916,14 +921,16 @@
             return { blob: blob };
           }
           var fresh = await cloudGetBook(id);
+          if(scope!==tabletScope)throw new Error("Account changed.");
           await cacheBook(id, fresh, remote.updated);
           blob = fresh;
         }
       } catch (error) {
-        if (editing) throw error;
+        if (scope!==tabletScope||editing) throw error;
         toast(blob ? "Offline copy · couldn’t check for updates." : error.message, 5000);
       }
     }
+    if(scope!==tabletScope)throw new Error("Account changed.");
     return { blob: blob, revision: remote ? remote.updated : 0, name: remote && remote.name };
   }
   async function getBlob(id) { return (await readBook(id, false)).blob; }
@@ -946,6 +953,7 @@
             if ((current ? current.updated : 0) !== source.revision)
               throw new Error("Book changed elsewhere. Download your edits before reopening.");
             var saved = await putBook(id, file, source.revision);
+            if(acct!==session)throw new Error("Account changed.");
             source.revision = saved.updated;
             bookMeta[id].size = file.size;
             bookMeta[id].at = new Date().toISOString();
@@ -1035,11 +1043,13 @@
       add.addEventListener("click", function () { file.click(); });
       file.addEventListener("change", function () {
         var f = file.files[0]; if (!f) return;
+        var scope=tabletScope;
         add.disabled = true; status.textContent = "Reading " + f.name + "...";
         cacheBook(b.id, f, "local").then(function () {
           dropURL(b.id);
           return indexBook(b.id, f, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
         }).then(function (r) {
+          if(scope!==tabletScope)throw new Error("Account changed.");
           bookMeta[b.id] = { name: f.name, size: f.size, numPages: r.numPages, pages: r.pages, at: new Date().toISOString() };
           saveBookChanges();
           if (signedIn()) uploadBook(b.id, f);
@@ -1052,11 +1062,12 @@
       if (m) {
         var again = el("button", { "class": "btn" }, "Find pages again");
         again.addEventListener("click", function () {
+          var scope=tabletScope;
           again.disabled = true; status.textContent = "Finding pages...";
           getBlob(b.id).then(function (blob) {
             if (!blob) throw new Error("the PDF is no longer stored in this browser; add it again");
             return indexBook(b.id, blob, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
-          }).then(function (r) { bookMeta[b.id].pages = r.pages; bookMeta[b.id].numPages = r.numPages; saveBookChanges(); })
+          }).then(function (r) { if(scope!==tabletScope)throw new Error("Account changed.");bookMeta[b.id].pages = r.pages; bookMeta[b.id].numPages = r.numPages; saveBookChanges(); })
             .catch(function (err) { again.disabled = false; status.textContent = "Couldn't read it: " + (err && err.message ? err.message : err); });
         });
         var rm = el("button", { "class": "btn danger" }, "Remove");
@@ -1243,7 +1254,7 @@
   function dropAccount(msg) {
     switchTabletScope({}); clearTimeout(pushTimer);syncing=false;syncAccount=null;pushInFlight=null;pushAccount=null;dirtyVersion++;
     acct = {}; cloudBooks = {}; saveAcct(); acctMsg = msg || ""; paintAcct();
-    if (location.hash === "#/settings") render();
+    if(!document.querySelector(".ink-reader"))render();
   }
   function bundle() { return { progress: state, books: bookMeta }; }
   function writeLocal() {
@@ -1274,7 +1285,7 @@
   }
   function rememberBase(revision,data){baseScope=tabletScope;baseCache={revision:revision,data:data};try{localStorage.setItem(baseKey(),JSON.stringify({revision:revision,data:data}));}catch(e){}}
   function stageTabletProgress(){
-    if(!tabletMode||!signedIn())return Promise.resolve();
+    if(!tabletMode||!signedIn()||acct.guestImport)return Promise.resolve();
     var session=acct,payload=snapshot(),known=baseline(),base=known?known.revision:(Number(acct.synced)||0);
     var task=tabletProgressTail.catch(function(){}).then(async function(){
       if(acct!==session)return;
@@ -1308,7 +1319,7 @@
         var head=normalized(remote.data),known=baseline(),submitted=snapshot();
         // Unknown pre-upgrade baseline: adopt clean remote, otherwise retain local
         // entries and merge additional remote entries without inventing deletions.
-        var payload=known?lib.mergeOfflineProgress(known.data,submitted,head):
+        var payload=session.guestImport?lib.mergeOfflineProgress(normalized(null),head,submitted):known?lib.mergeOfflineProgress(known.data,submitted,head):
           (session.dirty?lib.mergeOfflineProgress(normalized(null),submitted,head):head);
         payload=normalized(payload);
         var revision=remote.updated;
@@ -1325,12 +1336,12 @@
         var applied=normalized(lib.mergeOfflineProgress(submitted,snapshot(),payload));
         state=applied.progress;bookMeta=applied.books;
         writeLocal();rememberBase(revision,payload);
-        acct.synced=revision;acct.at=Date.now();acct.dirty=!lib.equalProgress(applied,payload);acct.first=false;
+        acct.synced=revision;acct.at=Date.now();acct.dirty=!lib.equalProgress(applied,payload);acct.first=false;acct.guestImport=false;
         saveAcct();acctMsg="";
         if(tabletMode){
-          await tabletProgressTail.catch(function(){});
-          if(acct!==session)return;
-          await window.tabletOffline.progressAck(owner,revision,payload,submitted).catch(function(){});
+          var ack=tabletProgressTail.catch(function(){}).then(function(){if(acct===session)return window.tabletOffline.progressAck(owner,revision,payload,submitted);});
+          tabletProgressTail=ack.catch(function(){});
+          await tabletProgressTail;
           if(acct!==session)return;
           if(acct.dirty)stageTabletProgress();
           window.tabletOffline.retry().catch(function(){});
@@ -1357,19 +1368,22 @@
     render();
   }
   async function putBook(id, blob, base) {
+    var scope=tabletScope;
     var path = "/books/" + id + (base == null ? "" : "?base=" + base);
     var response = await api(path, { method: "PUT", headers: {
       "Content-Type": "application/pdf", "X-Book-Name": encodeURIComponent(blob.name || bookMeta[id].name)
     }, body: blob });
     var saved = await response.json();
+    if(scope!==tabletScope)throw new Error("Account changed.");
     cloudBooks[id] = saved;
     return saved;
   }
   function uploadBook(id, blob) {
+    var scope=tabletScope;
     if (!signedIn() || blob.size > MAX_UPLOAD) return Promise.resolve();
     uploading[id] = true; bookPlaceAll();
     return putBook(id, blob)
-      .then(function (b) { return cacheBook(id, blob, b.updated); })
+      .then(function (b) { if(scope!==tabletScope)throw new Error("Account changed.");return cacheBook(id, blob, b.updated); })
       .catch(function (e) { toast("Couldn't save " + bookInfo(id).title + " to your account: " + e.message, 6000); })
       .then(function () { delete uploading[id]; bookPlaceAll(); });
   }
@@ -1507,8 +1521,8 @@
           var guest=tabletScope==="guest"?snapshot().progress:null;
           switchTabletScope(b);
           var known=baseline(),imported=false;
-          if(guest&&(Object.keys(guest.checks).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy your guest study progress into this signed-in account? Your guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
-          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
+          if(guest&&(Object.keys(guest.checks).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy guest study progress into this account? Existing account values keep precedence. The guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
+          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, guestImport: imported, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
           render(); return pull();
         })
         .catch(function (err) { acctMsg = err.message; render(); });
