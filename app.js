@@ -26,7 +26,7 @@
   // Earlier versions filled in a start date by default; that date no longer fits the plan,
   // so it is cleared. A date you picked yourself stays.
   function fix(s) {
-    return { checks: s.checks || {}, notes: s.notes || {},
+    return { checks: normalizeDepthChecks(s.checks || {}), notes: s.notes || {},
       start: (s.start && s.start !== PLAN.legacy_start) ? s.start : "",
       off: Array.isArray(s.off) ? s.off.filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }).sort() : [] };
   }
@@ -44,9 +44,57 @@
     return e;
   }
   function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
-  function list(d, key) { return Array.isArray(d[key]) ? d[key] : [d[key]]; }
+  function depthRefs(d) { return d.refs || []; }
+  function depthId(d,r) { return "d" + d.n + "-depth-" + r.b + ":" + r.k + ":" + r.x; }
+  function legacyDepthId(d) { return "d" + d.n + "-depth-0"; }
+  function normalizeDepthChecks(checks) {
+    var out = Object.assign({}, checks);
+    PLAN.days.forEach(function(d) {
+      var refs = depthRefs(d);
+      if (!refs.length) return;
+      var old = legacyDepthId(d);
+      if (!out[old] && !refs.some(function(r) { return Object.prototype.hasOwnProperty.call(out,depthId(d,r)); })) return;
+      refs.forEach(function(r) {
+        var id = depthId(d,r);
+        if (!Object.prototype.hasOwnProperty.call(out,id)) out[id] = out[old] ? 1 : 0;
+      });
+      out[old] = refs.every(function(r) {return !!out[depthId(d,r)];}) ? 1 : 0;
+    });
+    return out;
+  }
+  function setDepthCheck(d,ref,on) {
+    // Materialize an explicit value for every reference before changing one.
+    var old = legacyDepthId(d);
+    depthRefs(d).forEach(function(r) {
+      var id = depthId(d,r);
+      if (!Object.prototype.hasOwnProperty.call(state.checks,id)) state.checks[id] = state.checks[old] ? 1 : 0;
+    });
+    state.checks[depthId(d,ref)] = on ? 1 : 0;
+    state.checks[old] = depthRefs(d).every(function(r) {return !!state.checks[depthId(d,r)];}) ? 1 : 0;
+  }
+  function depthLabel(r) { return bookInfo(r.b).title + " · " + r.l; }
+  function depthText(r) {
+    var f = pageOf(r.b,r.k + ":" + r.x);
+    var status = !bookMeta[r.b] ? "Add PDF in Books" : !f ? "Set chapter page in Books" :
+      "p. " + (f.label || f.p) + (f.ok ? "" : " · check page");
+    return '<strong>' + esc(depthLabel(r)) + '</strong><br>' +
+      (r.t ? esc(r.t) + ' · ' : '') + '<small>' + esc(status) + '</small>';
+  }
+  function depthNotes(d) {
+    return depthRefs(d).length && /<a\b|\bskim\b|paper above/i.test(d.depth) ?
+      '<p class="muted depth-note">' + d.depth + '</p>' : "";
+  }
+  function list(d, key) {
+    if (key === "depth" && depthRefs(d).length) return depthRefs(d).map(depthText);
+    return Array.isArray(d[key]) ? d[key] : [d[key]];
+  }
   // Video ticks use a stable slot number, so reordering videos keeps ticks on the same video.
-  function sid(d, sec, i) { return "d" + d.n + "-" + sec + "-" + (sec === "videos" && d.vk ? d.vk[i] : i); }
+  function sid(d, sec, i) {
+    if (sec === "depth" && depthRefs(d)[i]) return depthId(d,depthRefs(d)[i]);
+    var slot = sec === "videos" && d.vk ? d.vk[i] :
+      sec !== "depth" && sec !== "videos" && d.slots && d.slots[sec] && d.slots[sec][i] != null ? d.slots[sec][i] : i;
+    return "d" + d.n + "-" + sec + "-" + slot;
+  }
   function secLabel(d, s) {
     if (d.kind === "warmup" && s[0] === "build") return "Hands-on";
     if (d.kind === "warmup" && s[0] === "problems") return "Problems";
@@ -147,7 +195,7 @@
     var tabs = document.getElementById("tabs"), t = todayN();
     tabs.innerHTML = "";
     var current = route.startsWith("#/day/") && byNum(route.split("/").pop());
-    var links = [["#/", "Full plan"], ["#/bank", "Rapid-fire"], ["#/books", "Books"], ["#/settings", "Progress"]];
+    var links = [["#/", "Full plan"], ["#/bank", "Concept review"], ["#/books", "Books"], ["#/settings", "Progress"]];
     links.forEach(function (l) {
       var a = el("a", { href: l[0] }, l[1]);
       if (l[0] === route) { a.className = "on"; a.setAttribute("aria-current", "page"); }
@@ -189,10 +237,14 @@
     var sections = SECTIONS.map(function (s) {
       var key = s[0];
       var items = list(d, key).map(function (html, i) {
+        if (key === "depth" && depthRefs(d)[i]) {
+          var r = depthRefs(d)[i];
+          html = '<button type="button" class="bref" data-b="' + esc(r.b) + '" data-key="' + esc(r.k + ":" + r.x) + '">' + html + '</button>';
+        }
         return '<li class="' + (state.checks[sid(d, key, i)] ? 'ok' : '') + '">' + html + '</li>';
       });
       return '<section><h4>' + secLabel(d, s) + '</h4><ul class="cell">' + items.join("") + '</ul>' +
-        (key === "depth" ? chipsHTML(d) : "") + '</section>';
+        (key === "depth" ? depthNotes(d) : "") + '</section>';
     });
     details.innerHTML = '<summary><span class="day-label">' + d.label + '</span>' +
       '<span class="day-theme">' + d.theme + (date ? '<small>' + date + '</small>' : '') + '</span>' +
@@ -373,7 +425,7 @@
     var steps = [];
     SECTIONS.forEach(function (s) {
       list(d, s[0]).forEach(function (html, i) {
-        steps.push({ id: sid(d, s[0], i), sec: s[0], label: secLabel(d, s), i: i, html: html, href: firstHref(html) });
+        steps.push({ id: sid(d, s[0], i), sec: s[0], label: secLabel(d, s), i: i, html: html, href: firstHref(html), ref: s[0] === "depth" ? depthRefs(d)[i] : null });
       });
     });
 
@@ -417,7 +469,7 @@
       shortcuts.appendChild(jump);
     }
 
-    var lis = {}, cur = -1;
+    var lis = {}, cur = -1, openEpoch = 0;
     function nextOpen(from) {
       for (var k = from; k < steps.length; k++) if (!state.checks[steps[k].id]) return k;
       return -1;
@@ -441,7 +493,8 @@
       if (selected) selected.textContent = selected.textContent.replace(/ ✓$/, "") + (pct === 100 ? " ✓" : "");
     }
     function setCheck(step, on) {
-      if (on) state.checks[step.id] = 1; else delete state.checks[step.id];
+      if (step.ref) setDepthCheck(d,step.ref,on);
+      else if (on) state.checks[step.id] = 1; else delete state.checks[step.id];
       var li = lis[step.id];
       li.classList.toggle("checked", on);
       li.querySelector("input").checked = on;
@@ -458,12 +511,12 @@
       steps.forEach(function (step, k) {
         if (step.sec !== s[0]) return;
         var li = el("li", { "data-k": k });
-        var cb = el("input", { type: "checkbox", "aria-label": sl + " item " + (step.i + 1) });
+        var cb = el("input", { type: "checkbox", "aria-label": step.ref ? depthLabel(step.ref) : sl + " item " + (step.i + 1) });
         cb.checked = !!state.checks[step.id];
         if (cb.checked) li.classList.add("checked");
         cb.addEventListener("change", function () { setCheck(step, cb.checked); });
         li.appendChild(cb);
-        var txt = el("div", { "class": "txt" }, step.html + (step.sec === "depth" ? chipsHTML(d) : ""));
+        var txt = el("div", { "class": "txt" }, step.html);
         li.appendChild(txt);
         var go = el("button", { "class": "open", title: "Open here", "aria-label": "Open " + sl + " item " + (step.i + 1) + " here" }, "▸");
         go.addEventListener("click", function () { open(k); });
@@ -472,6 +525,7 @@
         ul.appendChild(li);
       });
       card.appendChild(ul);
+      if (s[0] === "depth" && depthNotes(d)) card.appendChild(el("div",null,depthNotes(d)));
       left.appendChild(card);
     });
 
@@ -524,7 +578,6 @@
         pBody.className = "p-body text";
         var c = el("div", { "class": "p-card txt" }, step.html);
         if (r && r.kind === "external") c.appendChild(el("p", { "class": "muted" }, "This site can't be shown inside another page, so it opens in a new tab."));
-        if (step.sec === "depth" && d.refs && d.refs.length) c.appendChild(el("div", null, chipsHTML(d)));
         if (step.sec === "problems") c.appendChild(el("p", { "class": "muted" }, "Solve it on LeetCode in another tab, then come back and tick it."));
         if (step.sec === "build") {
           c.appendChild(el("p", { "class": "muted" }, "Links above open in this pane. Use Notes and gaps for anything to revisit."));
@@ -603,13 +656,30 @@
     }
     function open(k, href) {
       if (k < 0 || k >= steps.length) return;
+      var epoch = ++openEpoch, step = steps[k], ref = step.ref;
+      if (ref) {
+        var key = ref.k + ":" + ref.x;
+        if (!pageOf(ref.b,key)) { location.hash = "#/books"; return; }
+        if (window.tabletReader) {
+          if (layout.classList.contains("open")) close();
+          openRef(ref.b,key);
+          return;
+        }
+      }
       cur = k;
       Object.keys(lis).forEach(function (id) { lis[id].classList.remove("current"); });
       var li = lis[steps[k].id];
       li.classList.add("current");
       revealViewer();
-      show(href || steps[k].href);
+      show(href || step.href);
       focusViewer();
+      if (ref) {
+        pBody.innerHTML = '<div class="p-card">Opening your chapter…</div>';
+        openRef(ref.b,ref.k + ":" + ref.x,function (url,f) {
+          if (epoch !== openEpoch || !layout.isConnected) return;
+          openBook(k,url,depthLabel(ref),ref.b,f.p);
+        },function () { return epoch === openEpoch && layout.isConnected; });
+      }
     }
     // Show the visitor's own copy of a book at the found page.
     function openBook(k, href, label, id, page) {
@@ -637,6 +707,7 @@
       focusViewer();
     }
     function close() {
+      openEpoch++;
       var active = cur >= 0 && lis[steps[cur].id];
       layout.classList.remove("open", "collapsed");
       pBody.innerHTML = "";
@@ -675,7 +746,7 @@
         return;
       }
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-      if (a.closest(".p-tools") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
+      if (a.closest(".depth-note") || a.closest(".p-tools") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
       var r = resource(a.href);
       if (!r || r.kind === "external") return;
       e.preventDefault();
@@ -700,7 +771,7 @@
 
   function bank(v) {
     var rows = PLAN.bank.rows;
-    toolHeader(v, "bank", "C++ rapid-fire", "Answer out loud, reveal the answer, then tick the question.", rows.length + " questions · Under a minute each");
+    toolHeader(v, "bank", "C++ concept review", "Explain your reasoning, reveal the answer, then tick the question.", rows.length + " questions");
     var layout = el("div", { "class": "practice-layout" });
     var index = el("nav", { "class": "outline", "aria-label": "Question navigator" },
       '<div class="outline-head"><strong>Practice progress</strong><b></b></div>' +
@@ -893,31 +964,16 @@
     });
   }
 
-  // Chips under a Depth cell: one per book reference, opening the visitor's own copy.
-  function chipsHTML(d) {
-    if (!d.refs || !d.refs.length) return "";
-    return '<div class="brefs">' + d.refs.map(function (r) {
-      var key = r.k + ":" + r.x, m = bookMeta[r.b], f = pageOf(r.b, key), cls = "bref", tip;
-      var txt = esc(SHORT[r.b] + " " + r.l);
-      if (!m) { cls += " off"; tip = "Add your copy of " + bookInfo(r.b).title + " on the Books page to open it here"; }
-      else if (!f) { cls += " miss"; tip = "Page not found in your copy; set it on the Books page"; }
-      else {
-        txt += " · p. " + esc(f.label || String(f.p));
-        tip = (r.t ? r.t + ". " : "") + (f.ok ? "Opens your copy at this page" : "Heading didn't match; check this page on the Books page");
-        if (!f.ok) cls += " check";
-      }
-      return '<button type="button" class="' + cls + '" data-b="' + r.b + '" data-key="' + esc(key) + '" title="' + esc(tip) + '">' + txt + (f && !f.ok ? " ?" : "") + "</button>";
-    }).join("") + "</div>";
-  }
   // Open a book reference in a new tab (or hand it to the day pane through show).
-  function openRef(b, key, show) {
+  function openRef(b, key, show, active) {
     var f = pageOf(b, key);
     if (!bookMeta[b] || !f) { location.hash = "#/books"; return; }
     bookURL(b).then(function (u) {
+      if (active && !active()) return;
       if (!u) { location.hash = "#/books"; return; }
       var href = u + "#page=" + f.p;
       if (show) show(href, f); else window.open(href, "_blank", "noopener");
-    });
+    }).catch(function(e) { if (!active || active()) toast("Couldn’t open chapter. " + e.message,6500); });
   }
   document.addEventListener("click", function (e) {
     var c = e.target.closest && e.target.closest(".bref");
@@ -1190,6 +1246,7 @@
   function merge(server) {
     var sp = fix((server && server.progress) || {});
     Object.keys(sp.checks).forEach(function (k) { state.checks[k] = sp.checks[k]; });
+    state.checks = normalizeDepthChecks(state.checks);
     Object.keys(sp.notes).forEach(function (k) { if (!state.notes[k]) state.notes[k] = sp.notes[k]; });
     if (!state.start) state.start = sp.start;
     sp.off.forEach(function (o) { if (state.off.indexOf(o) < 0) state.off.push(o); });
