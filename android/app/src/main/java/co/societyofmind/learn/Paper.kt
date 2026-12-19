@@ -137,9 +137,9 @@ internal class Paper(context: Context, private val pdf: PdfRenderer, val key: St
                         // bake them into cached tiles. Keep other supported annotation
                         // types visible on the newer Android renderer.
                         if (Build.VERSION.SDK_INT >= 35) {
-                            val flags = RenderParams.FLAG_RENDER_TEXT_ANNOTATIONS or
-                                RenderParams.FLAG_RENDER_STAMP_ANNOTATIONS or
-                                RenderParams.FLAG_RENDER_FREETEXT_ANNOTATIONS
+                            // Stamp and free-text flags require Android 36.1; the
+                            // current compileSdk only targets 36.
+                            val flags = RenderParams.FLAG_RENDER_TEXT_ANNOTATIONS
                             val params = RenderParams.Builder(PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 .setRenderFlags(flags).build()
                             page.render(this, null, matrix, params)
