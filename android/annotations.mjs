@@ -15,6 +15,7 @@ export async function readPageMarks(pdf, pageNumber) {
   const normalize = ([x,y]) => [x/width, y/height];
   const annotations = await page.getAnnotations({intent:"display"});
   const marks = [];
+  const popup = a => typeof a.popupRef === "string" ? {popupRef:a.popupRef} : {};
   for (const a of annotations) {
     // Keep hidden/no-view annotations hidden. The parser accepts ordinary indirect
     // object IDs and direct annotation IDs; only the writer decides deletability.
@@ -23,7 +24,7 @@ export async function readPageMarks(pdf, pageNumber) {
       const units = finite(a.borderStyle?.width) && a.borderStyle.width > 0 ? a.borderStyle.width : 1;
       const scale = Math.hypot(view.transform[0], view.transform[1]);
       const strokeWidth = units * (scale || 1) / width;
-      const style = {id:a.id,page:pageNumber,width:strokeWidth,color:color(a,[0,0,0]),opacity:opacity(a,1),kind:"Ink"};
+      const style = {id:a.id,...popup(a),page:pageNumber,width:strokeWidth,color:color(a,[0,0,0]),opacity:opacity(a,1),kind:"Ink"};
       if (!style.opacity) continue;
       for (const path of a.inkLists || []) {
         // A malformed path must not invalidate other annotations on the page.
@@ -38,7 +39,7 @@ export async function readPageMarks(pdf, pageNumber) {
       // also supports eraser hit tests / fallback renderers.
       const q = a.quadPoints;
       if (!q?.length || q.length % 8) continue;
-      const style = {id:a.id,page:pageNumber,color:color(a,[255,255,0]),opacity:opacity(a,0.35),kind:"Highlight"};
+      const style = {id:a.id,...popup(a),page:pageNumber,color:color(a,[255,255,0]),opacity:opacity(a,0.35),kind:"Highlight"};
       if (!style.opacity) continue;
       for (let j=0;j<q.length;j+=8) {
         const raw = Array.from(q.slice(j,j+8));
