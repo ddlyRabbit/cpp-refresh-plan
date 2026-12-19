@@ -1,40 +1,16 @@
-// The home page at learn.societyofmind.co: one card per course. Add a course by adding an entry to COURSES.
-export const COURSES = [
-  {
-    path: "/c++/",
-    progressKey: "cpp-refresh-progress-v1",
-    mark: "C++",
-    eyebrow: "21-day course · draft",
-    title: "C++ refresh",
-    tagline: "Return to modern C++17/20 with core language foundations, robotics concepts and practical general-purpose engineering exercises.",
-    stats: [["21", "days"], ["12 h", "daily window"], ["48", "book anchors"], ["58", "problems"]],
-    topics: ["RAII and move semantics", "Templates and concepts", "Concurrency", "Real-time C++", "Quaternions", "State estimation", "Planning", "Control", "ROS 2", "Engineering review"],
-    code: "auto values = std::vector{1, 2, 3};\nfor (const auto& value : values)\n    record(value);"
-  },
-  {
-    // Placeholder card: no course page yet, so it is not a link.
-    soon: true,
-    theme: "py",
-    mark: "Py",
-    eyebrow: "14-day course \u00b7 coming soon",
-    title: "Python for robotics",
-    tagline: "Revisit Python through two weeks of hands-on robotics exercises. The daily readings, videos, and practice problems are still in development.",
-    stats: [["14", "days"], ["6–8 h", "a day"]],
-    topics: [],
-    code: "pose = ekf.update(z)\nfor wp in route:\n    await reach(wp)"
-  }
-];
+// The home page at learn.societyofmind.co: one card per course.
+import { COURSES } from "../../courses.mjs";
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 function card(c) {
-  const tag = c.soon ? "div" : "a";
-  const attrs = c.soon ? ' aria-disabled="true"' : ` href="${esc(c.path)}" data-key="${esc(c.progressKey || "")}"`;
-  const cta = c.soon ? '<span class="go off">Coming soon</span>' : '<span class="go">Start the course</span><span class="prog"></span>';
+  const tag = c.status === "coming-soon" ? "div" : "a";
+  const attrs = c.status === "coming-soon" ? ' aria-disabled="true"' : ` href="${esc(c.path)}" data-key="${esc(c.progressKey || "")}"`;
+  const cta = c.status === "coming-soon" ? '<span class="go off">Coming soon</span>' : '<span class="go">Start the course</span><span class="prog"></span>';
   return `
-  <${tag} class="course${c.soon ? " is-soon" : ""}${c.theme ? " t-" + esc(c.theme) : ""}"${attrs}>
+  <${tag} class="course${c.status === "coming-soon" ? " is-soon" : ""}${c.theme ? " t-" + esc(c.theme) : ""}"${attrs}>
     <div class="art" aria-hidden="true">
       <span class="mark">${esc(c.mark)}</span>
       <pre class="code">${esc(c.code || "")}</pre>

@@ -4,6 +4,16 @@
   var KEY_BASE = "cpp-refresh-progress-v1", BKEY_BASE = "cpp-refresh-books-v1";
   var AKEY = "cpp-refresh-account-v1";
   var tabletMode = !!window.tabletOffline, tabletScope = ownerFor(parseLocal(AKEY, {}));
+  var courseId = tabletMode && window.hostedCourse ? window.hostedCourse.id : "cpp";
+  var localCourse = courseId !== "cpp";
+  if (localCourse) {
+    KEY_BASE = "som-course-v1:"+courseId+":progress";
+    BKEY_BASE = "som-course-v1:"+courseId+":books";
+    var courseBrand=document.querySelector(".top-left .brand");
+    if(courseBrand)courseBrand.textContent=window.hostedCourse.title;
+    var courseFoot=document.querySelector(".foot p");
+    if(courseFoot)courseFoot.textContent="Progress and annotated PDFs for this course stay on this device.";
+  }
   function parseLocal(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch(e) { return fallback; }
   }
@@ -12,7 +22,7 @@
       String(account.user.id) : "guest";
   }
   var legacyOwnerKey = "cpp-tablet-v1-legacy-owner";
-  if (tabletMode) {
+  if (tabletMode && !localCourse) {
     // Tag legacy data only once; never allow a later account to adopt old PDFs.
     try {
       if (localStorage.getItem(legacyOwnerKey) === null) {
@@ -24,7 +34,7 @@
         });
       }
     } catch(e) {}
-  } else {
+  } else if (!tabletMode) {
     // Web's legacy owner marker and IDB namespaces are unchanged.
     try {
       var marker="cpp-web-v2-legacy-owner";
@@ -697,7 +707,7 @@
           attrs.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
           attrs.allowfullscreen = "";
         } else {
-          attrs.sandbox = concept ? "allow-scripts allow-popups allow-popups-to-escape-sandbox" : "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms";
+          attrs.sandbox = concept || (tabletMode && window.hostedCourse) ? "allow-scripts allow-popups allow-popups-to-escape-sandbox" : "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms";
         }
         pBody.appendChild(el("iframe", attrs));
         pBody.className = "p-body " + r.kind;
@@ -761,12 +771,12 @@
       }
       try{
         if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||slug.length>96||
-           concept.read!=="https://learn.societyofmind.co/c++/read/lessons/"+slug+".html")throw Error("Invalid lesson");
+           concept.read!=="https://learn.societyofmind.co"+(tabletMode&&window.hostedCourse ? window.hostedCourse.path : "/c++/")+"read/lessons/"+slug+".html")throw Error("Invalid lesson");
         var html, controller;
         if(tabletMode){
           var bridge=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Tablet;
           if(!bridge||!bridge.fetchReadLesson)throw Error("Hosted article requires the updated app bridge.");
-          var result=await bridge.fetchReadLesson({slug:slug});html=result&&result.html;
+          var result=await bridge.fetchReadLesson({slug:slug,coursePath:window.hostedCourse?.path});html=result&&result.html;
         }else{
           controller=new AbortController();
           var timer=setTimeout(function(){controller.abort();},15000);
@@ -1073,6 +1083,7 @@
   }
   function tabletSession() { return window.tabletOffline.session(acct); }
   function legacyPdf(id,owner) {
+    if(localCourse)return Promise.resolve(null);
     // One-time narrow migration from the previous release's browser cache.
     var marker = "cpp-tablet-v1-migrated:"+owner+":"+id;
     try {
@@ -1119,7 +1130,7 @@
       var base=typeof revision==="number" ? revision : (current ? current.base : 0);
       var saved=await window.tabletOffline.put(owner,id,blob,blob.name || (bookMeta[id]&&bookMeta[id].name) || id+".pdf",
         base,typeof revision==="number" ? "cache" : "local",current&&current.generation);
-      try{localStorage.setItem("cpp-tablet-v1-migrated:"+owner+":"+id,"1");}catch(e){}
+      try{if(!localCourse)localStorage.setItem("cpp-tablet-v1-migrated:"+owner+":"+id,"1");}catch(e){}
       return saved;
     }
     return idb("readwrite", function (st) {
@@ -1372,7 +1383,7 @@
               // Do not queue a destructive delete; require the live account operation to succeed.
               if(signedIn()) { var remote=await remoteBook(b.id); if(remote) await api("/books/"+b.id,{method:"DELETE"}); delete cloudBooks[b.id]; }
               if(entry) await window.tabletOffline.discard(entry);
-              try{localStorage.setItem("cpp-tablet-v1-migrated:"+owner+":"+b.id,"1");}catch(e){}
+              try{if(!localCourse)localStorage.setItem("cpp-tablet-v1-migrated:"+owner+":"+b.id,"1");}catch(e){}
               dropURL(b.id);delete bookMeta[b.id];saveBookChanges();
             })().catch(function(e){toast("Couldn't remove PDF: "+e.message,6000)});
             return;
@@ -1549,7 +1560,7 @@
   var MAX_UPLOAD = 100 * 1024 * 1024;
   var acct = (function () { try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } })();
   var cloudBooks = {}, syncing = false, syncAccount = null, pushTimer = null, pushInFlight = null, pushAccount = null, dirtyVersion = 0, lastPull = 0, acctMsg = "", uploading = {};
-  function signedIn() { return !!(acct&&acct.token&&ownerFor(acct)!=="guest"); }
+  function signedIn() { return !localCourse && !!(acct&&acct.token&&ownerFor(acct)!=="guest"); }
   function saveAcct() { try { localStorage.setItem(AKEY, JSON.stringify(acct)); } catch (e) {} }
   function api(path, opts) {
     opts = opts || {};
@@ -1828,6 +1839,12 @@
     var b = document.getElementById("acct-btn");
     if (!b) return;
     b.innerHTML = "";
+    if(localCourse){
+      b.textContent=ownerFor(acct)==="guest"?"Account":(acct.user?.login||"Account");
+      b.setAttribute("href","/c++/index.html#/settings");
+      b.setAttribute("title","Manage the account used on this device");
+      return;
+    }
     if (signedIn()) {
       var u = acct.user || {};
       if (u.avatar && /^https:\/\//.test(u.avatar)) b.appendChild(el("img", { src: u.avatar, alt: "", width: "22", height: "22" }));
@@ -1844,6 +1861,11 @@
   }
   function accountCard() {
     var c = el("section", { "class": "card account" });
+    if(localCourse){
+      c.appendChild(el("div",{"class":"sec-h"},"<h3>Saved on this device</h3><small>Progress and private PDF annotations for this course do not sync across devices yet.</small>"));
+      c.appendChild(el("a",{"class":"btn",href:"/c++/index.html#/settings"},"Manage account"));
+      return c;
+    }
     if (!signedIn()) {
       c.innerHTML = '<div class="sec-h"><h3>Your account</h3><small>Sign in with GitHub to sync checkmarks, notes, dates and private book PDFs across devices.</small></div>';
       var row = el("div", { "class": "row" });
@@ -1877,6 +1899,10 @@
     return c;
   }
   function cloudStart() {
+    if(localCourse){
+      tabletSession().catch(function(e){toast(e.message,4500);});
+      return;
+    }
     if(tabletMode) setInterval(function(){ if(document.visibilityState==="visible"){if(location.hash==="#/books")bookPlaceAll();if(location.hash==="#/settings")syncNote();} },4000);
     var h = location.hash, m = h.match(/^#login=([A-Za-z0-9_-]+)$/), e = h.match(/^#login-error=(\w+)$/);
     if (m || e) history.replaceState(null, "", location.pathname + location.search + "#/settings");
