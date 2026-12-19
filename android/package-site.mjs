@@ -10,7 +10,7 @@ for (const file of ['app.js','progress-sync.mjs','books.js','data.js','annotate.
 }
 writeFileSync(assets+'capacitor.plugins.json','[]');
 writeFileSync(assets+'capacitor.config.json', JSON.stringify({
-  appId:'co.societyofmind.learn.preview',appName:'Society of Mind',webDir:'public',
+  appId:'co.societyofmind.learn.preview',appName:'SoM',webDir:'public',
   server:{hostname:'learn.societyofmind.co',androidScheme:'https'},
   // MainActivity is the single owner of safe-area insets for the WebView and native reader.
   android:{allowMixedContent:false,webContentsDebuggingEnabled:false},

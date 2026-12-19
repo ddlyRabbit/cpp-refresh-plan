@@ -1,6 +1,10 @@
 package co.societyofmind.learn
 
 import android.content.ContentValues
+import android.content.ComponentName
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.Bitmap
 import android.provider.MediaStore
 import android.os.SystemClock
@@ -18,6 +22,48 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ScreenLayoutTest {
+    @Test fun launcherUsesSelectedSocietyOfMindBranding() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val pm=context.packageManager
+        assertEquals("co.societyofmind.learn.preview",context.packageName)
+        assertEquals("SoM",pm.getApplicationLabel(context.applicationInfo).toString())
+        assertEquals("SoM",pm.getActivityInfo(ComponentName(context,MainActivity::class.java),0).loadLabel(pm).toString())
+        assertEquals(R.mipmap.som_launcher,context.applicationInfo.icon)
+        val icon=pm.getApplicationIcon(context.applicationInfo)
+        assertTrue("Launcher must use an OEM-mask-aware adaptive icon",icon is AdaptiveIconDrawable)
+        val adaptive=icon as AdaptiveIconDrawable
+        // Foreground is authored in a 108dp layer, with all mark pixels inside
+        // the central 66dp safe circle (allows circle and squircle launchers).
+        val foreground=Bitmap.createBitmap(432,432,Bitmap.Config.ARGB_8888)
+        try {
+            adaptive.foreground.setBounds(0,0,432,432)
+            adaptive.foreground.draw(Canvas(foreground))
+            var white=0
+            for (y in 0 until 432) for (x in 0 until 432) {
+                val pixel=foreground.getPixel(x,y)
+                if(Color.alpha(pixel)>128){
+                    assertTrue("Foreground artwork exceeds adaptive safe zone", (x-216)*(x-216)+(y-216)*(y-216)<=132*132)
+                    if(Color.red(pixel)>240 && Color.green(pixel)>240 && Color.blue(pixel)>240)white++
+                }
+            }
+            assertTrue("The selected white wordmark and book must be visible",white>2000)
+        } finally { foreground.recycle() }
+        val rendered=Bitmap.createBitmap(216,216,Bitmap.Config.ARGB_8888)
+        try {
+            adaptive.setBounds(0,0,216,216)
+            adaptive.draw(Canvas(rendered))
+            var white=0
+            var indigo=0
+            for (y in 0 until 216) for (x in 0 until 216) {
+                val pixel=rendered.getPixel(x,y)
+                if(Color.alpha(pixel)>240){
+                    if(Color.red(pixel)>240 && Color.green(pixel)>240 && Color.blue(pixel)>240)white++
+                    if(Color.blue(pixel)>Color.red(pixel)+45 && Color.green(pixel)<40)indigo++
+                }
+            }
+            assertTrue("Rendered launcher icon retains the white artwork and indigo",white>500 && indigo>3000)
+        } finally { rendered.recycle() }
+    }
     @Test fun fillsSafeWindowAndRespondsAtCurrentScreenSize() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun js(expr: String): String {
