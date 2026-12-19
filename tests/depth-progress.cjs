@@ -27,7 +27,11 @@ assert.equal(ctx.state.checks['d1-topics-0'],1);
 for (const day of ctx.PLAN.days) {
  const ids=day.refs.map((r,i)=>ctx.sid(day,'depth',i));
  assert.equal(new Set(ids).size,ids.length);
- assert.equal(ctx.sid(day,'topics',0),'d'+day.n+'-topics-0');
+ assert.equal(ctx.sid(day,'topics',0),'d'+day.n+'-topics-'+(day.slots?.topics?.[0] ?? 0));
+ for (const [sec, slots] of Object.entries(day.slots || {})) {
+  assert.equal(slots.length, Array.isArray(day[sec]) ? day[sec].length : 1);
+  slots.forEach((slot,i)=>assert.equal(ctx.sid(day,sec,i),'d'+day.n+'-'+sec+'-'+slot));
+ }
  if (!day.refs.length) assert.equal(ctx.sid(day,'depth',0),ctx.legacyDepthId(day));
 }
 const changed={...d,slots:{topics:['updated-topic',1],build:['updated-build'],videos:['ignored']}};
