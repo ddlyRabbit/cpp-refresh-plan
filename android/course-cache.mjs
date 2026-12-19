@@ -5,22 +5,61 @@ function database(){
   return new Promise((resolve,reject)=>{
     const r=indexedDB.open("som-hosted-courses-v1",1);
     r.onupgradeneeded=()=>r.result.createObjectStore("catalog");
-    r.onerror=()=>reject(r.error);
-    r.onsuccess=()=>resolve(r.result);
+    let done=false;
+    const timer=setTimeout(()=>finish(new Error("Course cache unavailable")),1000);
+    function finish(error){
+      if(done)return;done=true;clearTimeout(timer);
+      if(error)reject(error);else resolve(r.result);
+    }
+    r.onerror=()=>finish(r.error);
+    r.onblocked=()=>finish(new Error("Course cache blocked"));
+    r.onsuccess=()=>{
+      if(done){r.result.close();return;}
+      r.result.onversionchange=()=>r.result.close();
+      finish();
+    };
   });
 }
-async function slot(value){
+async function transaction(mode, work){
   const db=await database();
   try{
     return await new Promise((resolve,reject)=>{
-      const tx=db.transaction("catalog",value===undefined?"readonly":"readwrite");
-      const store=tx.objectStore("catalog");
-      const request=value===undefined?store.get("last-good"):store.put(value,"last-good");
-      tx.oncomplete=()=>resolve(request.result);
-      tx.onabort=()=>reject(tx.error||new Error("Course cache unavailable"));
-      tx.onerror=()=>reject(tx.error||new Error("Course cache unavailable"));
+      const tx=db.transaction("catalog",mode);
+      let value;
+      const timer=setTimeout(()=>{try{tx.abort();}catch(_){}reject(new Error("Course cache timed out"));},1200);
+      tx.oncomplete=()=>{clearTimeout(timer);resolve(value);};
+      tx.onabort=()=>{clearTimeout(timer);reject(tx.error||new Error("Course cache unavailable"));};
+      tx.onerror=()=>{clearTimeout(timer);reject(tx.error||new Error("Course cache unavailable"));};
+      work(tx.objectStore("catalog"),v=>{value=v;});
     });
   }finally{db.close();}
+}
+function current(){
+  return transaction("readonly",(store,result)=>{
+    const r=store.get("last-good");r.onsuccess=()=>result(r.result?.snapshot||r.result);
+  });
+}
+function requestOrder(){
+  return transaction("readwrite",(store,result)=>{
+    const r=store.get("request");
+    r.onsuccess=()=>{
+      const order=(Number.isSafeInteger(r.result)?r.result:0)+1;
+      store.put(order,"request");
+      result(order);
+    };
+  });
+}
+function commitCandidate(snapshot,order){
+  return transaction("readwrite",(store,result)=>{
+    const r=store.get("last-good");
+    r.onsuccess=()=>{
+      if(Number.isSafeInteger(r.result?.order)&&r.result.order>order){
+        result(r.result.snapshot);
+        return;
+      }
+      store.put({snapshot,order},"last-good");result(snapshot);
+    };
+  });
 }
 export async function bundledCatalog(){
   const r=await fetch("/course-catalog-bundled.json");
@@ -29,7 +68,7 @@ export async function bundledCatalog(){
 }
 export async function cachedCatalog(){
   try{
-    const raw=await slot();
+    const raw=await current();
     if(raw!==undefined)return validateHostedCourseCatalog(raw);
   }catch(_){/* An invalid or unavailable cache must not replace the app baseline. */}
   return bundledCatalog();
@@ -38,14 +77,13 @@ export function refreshCatalog(){
   if(pending)return pending;
   pending=(async()=>{
     if(navigator.onLine===false)throw new Error("Offline");
+    const order=await requestOrder();
     const {json}=await window.Capacitor.Plugins.Tablet.fetchCourseCatalog();
     const raw=JSON.parse(json);
-    const validated=validateHostedCourseCatalog(raw);
+    validateHostedCourseCatalog(raw);
     // Cache the entire original snapshot atomically, and validate again on restore.
     // Publish only after durable commit so newly shown courses are available offline.
-    await slot(raw);
-    return validated;
+    return validateHostedCourseCatalog(await commitCandidate(raw,order));
   })().finally(()=>{pending=null;});
   return pending;
 }
-

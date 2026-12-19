@@ -255,6 +255,16 @@ internal class OfflineBooks(context: Context) {
         metadata(owner,book,course).delete()
         folder(owner,book,course).listFiles()?.filter { it.name.endsWith(".pdf") }?.forEach{it.delete()}
     }
+    fun removeLocal(owner:String,book:String,expected:String,course:String):Unit = synchronized(lock) {
+        activeOwner(owner)
+        require(course!=LEGACY_COURSE)
+        val old=infoInternal(owner,book,course) ?: return@synchronized
+        require(old.generation==expected) { "Book changed. Reopen it." }
+        check(old.state=="local" && old.base==0L)
+        check(journalInternal(owner,book,course)==null) { "Open and finish pending ink first." }
+        check(metadata(owner,book,course).delete()) { "Could not remove PDF metadata" }
+        folder(owner,book,course).listFiles()?.filter { it.name.endsWith(".pdf") }?.forEach { it.delete() }
+    }
     fun input(owner: String,book: String,generation: String,course:String=LEGACY_COURSE): File = synchronized(lock) {
         val e=info(owner,book,course) ?: error("Book not stored")
         require(e.generation==generation) { "Book changed. Reopen it." }

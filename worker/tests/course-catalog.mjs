@@ -43,7 +43,11 @@ test("rejects malformed schema, invalid URLs and unsupported markup", () => {
     c => c.courses[0].plan.days[0].concepts[0].watch = "ftp://example.org/resource",
     c => c.courses[0].plan.days[0].concepts[0].watch = "https://learn.societyofmind.co/",
     c => c.courses[0].plan.days[0].concepts[0].readOptions = {},
-    c => c.courses[0].plan = { days: [] }
+    c => c.courses[0].plan = { days: [] },
+    c => {const d=c.courses[0].plan.days.find(day=>day.refs.length);d.refs.push(d.refs[0]);},
+    c => {const d=c.courses[0].plan.days.find(day=>day.problems.length>1);d.slots.problems=Array(d.problems.length).fill("same-slot");},
+    c => {c.courses[0].plan.days[0].concepts[0].slug="incompatible--slug";},
+    c => {c.courses.shift();}
   ]) {
     const invalid = structuredClone(catalog);
     change(invalid);

@@ -221,7 +221,10 @@ class Tablet : Plugin() {
     @PluginMethod
     fun offlineDiscard(call: PluginCall) {
         try {
-            shelf.useCloud(call.getString("owner")!!,call.getString("book")!!,call.getString("generation")!!,course(call))
+            val owner=call.getString("owner")!!;val book=call.getString("book")!!
+            val generation=call.getString("generation")!!;val scope=course(call)
+            if(scope==OfflineBooks.LEGACY_COURSE)shelf.useCloud(owner,book,generation)
+            else shelf.removeLocal(owner,book,generation,scope)
             call.resolve()
         } catch(e:Exception){call.reject(e.message,e)}
     }

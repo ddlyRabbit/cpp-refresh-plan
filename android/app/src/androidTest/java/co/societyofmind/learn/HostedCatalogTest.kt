@@ -1,6 +1,9 @@
 package co.societyofmind.learn
 
 import android.os.SystemClock
+import android.graphics.pdf.PdfDocument
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,6 +43,13 @@ class HostedCatalogTest {
             }
             return snapshot.toString()
         }
+        val bytes=ByteArrayOutputStream()
+        val document=PdfDocument()
+        try {
+            val pdfPage=document.startPage(PdfDocument.PageInfo.Builder(612,792,1).create())
+            document.finishPage(pdfPage);document.writeTo(bytes)
+        }finally{document.close()}
+        val fixturePdf=Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP)
         val root="https://learn.societyofmind.co/"
         val version=context.packageManager.getPackageInfo(context.packageName,0).longVersionCode
         try {
@@ -52,7 +62,7 @@ class HostedCatalogTest {
                 }
                 fun waitFor(expression:String){
                     repeat(100){if(js("Boolean($expression)")=="true")return;SystemClock.sleep(150)}
-                    fail("Missing $expression at "+js("location.href")+" body="+js("document.body?.innerText.slice(0,250)"))
+                    fail("Missing $expression at "+js("location.href")+" body="+js("document.body?.innerText.slice(0,250)")+" pdf="+js("window.pdfProblem"))
                 }
                 fun load(path:String,online:Boolean=true){
                     scenario.onActivity { a->
@@ -62,6 +72,7 @@ class HostedCatalogTest {
                 }
                 load("c++/index.html#/day/1",false)
                 waitFor("window.PLAN && document.querySelector('.day .checklist')")
+                val oldProgress=js("localStorage.getItem('cpp-refresh-progress-v1:guest')")
                 CourseCatalogFixture.setForTest(context,fixture("Fixture edition A",false))
                 load("index.html")
                 waitFor("document.querySelector('.course[data-key=\"cpp-refresh-progress-v1\"]')")
@@ -72,6 +83,20 @@ class HostedCatalogTest {
                 js("(()=>{const c=document.querySelector('.checklist input');if(!c.checked)c.click();})()")
                 val firstId=js("window.PLAN.days[0].concepts[0].id")
                 waitFor("JSON.parse(localStorage.getItem('cpp-refresh-progress-v1:guest')).checks[$firstId]===1")
+                js("""
+                    (async()=> {
+                      const root='/c++/', lib=await import(root+'vendor/pdfjs/pdf.min.mjs');
+                      lib.GlobalWorkerOptions.workerSrc=root+'vendor/pdfjs/pdf.worker.min.mjs';
+                      const {writeTabletInk}=await import(root+'annotate.mjs');
+                      const pdf=new Blob([Uint8Array.from(atob('$fixturePdf'),c=>c.charCodeAt(0))],{type:'application/pdf'});
+                      const file=await writeTabletInk(lib,pdf,[{page:1,points:[.2,.2,.4,.4],width:.004,color:[33,75,203],opacity:1}],'catalog-cpp-fixture.pdf');
+                      const owner=await tabletOffline.session(null);
+                      const old=await tabletOffline.info(owner,'emc');
+                      await tabletOffline.put(owner,'emc',file,file.name,0,'local',old?.generation);
+                      window.pdfStored=true;
+                    })().catch(e=>window.pdfProblem=e.message);true
+                """)
+                waitFor("window.pdfStored")
                 CourseCatalogFixture.setForTest(context,fixture("Fixture edition B",true))
                 load("index.html")
                 waitFor("document.querySelector('.course[href*=fixture-course]')")
@@ -80,15 +105,33 @@ class HostedCatalogTest {
                 js("location.hash='#/day/1'")
                 waitFor("document.querySelector('.checklist input') && window.PLAN.days[0].concepts[0].title==='Fixture lesson'")
                 waitFor("!document.querySelector('.checklist input').checked")
+                js("(async()=>{window.coursePDFIsolated=!(await tabletOffline.info('guest','emc'));})().catch(e=>window.pdfProblem=e.message);true")
+                waitFor("window.coursePDFIsolated")
+
                 CourseCatalogFixture.setForTest(context,"{\"schemaVersion\":1,\"courses\":[]}")
                 load("index.html")
-                waitFor("document.querySelector('.course[href*=fixture-course]')")
+                waitFor("document.querySelector('.course[href*=fixture-course]') && document.querySelector('.catalog-update-status')?.textContent.includes('Showing saved courses')")
                 // Reload each course from a warm cache with runtime fetch disabled.
                 CourseCatalogFixture.setForTest(context,null)
                 load("c++/index.html?course=fixture-course#/day/1",false)
                 waitFor("window.hostedCourse?.id==='fixture-course' && document.querySelector('.day .checklist')")
                 load("c++/index.html#/day/1",false)
                 waitFor("window.PLAN?.days[0].concepts[0].title==='Fixture edition B' && document.querySelector('.checklist input')?.checked")
+                js("""
+                    (async()=> {
+                      const lib=await import('/c++/vendor/pdfjs/pdf.min.mjs');
+                      lib.GlobalWorkerOptions.workerSrc='/c++/vendor/pdfjs/pdf.worker.min.mjs';
+                      const entry=await tabletOffline.info('guest','emc');
+                      const file=await tabletOffline.blob(entry);
+                      const reopened=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+                      const visible=(await (await reopened.getPage(1)).getAnnotations()).filter(a=>a.subtype==='Ink');
+                      await reopened.destroy();
+                      window.pdfRetained=entry.name==='catalog-cpp-fixture.pdf'&&visible.length===1;
+                      await tabletOffline.discard(entry);
+                    })().catch(e=>window.pdfProblem=e.message);true
+                """)
+                waitFor("window.pdfRetained")
+                js("($oldProgress===null)?localStorage.removeItem('cpp-refresh-progress-v1:guest'):localStorage.setItem('cpp-refresh-progress-v1:guest',$oldProgress)")
                 assertEquals(version,context.packageManager.getPackageInfo(context.packageName,0).longVersionCode)
             }
         } finally { CourseCatalogFixture.setForTest(context,null) }

@@ -49,8 +49,26 @@ function render(snapshot){
   });
   courses.replaceChildren(...cards);
 }
-async function update(){try{render(await refreshCatalog());}catch(_){/* Reuse existing validated cards. */}}
-cachedCatalog().then(render).catch(()=>{}).finally(update);
-window.addEventListener("online",update);
-window.addEventListener("pageshow",e=>{if(e.persisted)update();});
+const tools=item("div","catalog-refresh");
+const button=item("button","catalog-refresh-button","Check for course updates");
+button.type="button";
+const status=item("span","catalog-update-status");
+status.setAttribute("role","status");
+tools.append(button,status);
+document.querySelector(".courses")?.before(tools);
 
+async function update(manual=false){
+  if(button.disabled)return;
+  button.disabled=true;
+  if(manual)status.textContent="Checking for course updates…";
+  try{
+    render(await refreshCatalog());
+    status.textContent=manual?"Courses are up to date.":"";
+  }catch(_){
+    status.textContent=navigator.onLine===false?"Offline · Showing saved courses.":"Couldn't check for changes · Showing saved courses.";
+  }finally{button.disabled=false;}
+}
+button.addEventListener("click",()=>update(true));
+cachedCatalog().then(render).catch(()=>{}).finally(()=>update());
+window.addEventListener("online",()=>update());
+window.addEventListener("pageshow",e=>{if(e.persisted)update();});

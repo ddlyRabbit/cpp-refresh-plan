@@ -370,11 +370,15 @@
     next = next || PLAN.days[0];
     var videos = PLAN.days.reduce(function(total,d){return total+(d.concepts||[]).filter(function(c){return !!c.watch;}).length;},0);
     var hero = el("section", { "class": "plan-hero" },
-      '<h1>C++ refresh</h1><p>From modern C++17/20 to robotics and ROS 2.</p>' +
-      '<div class="stats"><span>' + PLAN.days.length + ' days</span><span>12 h windows</span><span>' + videos + ' Watch routes</span><span>48 book anchors</span></div>' +
+      '<h1>' + (localCourse?esc(window.hostedCourse.title):"C++ refresh") + '</h1><p>' +
+      (localCourse?esc(plain(PLAN.lead)):"From modern C++17/20 to robotics and ROS 2.") + '</p>' +
+      '<div class="stats"><span>' + PLAN.days.length + (PLAN.days.length===1?' day':' days') + '</span>' +
+      (!localCourse?'<span>12 h windows</span>':'') + '<span>' + videos + ' Watch routes</span><span>' +
+      (localCourse?PLAN.days.reduce(function(n,d){return n+(d.refs||[]).length;},0):48) + ' book anchors</span></div>' +
       '<div class="row"><a class="plan-action" href="' + dayHref(next) + '">' + action + ' ' + next.label + ' →</a>' +
-      '<button type="button">Showcase project ↓</button></div>');
-    hero.querySelector("button").onclick = function () { document.getElementById("showcase").scrollIntoView(); };
+      (localCourse&&!PLAN.showcase.rows.length?'':'<button type="button">Showcase project ↓</button>') + '</div>');
+    var showcaseButton=hero.querySelector("button");
+    if(showcaseButton)showcaseButton.onclick = function () { document.getElementById("showcase").scrollIntoView(); };
     v.appendChild(hero);
 
     var guide = el("details", { "class": "guide" }, '<summary>How the course works</summary><div class="lead-groups">' +
@@ -386,10 +390,13 @@
     v.appendChild(guide);
     var heading = el("div", { "class": "plan-heading" }, '<h2>Full plan</h2><button id="expand">Expand all</button>');
     v.appendChild(heading);
-    ["Week 1 · C++ foundations", "Week 2 · Applied concepts", "Week 3 · Integration and review"].forEach(function (title, w) {
+    var weekTitles=["Week 1 · C++ foundations", "Week 2 · Applied concepts", "Week 3 · Integration and review"];
+    var weeks=Array.from(new Set(PLAN.days.map(function(d){return d.week;}))).sort(function(a,b){return a-b;});
+    weeks.forEach(function (w) {
+      var title=(!localCourse&&weekTitles[w])||"Week "+(w+1);
       var days = PLAN.days.filter(function (d) { return d.week === w; });
       var keys = days.flatMap(ids);
-      var pct = Math.round(100 * keys.filter(function (id) { return state.checks[id]; }).length / keys.length);
+      var pct = keys.length ? Math.round(100 * keys.filter(function (id) { return state.checks[id]; }).length / keys.length) : 0;
       var week = el("section", { "class": "phase" },
         '<h3>' + title + '<small>' + pct + '% complete</small></h3>');
       days.forEach(function (d) {
@@ -411,13 +418,14 @@
     };
 
     // Showcase: a panel in the same family as the week panels, with one card per module.
+    if(localCourse&&!PLAN.showcase.rows.length)return;
     var scDays = PLAN.showcase.rows.map(function (r) { return byNum(r[0]); }).filter(Boolean);
     var scPct = scDays.length ? Math.round(scDays.reduce(function (a, d) { return a + dayPct(d); }, 0) / scDays.length) : 0;
     var sc = el("section", { id: "showcase", "class": "week wp-sec" });
     sc.appendChild(el("div", { "class": "week-band" },
-      '<div class="wb-text"><div class="wb-eyebrow">Engineering portfolio · Day 6 to Day 21</div>' +
+      '<div class="wb-text"><div class="wb-eyebrow">' + (localCourse?'Course practice':'Engineering portfolio · Day 6 to Day 21') + '</div>' +
       '<h2><span class="wb-k">Engineering portfolio</span></h2>' +
-      '<p class="wb-sub">Build, test and document general-purpose C++ exercises.</p></div>' +
+      '<p class="wb-sub">' + (localCourse?'Apply your learning in independent exercises.':'Build, test and document general-purpose C++ exercises.') + '</p></div>' +
       '<div class="wb-prog"><div class="wb-pct">' + scPct + '%</div><div class="wb-bar"><i style="width:' + scPct + '%"></i></div><div class="wb-lbl">built</div></div>'));
     var body = el("div", { "class": "week-body wp-body" });
     var top = el("div", { "class": "wp-top" });
@@ -457,7 +465,7 @@
 
   // ---------- day: checklist on the left, the resource on the right ----------
   // Desktop reader width is a device preference, separate from synced progress.
-  var widthKey = "cpp-refresh-checklist-width";
+  var widthKey = localCourse?"som-course-v1:"+courseId+":checklist-width":"cpp-refresh-checklist-width";
   var preferredWidth = 0;
   try { preferredWidth = Number(localStorage.getItem(widthKey)) || 0; } catch (e) {}
 
@@ -524,7 +532,7 @@
     var d = /^w/.test(k) ? byKey(k) : byNum(k);
     if (!d) { v.appendChild(el("p", null, "No such day.")); return; }
     document.body.classList.add("plan-page", "day-page");
-    document.title = d.label + " · " + d.theme + " | C++ refresh";
+    document.title = d.label + " · " + d.theme + " | " + (localCourse?window.hostedCourse.title:"C++ refresh");
     var di = idx(d), prevD = PLAN.days[di - 1], nextD = PLAN.days[di + 1];
 
     var steps = [];
@@ -996,7 +1004,7 @@
 
   function toolHeader(v, page, title, description, meta) {
     document.body.classList.add("plan-page", "tools-page", page + "-page");
-    document.title = title + " | C++ refresh";
+    document.title = title + " | " + (localCourse?window.hostedCourse.title:"C++ refresh");
     var hero = el("section", { "class": "plan-hero tool-hero" },
       '<div class="day-meta">' + meta + '</div><h1>' + title + '</h1><p>' + description + '</p>');
     v.appendChild(hero);

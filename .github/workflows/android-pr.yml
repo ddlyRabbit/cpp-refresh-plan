@@ -39,6 +39,12 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Exercise the bundled course shell and offline cache in Chromium
+        run: |
+          node package-site.mjs
+          npm install --prefix "$RUNNER_TEMP/hosted-browser" --no-save --package-lock=false playwright
+          NODE_PATH="$RUNNER_TEMP/hosted-browser/node_modules" "$RUNNER_TEMP/hosted-browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/hosted-browser/node_modules" node ../tests/hosted-android.cjs
   emulator:
     name: Android 16 / ${{ matrix.profile.name }}
     if: github.base_ref == 'main'

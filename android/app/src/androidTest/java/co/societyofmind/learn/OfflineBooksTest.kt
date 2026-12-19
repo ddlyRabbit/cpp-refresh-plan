@@ -198,6 +198,14 @@ class OfflineBooksTest {
             assertEquals(0L,reopened.info(owner,"emc",course=courseA)!!.base)
             assertTrue(runCatching{reopened.queue(owner,"emc",annotated.generation,1,course=courseA)}.isFailure)
             assertTrue(runCatching{reopened.useCloud(owner,"emc",annotated.generation,course=courseA)}.isFailure)
+            assertTrue(runCatching{reopened.removeLocal(owner,"emc",annotated.generation,courseA)}.isFailure)
+            reopened.journalClear(owner,"emc",courseA)
+            assertTrue(runCatching{reopened.removeLocal(owner,"emc",a.generation,courseA)}.isFailure)
+            reopened.removeLocal(owner,"emc",annotated.generation,courseA)
+            assertNull(reopened.info(owner,"emc",course=courseA))
+            assertNotNull(reopened.info(owner,"emc",course=courseB))
+            assertNotNull(reopened.info(owner,"emc"))
+
             assertTrue(runCatching{reopened.store(owner,"emc",source,"cloud.pdf",1,"cache",annotated.generation,course=courseA)}.isFailure)
 
             shelf.setSession(nextOwner,"B".repeat(43))

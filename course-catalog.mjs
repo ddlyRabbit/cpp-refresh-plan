@@ -135,7 +135,8 @@ function validatePlan(plan, coursePath) {
     check(SCOPE.test(string(b.id))&&!bookIds.has(b.id), "book id"); bookIds.add(b.id);
     plain(b.title); plain(b.unit);
   });
-  const dayKeys = new Set(), conceptKeys = new Set();
+  const dayKeys = new Set(), effectiveIds = new Set();
+  function distinct(id){check(!effectiveIds.has(id),"duplicate progress identity");effectiveIds.add(id);}
   list(plan.days, 200, (day, index) => {
     keys(day, DAY_KEYS);
     check(ID.test(string(day.n)) && !dayKeys.has(day.n), "day id");
@@ -149,12 +150,19 @@ function validatePlan(plan, coursePath) {
     list(day.refs, 100, r => {
       keys(r, ["b","k","x","l","t"]);
       Object.values(r).forEach(x => string(x));
+      distinct("d"+day.n+"-depth-"+r.b+":"+r.k+":"+r.x);
       check(bookIds.has(r.b) && ["chapter","item","section"].includes(r.k) && /^[0-9]+(?:\.[0-9]+)*$/.test(r.x), "book reference");
     });
+    for(const section of ["build","problems","done"]){
+      const values=Array.isArray(day[section])?day[section]:[day[section]];
+      const slots=day.slots[section];
+      check(!slots||slots.length===values.length,"section slots");
+      values.forEach((_,i)=>distinct("d"+day.n+"-"+section+"-"+(slots?.[i]??i)));
+    }
     list(day.concepts, 200, c => {
       keys(c, CONCEPT_KEYS, ["watchStatus","watchEvidence","slug","legacy","watchSteps"]);
-      check(ID.test(string(c.id)) && !conceptKeys.has(c.id), "concept id");
-      conceptKeys.add(c.id);
+      check(ID.test(string(c.id)), "concept id");
+      distinct(c.id);
       for (const k of ["title","readTitle","watchTitle"]) string(c[k]);
       safeUrl(c.read);
       if (c.watch) safeUrl(c.watch); else string(c.watch);
@@ -162,7 +170,7 @@ function validatePlan(plan, coursePath) {
       if (c.fallbackTitle !== null) string(c.fallbackTitle);
       for (const k of ["watchStatus","watchEvidence"]) if (Object.hasOwn(c,k)) string(c[k]);
       if (c.slug != null) {
-        check(ID.test(string(c.slug)), "lesson slug");
+        check(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(string(c.slug,"lesson slug",80)), "lesson slug");
         const url = safeUrl(c.read);
         check(url.origin === "https://learn.societyofmind.co" &&
           url.pathname === coursePath + "read/lessons/" + c.slug + ".html" && !url.hash && !url.search, "hosted lesson path");
