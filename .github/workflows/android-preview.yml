@@ -73,8 +73,16 @@ jobs:
         timeout-minutes: 13
         run: |
           sudo chmod 666 /dev/kvm
-          sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
-          echo no | avdmanager create avd -f -n tablet -k "system-images;android-36;google_apis;x86_64"
+          # Hosted runners may have the SDK installed without its tools on PATH.
+          sdk_bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+          if [ ! -x "$sdk_bin/sdkmanager" ]; then
+            sdkmanager_path=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+            test -n "$sdkmanager_path"
+            sdk_bin=$(dirname "$sdkmanager_path")
+          fi
+          export PATH="$sdk_bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+          echo no | "$sdk_bin/avdmanager" create avd -f -n tablet -k "system-images;android-36;google_apis;x86_64"
           "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1920x1200 > /tmp/boot.log 2>&1 &
           trap 'tail -30 /tmp/boot.log; adb logcat -d -s AndroidRuntime:E TestRunner:E chromium:E Capacitor/Console:E | tail -100; adb emu kill' EXIT
           adb wait-for-device
