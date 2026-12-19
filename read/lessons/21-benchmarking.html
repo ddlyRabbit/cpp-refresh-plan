@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>A benchmark is an experiment, not a stopwatch</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="a-benchmark-is-an-experiment-not-a-stopwatch">A benchmark is an experiment, not a stopwatch</h1>
+<p>Two versions of a desktop application's tag-search routine produce identical results. One author claims a threefold speedup based on clicking the search button once. A colleague runs the new version on another machine and observes no improvement. Neither measurement tells us enough to resolve the disagreement.</p>
+<p>Performance data is useful when someone else can reproduce it and when the measured quantity corresponds to the claim. A return to modern C++ is a good opportunity to replace "it feels faster" with a small, disciplined experiment.</p>
+<h2 id="define-the-experiment-before-measuring">Define the experiment before measuring</h2>
+<p>Suppose our desktop application needs to count matching labels in a collection. Start by stating the input, operation, expected result and unit: count occurrences of the value 7 in a vector containing 200,000 integers, reporting elapsed microseconds per complete scan.</p>
+<p>Do we mean the time spent loading the file, parsing its entries, constructing the vector, searching it, or all of those together? A benchmark for the whole action may be useful for the user experience; a benchmark of an isolated function is better for understanding that function's performance. Both measurements can be valid, but they answer different questions.</p>
+<pre class="text"><code>setup                 measurement                 reporting
+create fixture  --&gt; [ count labels ]  --&gt; verify result + record time
+                       repeat</code></pre>
+<p>The input should represent the workload the conclusion claims to describe. If every input is the same value, a benchmark may reveal something different from counting across mixed data. If the input fits in memory on one system but not another, the operating conditions may also change. A single convenient fixture is not a representative sample of every application workload.</p>
+<h2 id="a-small-c20-experiment">A small C++20 experiment</h2>
+<p>This example uses a data set constructed at runtime, measures a single operation per repetition, and reports a summary. The default seed gives a reproducible fixture. The data construction and output occur outside each measured interval.</p>
+<pre class="cpp"><code>#include &lt;algorithm&gt;
+#include &lt;chrono&gt;
+#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;random&gt;
+#include &lt;vector&gt;
+
+int main() {
+    using Clock = std::chrono::steady_clock;
+    std::mt19937 gen(12345);
+    std::vector&lt;int&gt; data;
+    data.reserve(200000);
+    for (int i = 0; i &lt; 200000; ++i)
+        data.push_back(static_cast&lt;int&gt;(gen() % 16u));
+
+    std::size_t expected = 0;
+    for (int x : data) expected += x == 7;
+
+    std::vector&lt;double&gt; times;
+    times.reserve(9);
+    for (int i = 0; i &lt; 9; ++i) {
+        const auto start = Clock::now();
+        const auto result = std::count(data.begin(), data.end(), 7);
+        const auto stop = Clock::now();
+        if (static_cast&lt;std::size_t&gt;(result) != expected) return 1;
+        times.push_back(
+            std::chrono::duration&lt;double, std::micro&gt;(stop - start)
+                .count());
+    }
+
+    std::sort(times.begin(), times.end());
+    std::cout &lt;&lt; &quot;matches: &quot; &lt;&lt; expected &lt;&lt; &quot;\n&quot;
+              &lt;&lt; &quot;runs: &quot; &lt;&lt; times.size() &lt;&lt; &quot;\n&quot;
+              &lt;&lt; &quot;median_us: &quot; &lt;&lt; times[times.size() / 2] &lt;&lt; &quot;\n&quot;
+              &lt;&lt; &quot;min_us: &quot; &lt;&lt; times.front() &lt;&lt; &quot;\n&quot;
+              &lt;&lt; &quot;max_us: &quot; &lt;&lt; times.back() &lt;&lt; &quot;\n&quot;;
+}</code></pre>
+<p>Compile in release mode with <code>g++ -std=c++20 -O2 benchmark.cpp -o benchmark</code>. Expect a match count of 12250, nine runs and three timing values whose numerical values vary. The median should lie between the minimum and maximum. The code uses <code>steady_clock</code> to measure intervals without depending on adjustments to wall-clock time.</p>
+<p>This is a teaching harness, not a robust microbenchmark framework. A compiler is permitted to eliminate or move work when observable program behavior does not change. Checking the result helps preserve meaning, but does not guarantee all intended work remains inside the timestamps, especially for repeated pure computations. Production microbenchmarks require a framework or carefully inspected generated code to rule out such artifacts. Google's Benchmark library documents tools for this purpose.</p>
+<h2 id="noise-and-the-limits-of-a-single-number">Noise and the limits of a single number</h2>
+<p>Suppose your nine observations, in microseconds, are:</p>
+<pre class="text"><code> 30  31  30  32  29  31  30  89  30</code></pre>
+<p>One measurement is much larger. The median is 30; the range is 29 to 89. The mean is 36.9 when rounded to one decimal place. A background task interrupting the benchmark could explain the outlier, but without further evidence that is only a hypothesis.</p>
+<p>A warm-up can reduce differences between a cold and a previously accessed working set. The right policy depends on the behavior you care about. Sometimes the first-use measurement is exactly the thing the user experiences, so discarding it would be misleading. Measure and label a cold and warm scenario separately when both matter.</p>
+<p>When comparing approaches, hold the fixture, machine, compiler, optimization mode, run count and timing boundary constant. Save raw observations. Specify whether your statistic is elapsed time or CPU time, and avoid drawing conclusions about tiny differences that are on the scale of observed variation. For real experiments also record dependency versions and other environmental details.</p>
+<p>An empty collection should still produce zero matches. A collection containing only the desired value should produce its full length. Before trusting timings, check that both implementations return the same correct results for these inputs. Correctness isn't optional just because the purpose is performance.</p>
+<p>Finally, be specific about the conclusion. "The new desktop tag search yielded a lower median on this fixture with this compiler, on this machine" describes evidence. "The new design is always faster" makes an unsupported universal claim.</p>
+<h2 id="retrieve-before-you-reread">Retrieve before you reread</h2>
+<ol type="1">
+<li>What would be wrong with timing fixture creation for one version but excluding it for the other?</li>
+<li>Why might comparing two single measurements give a false conclusion, even if the code is correct?</li>
+</ol>
+<h2 id="check-your-answers">Check your answers</h2>
+<ol type="1">
+<li>The measured operation differs between versions, so the elapsed times are not comparable as measurements of the search routine.</li>
+<li>Runtime environments vary: caches, scheduling, CPU frequency and background work can introduce noise. Repeat and report measurements with their variation; do not infer universal superiority from one observation.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://github.com/google/benchmark/blob/main/docs/user_guide.md">Google Benchmark user guide: timing, repeated runs, statistics and preventing unwanted compiler optimizations</a></li>
+<li><a href="https://github.com/google/benchmark/blob/main/docs/reducing_variance.md">Google Benchmark: reducing variance</a></li>
+</ul>
+<footer><a href="../source/21-benchmarking.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

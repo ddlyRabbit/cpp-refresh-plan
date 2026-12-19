@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Class invariants: prevent invalid states instead of chasing them</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="class-invariants-prevent-invalid-states-instead-of-chasing-them">Class invariants: prevent invalid states instead of chasing them</h1>
+<p>Imagine a temperature interval being passed among several parts of a data-processing application. Every consumer needs to assume that its lower endpoint is no greater than its upper endpoint. If that assumption is represented only by a comment, every call site needs to decide whether it trusts the comment. A single accidental assignment can make a downstream calculation return an impossible answer.</p>
+<p>An invariant is a condition that remains true for an object's usable lifetime. It gives a class a meaningful contract, not merely an assembly of fields. For an interval we might choose <code>low &lt;= high</code>; for a collection, perhaps <code>length &lt;= capacity</code>. The purpose is to concentrate enforcement in one place so other code can reason about the object confidently. Once you start designing around invariants, the distinction between an object and a bag of bytes becomes much more useful than the distinction between <code>class</code> and <code>struct</code> syntax.</p>
+<h2 id="construct-usable-objects">Construct usable objects</h2>
+<p>The constructor should establish the invariant before the object becomes available to callers. If construction cannot succeed, the constructor can report failure by throwing. There is no successfully constructed invalid object for the caller to repair later. A factory returning an optional or error-bearing result is also a reasonable design when failure is expected and exceptions don't match the surrounding API.</p>
+<p>Inside a constructor body, the member subobjects have already been initialized. A member initializer list lets you choose how each is initialized rather than default-constructing it and assigning later. That difference matters for types that cannot be default-constructed, reference members, constant members, and expensive objects. Member construction follows their declaration order in the class even when the initializer list puts them in a different order. Match the two orders so readers don't have to reconstruct the rules from memory.</p>
+<pre class="text"><code>allocate storage for Interval
+        |
+construct low_ then high_ (declaration order)
+        |
+constructor checks invariant
+   /                    \
+fail: throw             pass: usable object
+                         |
+                         public operations preserve invariant</code></pre>
+<h2 id="build-an-interval-with-a-meaningful-api">Build an interval with a meaningful API</h2>
+<p>This original C++20 example stores a closed integer interval and exposes only operations that preserve its validity. Save it as <code>interval.cpp</code>.</p>
+<pre class="cpp"><code>#include &lt;cassert&gt;
+#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+
+class Interval {
+    int low_;
+    int high_;
+
+    static void validate(int low, int high) {
+        if (low &gt; high) {
+            throw std::invalid_argument(&quot;reversed endpoints&quot;);
+        }
+    }
+
+public:
+    Interval(int low, int high) : low_{low}, high_{high} {
+        validate(low_, high_);
+    }
+
+    int low() const noexcept { return low_; }
+    int high() const noexcept { return high_; }
+
+    bool contains(int value) const noexcept {
+        return low_ &lt;= value &amp;&amp; value &lt;= high_;
+    }
+
+    void set_bounds(int low, int high) {
+        validate(low, high); // may throw before changing us
+        low_ = low;
+        high_ = high;
+    }
+};
+
+int main() {
+    Interval window{10, 20};
+    assert(window.contains(10));
+    assert(window.contains(20));
+    assert(!window.contains(21));
+
+    try {
+        window.set_bounds(30, 10);
+    } catch (const std::invalid_argument&amp; e) {
+        std::cout &lt;&lt; e.what() &lt;&lt; &#39;\n&#39;;
+    }
+    assert(window.low() == 10 &amp;&amp; window.high() == 20);
+
+    Interval copy = window;
+    copy.set_bounds(12, 12);
+    assert(copy.contains(12));
+    assert(window.low() == 10 &amp;&amp; window.high() == 20);
+    Interval moved = std::move(copy);
+
+    std::cout &lt;&lt; window.low() &lt;&lt; &#39;,&#39; &lt;&lt; window.high() &lt;&lt; &#39;\n&#39;;
+    std::cout &lt;&lt; moved.low() &lt;&lt; &#39;,&#39; &lt;&lt; moved.high() &lt;&lt; &#39;\n&#39;;
+
+    try {
+        Interval invalid{2, 1};
+    } catch (const std::invalid_argument&amp;) {
+        std::cout &lt;&lt; &quot;construction rejected\n&quot;;
+    }
+}</code></pre>
+<p>Compile and run:</p>
+<pre class="sh"><code>g++ -std=c++20 -Wall -Wextra -Wpedantic interval.cpp -o interval
+./interval</code></pre>
+<p>Expected:</p>
+<pre class="text"><code>reversed endpoints
+10,20
+12,12
+construction rejected</code></pre>
+<p>Notice three choices. The representation is private so arbitrary assignments cannot break the condition. <code>set_bounds</code> checks both endpoints before modifying either. Once validation passes, the two integer assignments cannot throw; if validation fails, the object is unchanged. The example therefore provides the strong error guarantee for that operation. And the inclusive endpoint tests confirm our mathematical definition, including the singleton interval <code>{12,12}</code>.</p>
+<p>Why not provide <code>set_low</code> and <code>set_high</code> independently? You could, but updating <code>{10,20}</code> to <code>{30,40}</code> would then require a carefully chosen order. The safe operation is the one which expresses the caller's intention directly: replace both endpoints together. Invariants often tell you which functions ought to exist.</p>
+<h2 id="the-rule-of-zero">The Rule of Zero</h2>
+<p>Our class has no explicit destructor, copy constructor, move constructor, copy assignment or move assignment. The compiler-generated behavior for two independent integers already preserves the representation's intended semantics. Copying creates independent values. Moving these particular scalar members also leaves a straightforward value; do not extrapolate that promise to every moved-from class.</p>
+<p>This is the Rule of Zero: where possible, let members with appropriate ownership semantics do their own resource management. For instance, an owning list can use <code>std::vector</code> rather than maintaining an allocated buffer and manually writing its destructor and copy logic. A class holding a file resource might compose an appropriate RAII wrapper. Separate the resource-management responsibility from higher-level domain behavior.</p>
+<p>The rule is a design heuristic, not proof of correctness. If an object stores two members whose values depend on each other, automatic movement of one member may invalidate its relation to the other in the moved-from object. Suppose a class stores a <code>std::string</code> and a cached character count. Moving the string leaves its source valid but unspecified; blindly copying the cached count may then break the invariant. Instead of immediately adding five handwritten special members, first consider removing the redundant count and returning <code>text.size()</code>. The simpler representation makes the correct behavior automatic.</p>
+<p>Likewise, a pointer into a class's own storage may still point into the old object after default copying. The relationship must be maintained explicitly, or represented by an index that copies correctly. This is where understanding the invariant matters more than treating a rule as a checkbox.</p>
+<h2 id="edge-cases-and-review">Edge cases and review</h2>
+<p>An empty mathematical interval may or may not be permitted by a different class contract. Here <code>{x,x}</code> is a singleton; reversed endpoints are forbidden. Be precise about this when tests are written. <code>contains</code> compares values without subtraction, which avoids an avoidable overflow for extreme integer endpoints. Our constructor accepts all representable <code>int</code> values because it has no additional domain bound.</p>
+<p>For expected invalid inputs, throw or return an error at the boundary. An assertion is better suited to an internal assumption whose violation indicates a programmer error. Do not rely on assertions to enforce publicly reachable invariants in release builds.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>What does <code>Interval::set_bounds</code> guarantee when validation throws, and why?</li>
+<li>Why can a class with a string and a cached size be a bad Rule-of-Zero design?</li>
+</ol>
+<h2 id="answers">Answers</h2>
+<ol type="1">
+<li>It preserves the prior endpoints because validation occurs before modification; after validation, assignments of these integers cannot fail.</li>
+<li>A default move can change the string while leaving the corresponding scalar cache intact in the source. Derive the count from the string to eliminate the dependency, or explicitly maintain it when required.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rc-ctor">C++ Core Guidelines: define a constructor when a class has an invariant</a></li>
+<li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rc-zero">C++ Core Guidelines: Rule of Zero</a></li>
+<li><a href="https://quuxplusone.github.io/blog/2019/08/20/rule-of-zero-pitfall/">Arthur O'Dwyer: Rule-of-Zero pitfall</a></li>
+</ul>
+<footer><a href="../source/02-class-invariants.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

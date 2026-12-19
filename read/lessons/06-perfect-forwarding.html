@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Perfect forwarding: pass through the caller's intention</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="perfect-forwarding-pass-through-the-callers-intention">Perfect forwarding: pass through the caller's intention</h1>
+<p>Imagine you are writing a factory function. Callers can supply an existing configuration object that they want to retain, or a temporary configuration object whose resources can safely be transferred. Your factory should not copy a temporary unnecessarily, nor unexpectedly consume an existing value. It is easy to implement either case alone; the interesting question is how to express one function that preserves both decisions.</p>
+<p>Perfect forwarding is the technique used by generic wrappers, <code>std::make_unique</code>, container emplacement, and other library functions that construct or call something on behalf of someone else. To understand it, you need two different facts about a value: its type and the category of the expression being passed. C++ template deduction makes that distinction useful.</p>
+<h2 id="the-subtlety-a-named-reference-is-an-lvalue">The subtlety: a named reference is an lvalue</h2>
+<p>Here is the trap. When you declare a variable as <code>Widget&amp;&amp;</code>, the type is an rvalue reference. But the variable's name, used as an expression, is an lvalue. Once the object has a name, the language assumes you might need it again. Just passing that name onward will select an appropriate lvalue overload, regardless of the declared reference type.</p>
+<p><code>std::move</code> changes this behavior by casting the expression so that an rvalue overload can be selected. It does not actually perform a transfer, allocate memory or invoke a move constructor by itself. The recipient decides what to do with the supplied category. If you apply <code>std::move</code> unconditionally to a named argument in a generic wrapper, you may consume something the caller expected to keep.</p>
+<p><code>std::forward&lt;T&gt;</code> is the conditional version appropriate when <code>T</code> is deduced for a forwarding reference. It effectively casts to <code>T&amp;&amp;</code>. To see why this works, first understand the reference-collapsing rules.</p>
+<h2 id="deduction-and-reference-collapsing">Deduction and reference collapsing</h2>
+<p>For the template <code>template&lt;class T&gt; void relay(T&amp;&amp; x)</code>, the parameter is a forwarding reference when <code>T</code> is a deduced, cv-unqualified template parameter. Here are typical input cases:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Argument expression</th>
+<th>Deduced T</th>
+<th>Resulting parameter type</th>
+<th>Result of std::forward<T>(x)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>mutable named Item</td>
+<td>Item&amp;</td>
+<td>Item&amp;</td>
+<td>lvalue</td>
+</tr>
+<tr class="even">
+<td>const named Item</td>
+<td>const Item&amp;</td>
+<td>const Item&amp;</td>
+<td>const lvalue</td>
+</tr>
+<tr class="odd">
+<td>temporary Item{}</td>
+<td>Item</td>
+<td>Item&amp;&amp;</td>
+<td>xvalue</td>
+</tr>
+</tbody>
+</table>
+<p>The last row preserves the ability to bind an rvalue overload, but <code>std::forward</code> does not reproduce the original prvalue category exactly; it returns a reference. The important result here is that lvalue/rvalue overload selection remains correct.</p>
+<p>Reference collapsing can be summarized this way: the presence of one <code>&amp;</code> wins, except when both are <code>&amp;&amp;</code>. Thus <code>Item&amp; &amp;&amp;</code> collapses to <code>Item&amp;</code>, and <code>Item&amp;&amp; &amp;&amp;</code> collapses to <code>Item&amp;&amp;</code>. You rarely write these syntaxes directly; they appear when a template or alias combines reference types.</p>
+<p>Not every <code>T&amp;&amp;</code> in C++ is a forwarding reference. A concrete <code>Item&amp;&amp;</code> is an ordinary rvalue reference. A <code>const T&amp;&amp;</code> is also not a forwarding reference. And in a class template, <code>T</code> might already have been specified for the instantiated class, rather than being deduced from the member function call. In those cases, the special deduction rule doesn't apply.</p>
+<h2 id="compare-the-three-ways-to-relay-an-argument">Compare the three ways to relay an argument</h2>
+<p>Save as <code>forward.cpp</code>:</p>
+<pre class="cpp"><code>#include &lt;iostream&gt;
+#include &lt;utility&gt;
+
+struct Item {};
+
+void receive(Item&amp;) {
+    std::cout &lt;&lt; &quot;mutable lvalue\n&quot;;
+}
+void receive(const Item&amp;) {
+    std::cout &lt;&lt; &quot;const lvalue\n&quot;;
+}
+void receive(Item&amp;&amp;) {
+    std::cout &lt;&lt; &quot;rvalue\n&quot;;
+}
+
+template&lt;class T&gt;
+void naive(T&amp;&amp; x) {
+    receive(x);
+}
+
+template&lt;class T&gt;
+void force_move(T&amp;&amp; x) {
+    receive(std::move(x));
+}
+
+template&lt;class T&gt;
+void relay(T&amp;&amp; x) {
+    receive(std::forward&lt;T&gt;(x));
+}
+
+int main() {
+    Item existing;
+    const Item retained;
+
+    std::cout &lt;&lt; &quot;naive: &quot;;
+    naive(Item{});
+    std::cout &lt;&lt; &quot;force: &quot;;
+    force_move(existing);
+
+    std::cout &lt;&lt; &quot;relay existing: &quot;;
+    relay(existing);
+    std::cout &lt;&lt; &quot;relay retained: &quot;;
+    relay(retained);
+    std::cout &lt;&lt; &quot;relay temporary: &quot;;
+    relay(Item{});
+}</code></pre>
+<p>Compile with:</p>
+<pre class="sh"><code>g++ -std=c++20 -Wall -Wextra -Wpedantic forward.cpp -o forward
+./forward</code></pre>
+<p>Expected:</p>
+<pre class="text"><code>naive: mutable lvalue
+force: rvalue
+relay existing: mutable lvalue
+relay retained: const lvalue
+relay temporary: rvalue</code></pre>
+<p>The output is deliberately simple. Each <code>receive</code> overload reports which category it was offered. None actually transfers resources, so calling <code>force_move(existing)</code> does not damage this toy object; with a real consuming overload it could. The point is to detect incorrect intent before resource management makes the behavior harder to observe.</p>
+<p>The same technique generalizes to multiple arguments using a deduced parameter pack. A factory might call <code>std::make_unique&lt;Widget&gt;(std::forward&lt;Args&gt;(args)...)</code>. Each expansion retains its respective argument's category. This is why a factory can take many constructor forms without a combinatorial collection of manually written overloads.</p>
+<h2 id="where-forwarding-does-and-doesnt-belong">Where forwarding does and doesn't belong</h2>
+<p>Use forwarding where a wrapper genuinely delegates construction or an operation. Don't make every function a forwarding-reference template simply because the syntax exists. A normal function that reads a large object can take <code>const T&amp;</code>. A function that intentionally takes ownership may prefer a by-value parameter and move it into storage. Clear intent often beats generic machinery.</p>
+<p>Treat a forwarded value as potentially consumed. If a wrapper forwards the same argument twice, an rvalue overload might move from it during the first call. The object could still be valid but its state unspecified by the type contract. Forward only at the final handoff unless you explicitly know the recipient is non-consuming. Reading a value before forwarding can be sensible; continuing to rely on its original contents afterward may not be.</p>
+<p>Forwarding also doesn't extend lifetime. A function that returns a forwarding reference to a temporary may leave its caller with a dangling reference. If a generic wrapper stores a reference, decide whether it owns the data or only borrows it. The ability to express the original category does not grant ownership or extend the source's lifetime.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>Why does <code>naive(Item{})</code> call the mutable-lvalue overload even though the incoming parameter's declared type is <code>Item&amp;&amp;</code>?</li>
+<li>A template wrapper always calls <code>std::move(x)</code>. How does that differ from forwarding with deduced <code>T</code>? Does either operation itself move a resource?</li>
+</ol>
+<h2 id="answers">Answers</h2>
+<ol type="1">
+<li>A named variable used as an expression is an lvalue, including a named rvalue-reference parameter. <code>std::forward</code> recovers an appropriate category for the handoff.</li>
+<li>The unconditional cast permits consumption of lvalue arguments too; <code>std::forward&lt;T&gt;</code> preserves the caller's lvalue/rvalue distinction when <code>T</code> was deduced appropriately. Neither cast transfers resources by itself; the receiving operation determines that behavior.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://timsong-cpp.github.io/cppwp/n4861/temp.deduct.call">C++20 working draft: forwarding-reference deduction</a></li>
+<li><a href="https://timsong-cpp.github.io/cppwp/n4861/forward">C++20 working draft: forward and move</a></li>
+<li><a href="https://bajamircea.github.io/coding/cpp/2016/04/07/move-forward.html">Bajamircea: move and forward with worked examples</a></li>
+<li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-forward">C++ Core Guidelines: forward forwarding parameters</a></li>
+</ul>
+<footer><a href="../source/06-perfect-forwarding.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>When the curve bends: nonlinear estimation intuition</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="when-the-curve-bends-nonlinear-estimation-intuition">When the curve bends: nonlinear estimation intuition</h1>
+<p>Imagine a designer plotting the response of a decorative ink to the amount of dye in a mix. The first few drops noticeably darken the sample; later additions barely change the shade. A straight-line fit may look respectable in a narrow range, but it cannot describe the leveling-off behavior across the full collection of samples.</p>
+<p>This is the setting in which nonlinear estimation becomes useful. Our example is an offline statistical curve fit. The aim is not to memorize a particular method, but to understand why curvature changes the way an uncertain answer should be interpreted.</p>
+<h2 id="measurements-a-model-and-an-explanation">Measurements, a model, and an explanation</h2>
+<p>Suppose the data are pairs of known dye amounts and experimentally observed shade values. The model is a family of curves; each curve has adjustable parameters. We want to learn a reasonable parameter value from the observations, rather than assume that every reading is exact.</p>
+<pre class="text"><code>Shade
+  ^             .  .  . ___
+  |         . _____------
+  |      . / 
+  |   .  /
+  | . /
+  +------------------------&gt; Dye amount
+   observations (.) and fitted curve (-)</code></pre>
+<p>The exact observed shade may vary because paper batches differ or because a sample was recorded imperfectly. A residual is the difference between the observed value and the model's value at that dye amount. A familiar least-squares objective combines residuals into an overall measure of disagreement. The best-fitting curve according to that objective is the one with the smallest total squared disagreement among the allowable candidates.</p>
+<p>But this does not prove that the curve describes the underlying process. The model family may be wrong. Even a small objective value could conceal systematic disagreement in one part of the range.</p>
+<h2 id="nonlinear-in-the-parameter-not-just-a-curved-plot">Nonlinear in the parameter, not just a curved plot</h2>
+<p>Look at two candidate mathematical families, written in terms of dye amount x:</p>
+<ul>
+<li>A quadratic in x, with adjustable coefficients a, b and c: a + bx + cx².</li>
+<li>A saturating function with adjustable coefficients that determine both its limiting shade and how quickly the curve approaches it.</li>
+</ul>
+<p>The quadratic produces a curved line, yet it is linear in its adjustable coefficients. Scaling coefficient b scales its contribution in a straightforward way, independently of the other two. A standard linear regression can fit such a model even though the graph is curved.</p>
+<p>In the second family, changing a rate-like coefficient alters the entire shape; the effect on the prediction is not simply an additive term multiplied by a fixed known quantity. That distinction matters when choosing a statistical estimation approach.</p>
+<h2 id="why-uncertainty-does-not-always-remain-symmetrical">Why uncertainty does not always remain symmetrical</h2>
+<p>Consider an uncertain recipe parameter. It has a central plausible value, and values on either side seem equally plausible. If the prediction depends linearly on the parameter, equal changes to either side of the center result in equal and opposite changes in the predicted shade. With a nonlinear function, the two prediction changes can have different lengths.</p>
+<pre class="text"><code>parameter:     low   center   high
+                |------|------|
+                   equal gaps
+
+prediction:    pale -------- center -- dark
+                   unequal gaps</code></pre>
+<p>At a gently changing part of the curve, a line tangent to the graph can capture local behavior reasonably well. If the range of plausible parameter values includes stronger curvature, the straight-line approximation can be misleading. The central input's prediction is not necessarily the average of predictions across the uncertain range.</p>
+<p>The useful qualitative idea is to distinguish <strong>linearization</strong> from <strong>examining representative plausible inputs</strong>. A linearization simplifies the neighborhood of one chosen point into a linear relationship. The second idea examines how a curved mapping changes a small collection of representative values, then summarizes those transformed values. Rather than claiming that one idea wins everywhere, ask how strong the curvature is, how much uncertainty there is, and whether the resulting summary remains a useful description.</p>
+<p>When plausible inputs cluster into two separated groups, a single central value can be unrepresentative regardless of which summary was used. A richer description may be necessary. This is why simplifying assumptions about distributions matter.</p>
+<h2 id="think-like-a-reviewer">Think like a reviewer</h2>
+<p>The fitted shade curve is reasonable over the tested range. Would you confidently use it for an amount far outside the data you collected? Extrapolation depends on assumptions about the mathematical family, not only the fit within the observed range. Near a plateau, many different parameter values can generate almost the same prediction. The data may simply fail to distinguish them.</p>
+<p>Similarly, if only the middle of the curve was observed, its lower and upper behavior might remain unclear even with very accurate readings. Uncertainty in the fitted parameters is not the same thing as the scatter in future observations. The former describes uncertainty about your estimated explanation, while the latter also reflects natural variation in data.</p>
+<p>A residual plot is a useful diagnostic: random-looking residuals around zero are different from a sequence that is consistently positive at one extreme and negative in the middle. The second pattern is a clue that the model family is not fully capturing the process. A few extreme outliers can also dominate squared residuals.</p>
+<p>For this lesson, sketch hypothetical uncertainty rather than implementing an estimation algorithm. Annotate where you expect a local straight-line description to be trustworthy and where strong curvature makes it questionable. That exercise connects notation to physical intuition without confusing an approximation with reality.</p>
+<h2 id="retrieve-before-you-reread">Retrieve before you reread</h2>
+<ol type="1">
+<li>A curve contains x². Must fitting its coefficients require nonlinear regression?</li>
+<li>Two equally sized changes in a parameter cause very different changes in the predicted shade. What assumption of a simple local linear description is being strained?</li>
+</ol>
+<h2 id="check-your-answers">Check your answers</h2>
+<ol type="1">
+<li>No. A polynomial with unknown additive coefficients is linear in those coefficients, even if it is curved as a function of x.</li>
+<li>A local linear description treats the relationship as approximately constant in slope. Over a sufficiently curved range, it cannot accurately preserve both directions of change. The uncertainty transformation may become asymmetric.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd141.htm">NIST/SEMATECH Engineering Statistics Handbook: linear least squares regression</a></li>
+<li><a href="https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd142.htm">NIST/SEMATECH Engineering Statistics Handbook: nonlinear least squares regression</a></li>
+<li><a href="https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd43.htm">NIST/SEMATECH Engineering Statistics Handbook: estimating unknown parameters</a></li>
+</ul>
+<footer><a href="../source/16-nonlinear-estimation-intuition.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Pixels, Lines, and Raster Grid Traversal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="pixels-lines-and-raster-grid-traversal">Pixels, Lines, and Raster Grid Traversal</h1>
+<p>Imagine drawing a line in a paint application. The mathematical line has no width, and infinitely many points lie on it. Your screen, however, is a finite rectangle of discrete pixels. Which cells should change colour? It seems like a tiny implementation detail, until a line gets gaps, an endpoint disappears, or drawing from right to left produces an unexpected shape.</p>
+<p>Grid traversal is the bridge between continuous geometry and discrete representation. In graphics, you need that bridge for line drawing, sampling a picture, and understanding why pixels are not the same thing as points in space.</p>
+<h2 id="two-different-questions">Two different questions</h2>
+<p>There are two related but distinct problems. A rasterizer chooses pixels to approximate a geometric line. A grid traversal algorithm can instead enumerate cells through which an ideal geometric segment actually passes. Those aren't interchangeable.</p>
+<p>Think of a shallow diagonal drawn across four columns:</p>
+<pre class="text"><code>y
+3 | . . . .
+2 | . . . X
+1 | . X X .
+0 | X . . .
+    0 1 2 3  x</code></pre>
+<p>The rasterizer can select one preferred pixel per major-axis step. An exhaustive geometric traversal may include additional cells when a segment grazes an edge, depending on the convention. In this lesson we intentionally implement Bresenham-style <strong>rasterization</strong>, not exhaustive intersection. Our contract is simple: given integer pixel centres, draw a connected one-pixel-wide line, including both ends.</p>
+<h2 id="incremental-error-instead-of-repeated-rounding">Incremental error instead of repeated rounding</h2>
+<p>A straightforward method could calculate a slope, repeatedly evaluate the line equation, and round the result. But steep and vertical lines require extra handling; repeated floating-point arithmetic introduces a rounding decision at every step.</p>
+<p>Bresenham's insight is that you can move one grid cell at a time while maintaining integer error. Instead of starting a calculation from scratch for every new pixel, update the decision from the previous step. This is a particularly useful way to think about algorithms: remember just the state required to make the next decision.</p>
+<p>For a line going right and upward, the error records how far the selected discrete path has deviated from the ideal slope. The sign of the decision determines whether the next point changes only x or also changes y. A symmetric formulation supports all eight octants, including vertical and horizontal lines.</p>
+<p>Here is a compact implementation with C++20 value semantics. It returns pixels in drawing order rather than manipulating a specific GUI library. That separation keeps the geometry testable without opening a window.</p>
+<pre class="cpp"><code>#include &lt;cstdlib&gt;
+#include &lt;iostream&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+using Pixel = std::pair&lt;int, int&gt;;
+
+std::vector&lt;Pixel&gt; raster_line(Pixel a, Pixel b) {
+    // Deliberately restricted to modest image coordinates.
+    auto [x, y] = a;
+    const auto [x1, y1] = b;
+    const int dx = std::abs(x1 - x);
+    const int dy = -std::abs(y1 - y);
+    const int sx = x &lt; x1 ? 1 : -1;
+    const int sy = y &lt; y1 ? 1 : -1;
+    int error = dx + dy;
+    std::vector&lt;Pixel&gt; pixels;
+
+    for (;;) {
+        pixels.emplace_back(x, y);
+        if (x == x1 &amp;&amp; y == y1) break;
+
+        const int decision = 2 * error;
+        if (decision &gt;= dy) {
+            error += dy;
+            x += sx;
+        }
+        if (decision &lt;= dx) {
+            error += dx;
+            y += sy;
+        }
+    }
+    return pixels;
+}
+
+int main() {
+    for (auto [x, y] : raster_line({0, 0}, {5, 2})) {
+        std::cout &lt;&lt; &#39;(&#39; &lt;&lt; x &lt;&lt; &#39;,&#39; &lt;&lt; y &lt;&lt; &quot;) &quot;;
+    }
+    std::cout &lt;&lt; &#39;\n&#39;;
+}</code></pre>
+<p>Compile with <code>g++ -std=c++20 -Wall -Wextra line.cpp -o line</code> and run <code>./line</code>.</p>
+<p>Expected output:</p>
+<pre class="text"><code>(0,0) (1,0) (2,1) (3,1) (4,2) (5,2)</code></pre>
+<p>Notice the two independent conditions. We compute <code>decision</code> once before modifying error. If both tests pass, both coordinates advance, creating a diagonal neighbour. Replacing the second <code>if</code> with <code>else if</code> changes the algorithm. Think of this as a tiny state machine rather than a series of unrelated arithmetic expressions.</p>
+<h2 id="what-happens-at-the-edges">What happens at the edges?</h2>
+<p>Horizontal and vertical lines should contain no unnecessary changes along the stationary axis. A line whose endpoints coincide must contain exactly one pixel. Negative coordinate values are valid mathematically, but a paint application's drawing buffer must clip or discard coordinates outside the image. The traversal should not write directly into an unchecked buffer.</p>
+<p>An exact tie means two candidate pixels are equally reasonable. The chosen comparison operators determine which gets picked. Reversing the endpoints does not necessarily produce the identical set of pixels on ties. If an application needs symmetric output, specify a canonical ordering and reverse only the returned sequence when necessary. Do not assume that all mathematically reasonable conventions are identical.</p>
+<p>The code uses signed integer arithmetic for clarity. It assumes modest image coordinates: subtracting arbitrary signed coordinates or doubling an unusually large error could overflow. Production code must validate bounds or use a wider checked arithmetic representation. Returning every pixel allocates memory proportional to line length; for drawing, a callback or iterator-based interface could reduce temporary allocation.</p>
+<h2 id="a-related-idea-cell-boundary-walking">A related idea: cell-boundary walking</h2>
+<p>The classic Amanatides and Woo paper describes traversal through a uniform spatial grid. It is a different algorithm because the state tracks which cell boundary the ideal geometric line reaches next. One way to visualize that distinction is to overlay translucent graph paper on a digital illustration. Bresenham chooses a representative pixel; boundary walking records successive regions.</p>
+<p>The paper is worth recognizing in depth because it illustrates incremental decision-making: compute initial state, update by constant increments, and avoid recalculating the entire problem. However, the rasterization example above is sufficient for this lesson's implementation. Keep each algorithm's output contract explicit.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>Why would switching the second conditional to an <code>else if</code> make certain line directions behave differently?</li>
+<li>Why is a visually acceptable line not necessarily the set of every cell touched by the continuous line?</li>
+</ol>
+<p>Pause and answer before looking below.</p>
+<h3 id="answers">Answers</h3>
+<ol type="1">
+<li>Independent decisions allow x and y to advance together. An <code>else if</code> suppresses the y movement whenever the x condition passes, changing the path.</li>
+<li>Rasterization intentionally selects representative pixels to approximate geometry. Boundary traversal has a different inclusion rule, particularly at edges and corners.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li>J. E. Bresenham, <a href="https://doi.org/10.1147/sj.41.0025">Algorithm for computer control of a digital plotter</a>, IBM Systems Journal, 1965.</li>
+<li>John Amanatides and Andrew Woo, <a href="https://www.eecs.yorku.ca/~amana/research/grid.pdf">A Fast Voxel Traversal Algorithm for Ray Tracing</a>, original paper, 1987 (for the distinction between rasterization and cell traversal).</li>
+<li>University of Texas at Austin, <a href="https://www.cs.utexas.edu/~bajaj/graphics2012/cs354/lectures/lect02.pdf">Computer graphics: Rasterization lecture</a>.</li>
+</ul>
+<footer><a href="../source/10-grid-traversal.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

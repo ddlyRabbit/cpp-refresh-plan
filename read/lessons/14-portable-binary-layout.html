@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>A file is a contract, not a memory dump</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="a-file-is-a-contract-not-a-memory-dump">A file is a contract, not a memory dump</h1>
+<p>A desktop notebook application saves the number of notes in a small binary cache. The author writes a C++ structure to disk, opens it on the same machine, and celebrates. Six months later a new build refuses to read the cache. Nothing strange happened to the bytes: the assumptions about them changed.</p>
+<p>The crucial distinction is between how a C++ implementation represents an object and how a file format represents information. By the end of this lesson, you should be able to design a byte layout, recognize the difference between alignment and endianness, and explain why a valid object representation is not automatically a stable format.</p>
+<h2 id="three-pictures-of-one-value">Three pictures of one value</h2>
+<p>The integer 258 is 0x0102 in hexadecimal. A 16-bit value can be stored in two octets. On a little-endian machine, its least significant octet comes first; on a big-endian machine, the most significant one comes first.</p>
+<pre class="text"><code>Value             0x0102
+Little endian     02 01
+Big endian        01 02
+
+File contract     01 02 (always big endian)</code></pre>
+<p>An integer's mathematical value doesn't depend on the ordering of its bytes. The format, however, must specify an order. Choosing big endian is not inherently superior; being consistent is what matters.</p>
+<p>C++20's <code>std::endian</code>, in <code>&lt;bit&gt;</code>, reports the implementation's native order. It is useful for inspecting a platform, but you can encode the order explicitly without even querying it. C++20 does not yet provide <code>std::byteswap</code>; that facility arrives in C++23.</p>
+<p>Alignment is a separate concern. A compiler can put unused padding between data members to ensure that each starts at an address suitable for its type. It can also add tail padding so arrays of structures are correctly aligned. A structure containing one byte followed by a 32-bit integer often occupies eight bytes on common systems rather than five, but the exact arrangement is implementation-dependent. Inspecting the size on your machine tells you nothing about another machine's layout.</p>
+<p>Nor is repeatedly reading via a pointer of a different type a valid general conversion. C++ imposes alignment, lifetime and type-access rules. C++20's <code>std::bit_cast</code> can copy a representation between equal-sized trivially copyable types under its specified constraints. That is a representation operation, not a serialization algorithm. It doesn't remove padding, change byte order, validate arbitrary bits, or turn an address into a meaningful persistent reference.</p>
+<h2 id="design-the-contract-before-the-code">Design the contract before the code</h2>
+<p>Let's define a toy desktop note-count cache. It is exactly eight octets:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Offset</th>
+<th style="text-align: right;">Length</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td style="text-align: right;">4</td>
+<td>ASCII magic bytes N O T E</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td style="text-align: right;">1</td>
+<td>Version, currently 1</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td style="text-align: right;">1</td>
+<td>Reserved, must be zero</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td style="text-align: right;">2</td>
+<td>Unsigned count in big-endian order</td>
+</tr>
+</tbody>
+</table>
+<p>A count of 258 gives the golden byte sequence <code>4e 4f 54 45 01 00 01 02</code>. The format uses ASCII numeric values explicitly, and assumes eight bits per byte. The count is deliberately small; the caller must reject larger values before narrowing to the field type.</p>
+<p>The disk-facing representation is an array of octets. The program-facing representation is the integer. There is no promise that the two objects have matching layouts.</p>
+<h2 id="a-round-trip-in-c20">A round trip in C++20</h2>
+<pre class="cpp"><code>#include &lt;array&gt;
+#include &lt;climits&gt;
+#include &lt;cstdint&gt;
+#include &lt;iostream&gt;
+#include &lt;optional&gt;
+#include &lt;span&gt;
+
+static_assert(CHAR_BIT == 8);
+using Bytes = std::array&lt;unsigned char, 8&gt;;
+
+constexpr Bytes encode(std::uint16_t n) {
+    return {0x4e, 0x4f, 0x54, 0x45, 1, 0,
+            static_cast&lt;unsigned char&gt;(n &gt;&gt; 8),
+            static_cast&lt;unsigned char&gt;(n &amp; 0xffu)};
+}
+
+std::optional&lt;std::uint16_t&gt;
+decode(std::span&lt;const unsigned char&gt; b) {
+    if (b.size() != 8 || b[0] != 0x4e || b[1] != 0x4f ||
+        b[2] != 0x54 || b[3] != 0x45 ||
+        b[4] != 1 || b[5] != 0) return std::nullopt;
+    return static_cast&lt;std::uint16_t&gt;(
+        (static_cast&lt;std::uint32_t&gt;(b[6]) &lt;&lt; 8) | b[7]);
+}
+
+int main() {
+    constexpr auto b = encode(258);
+    for (auto c : b)
+        std::cout &lt;&lt; std::hex &lt;&lt; static_cast&lt;unsigned&gt;(c) &lt;&lt; &#39; &#39;;
+    std::cout &lt;&lt; &quot;\n&quot; &lt;&lt; std::dec &lt;&lt; decode(b).value() &lt;&lt; &quot;\n&quot;;
+    auto invalid = b;
+    invalid[4] = 2;
+    std::cout &lt;&lt; std::boolalpha &lt;&lt; decode(invalid).has_value()
+              &lt;&lt; &quot;\n&quot; &lt;&lt; decode(std::span{b}.first(7)).has_value()
+              &lt;&lt; &quot;\n&quot;;
+}</code></pre>
+<p>Expected output (hexadecimal values aren't zero-padded):</p>
+<pre class="text"><code>4e 4f 54 45 1 0 1 2
+258
+false
+false</code></pre>
+<p>No pointer cast is necessary. The shift selects the upper octet and the mask selects the lower one. The decoder converts to a sufficiently wide unsigned integer before shifting and rejects a malformed header before accessing any other fields. A <code>std::span</code> is a borrowed view; this function neither owns nor retains the input.</p>
+<h2 id="a-format-that-survives-change">A format that survives change</h2>
+<p>A round trip alone is a weak test: the writer and reader could make exactly the same mistake. Check the golden byte sequence independently. Then test zero, the maximum count, a damaged magic field, an unknown version, too few bytes and extra bytes. This format deliberately rejects trailing data.</p>
+<p>A more complex format should define maximum record lengths, integer ranges, version behavior and optional fields. Validate sizes before allocation or indexing. Distinguish an unsupported version from a broken file if callers need that information. Never serialize object pointers, vtable addresses, or native struct padding. They have no durable meaning.</p>
+<p>An application may later read or write the array through binary file streams, but the stream layer doesn't define the layout. The encode/decode contract does.</p>
+<h2 id="retrieve-before-you-reread">Retrieve before you reread</h2>
+<ol type="1">
+<li>A machine has a little-endian processor. Why does this encoder still write the count in big-endian order?</li>
+<li>Two implementations can both decode their own files but disagree on a file saved by the other. What test would reveal the disagreement?</li>
+</ol>
+<h2 id="check-your-answers">Check your answers</h2>
+<ol type="1">
+<li>Each output byte is extracted from the numerical value by shifts and masks; native in-memory byte order is irrelevant.</li>
+<li>Verify both encoders against the same independently specified golden bytes and exchange fixtures from the two implementations. Also check malformed inputs rather than relying on symmetric round trips.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2017/p0463r1.html">WG21 P0463R1: the motivation for std::endian</a></li>
+<li><a href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0476r2.html">WG21 P0476R2: bit-casting object representations</a></li>
+</ul>
+<footer><a href="../source/14-portable-binary-layout.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>

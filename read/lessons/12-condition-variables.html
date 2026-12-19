@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Condition Variables: Waiting for State, Not for Signals</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="condition-variables-waiting-for-state-not-for-signals">Condition Variables: Waiting for State, Not for Signals</h1>
+<p>Picture a desktop photo editor exporting a batch of images. One thread collects work, another applies filters, and a worker can go idle when no pictures are waiting. The worst design is to keep checking the empty queue millions of times a second. It makes an idle application noisy, wastes CPU, and competes with work that could actually finish.</p>
+<p>A condition variable lets a thread sleep until a shared state may have changed. The important word is <em>may</em>. A notification isn't the data itself, and the condition variable does not remember a notification until someone needs it. Understanding that distinction fixes most of the confusion around this primitive.</p>
+<h2 id="the-three-part-protocol">The three-part protocol</h2>
+<p>A shared condition requires three things:</p>
+<ul>
+<li>Shared state, such as a queue and a finished flag.</li>
+<li>A mutex protecting that state.</li>
+<li>A condition variable through which threads signal that the state might have changed.</li>
+</ul>
+<p>The protected state is the source of truth. Every thread that checks or changes it needs to obey the same locking protocol.</p>
+<p>A waiting thread checks its predicate under the mutex. If the predicate is false, waiting atomically releases the mutex and blocks. Another thread can acquire that mutex, change the state, then notify the waiter. Before returning, the waiting thread reacquires the mutex.</p>
+<pre class="text"><code>Consumer                         Producer
+lock mutex
+queue is empty
+wait: unlock + sleep
+                                 lock mutex
+                                 add item to queue
+                                 unlock mutex
+                                 notify one
+wake + reacquire mutex
+predicate true
+remove item
+unlock mutex</code></pre>
+<p>The mutex release is essential. If a sleeping consumer kept the mutex, the producer could never acquire it and fulfill the condition!</p>
+<h2 id="a-runnable-example">A runnable example</h2>
+<p>The producer and consumer below use a simple queue. To make the shutdown finite, we don't just notify that data is available; we explicitly record that the producer is finished. Consumption can continue until every accepted item has been processed.</p>
+<pre class="cpp"><code>#include &lt;condition_variable&gt;
+#include &lt;iostream&gt;
+#include &lt;mutex&gt;
+#include &lt;queue&gt;
+#include &lt;thread&gt;
+
+int main() {
+    std::mutex mutex;
+    std::condition_variable changed;
+    std::queue&lt;int&gt; jobs;
+    bool finished = false;
+
+    std::thread consumer([&amp;] {
+        for (;;) {
+            int job;
+            {
+                std::unique_lock lock(mutex);
+                changed.wait(lock, [&amp;] {
+                    return finished || !jobs.empty();
+                });
+
+                if (jobs.empty()) break;
+                job = jobs.front();
+                jobs.pop();
+            }
+            // Do work outside the critical section.
+            std::cout &lt;&lt; &quot;processed &quot; &lt;&lt; job &lt;&lt; &#39;\n&#39;;
+        }
+    });
+
+    for (int id : {10, 20, 30}) {
+        {
+            std::lock_guard lock(mutex);
+            jobs.push(id);
+        }
+        changed.notify_one();
+    }
+
+    {
+        std::lock_guard lock(mutex);
+        finished = true;
+    }
+    changed.notify_all();
+    consumer.join();
+    std::cout &lt;&lt; &quot;all done\n&quot;;
+}</code></pre>
+<p>Compile with <code>g++ -std=c++20 -Wall -Wextra -pthread condition.cpp -o condition</code>. The exact output is:</p>
+<pre class="text"><code>processed 10
+processed 20
+processed 30
+all done</code></pre>
+<p>Thread scheduling may vary, but the single consumer removes jobs from a FIFO and main prints its final message only after joining. Notice that there are no arbitrary sleeps to coordinate the threads. Synchronization is expressed directly in the program.</p>
+<h2 id="why-use-a-predicate">Why use a predicate?</h2>
+<p>The overload of <code>wait</code> that accepts a predicate is equivalent in its essential logic to repeatedly checking the predicate and waiting while false. This protects against at least three realistic scenarios:</p>
+<ol type="1">
+<li><strong>Early notification.</strong> The producer finishes before the consumer ever begins to wait. Under the lock, the consumer sees the state is already ready and therefore does not sleep.</li>
+<li><strong>Spurious wakeup.</strong> A wait can unblock even when the application has not deliberately notified it. Rechecking the predicate prevents incorrect work.</li>
+<li><strong>Competing consumers.</strong> A waiter wakes, but another worker acquires the mutex first and takes the last job. The newly awakened waiter must check the queue again.</li>
+</ol>
+<p>In the example, the predicate includes both data availability and termination. If we only checked whether the queue contains an item, a finished producer and an empty queue would leave the consumer sleeping forever. If we checked only the finished flag, ordinary work would not be processed while the producer is still active.</p>
+<p>The mutex is needed even though the predicate is a Boolean expression; its variables are shared objects. Using an atomic flag alone would not magically protect the queue or ensure safe composition with the condition-variable protocol.</p>
+<h2 id="notification-and-lifetime-details">Notification and lifetime details</h2>
+<p><code>std::unique_lock</code> is required for the ordinary <code>std::condition_variable</code> wait interface because it allows the library to release and reacquire ownership. <code>std::lock_guard</code> is a good simpler tool for the producer's short critical sections.</p>
+<p>Calling <code>notify_one</code> after releasing the mutex is convenient: the woken consumer is not immediately forced to wait for the producer's lock. Notification can also happen while holding the lock, subject to the lifetime protocol of the objects. Neither choice establishes a guaranteed order of execution between the threads.</p>
+<p>Work should generally happen after releasing the queue lock. Long processing under the mutex serializes producers and consumers unnecessarily. Conversely, never return a reference into queue storage after another thread may modify it; copy or move the value while protected.</p>
+<p>The queue, mutex and condition variable must remain alive until all threads stop using them. Our call to <code>join()</code> makes that lifetime explicit. Later, you'll meet <code>std::jthread</code> and its cooperative cancellation interface.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>A producer notifies a consumer before that consumer starts waiting. If the job remains in shared state, why should the consumer still make progress?</li>
+<li>Why does the predicate include <code>finished || !jobs.empty()</code>, while the exit check only examines whether the queue is empty?</li>
+</ol>
+<p>Pause and attempt both.</p>
+<h3 id="answers">Answers</h3>
+<ol type="1">
+<li>The initial predicate check under the mutex observes the queued job, so the consumer never needs to sleep. The predicate remembers the state, not the notification.</li>
+<li>Either work or shutdown can justify waking. An empty queue after a successful predicate means production has finished; a nonempty queue should still be drained, even after the producer is done.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://timsong-cpp.github.io/cppwp/n4861/thread.condition.condvar">C++20 working draft, condition variables</a>, normative requirements for waits and predicates.</li>
+<li><a href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp42-dont-wait-without-a-condition">C++ Core Guidelines</a>, CP.42.</li>
+<li>Arthur O'Dwyer, <a href="https://www.youtube.com/watch?v=F6Ipn7gCOsY">Back to Basics: Concurrency</a>, CppCon 2020.</li>
+</ul>
+<footer><a href="../source/12-condition-variables.md">View Markdown source</a> · Draft for editorial review</footer>
+</body>
+</html>
