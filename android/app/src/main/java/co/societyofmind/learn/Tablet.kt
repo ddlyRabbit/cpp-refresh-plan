@@ -56,6 +56,8 @@ class Tablet : Plugin() {
 
     private val shelf by lazy { OfflineBooks(context) }
     private var reader: Reader? = null
+    private var journalOwner:String?=null
+    private var journalBook:String?=null
     private val incoming get() = File(context.cacheDir, "incoming.tmp")
 
     // Binary chunks avoid base64 encoding, JSON strings and per-byte JavaScript decoding.
@@ -151,7 +153,7 @@ class Tablet : Plugin() {
         try {
             val entry=shelf.info(call.getString("owner")!!,call.getString("book")!!)
             val response=JSObject()
-            response.put("entry", entry?.let { it.json().put("syncing",shelf.syncing(it.owner,it.book)) } ?: org.json.JSONObject.NULL)
+            response.put("entry", entry?.let { it.json().put("syncing",shelf.syncing(it.owner,it.book)).put("inkJournal",shelf.journalPending(it.owner,it.book)) } ?: org.json.JSONObject.NULL)
             call.resolve(response)
         } catch(e:Exception){call.reject(e.message,e)}
     }
@@ -233,17 +235,27 @@ class Tablet : Plugin() {
     }
 
     @PluginMethod
+    fun journalPart(call:PluginCall) {
+        try{val bytes=shelf.journalPart(call.getString("owner")!!,call.getString("book")!!,
+            (call.data.opt("offset") as? Number)?.toLong()?:error("Offset required"))
+            call.resolve(JSObject().put("data",Base64.encodeToString(bytes,Base64.NO_WRAP)))
+        }catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
     fun open(call: PluginCall) = openPdf(call,incoming,true)
 
     @PluginMethod
     fun openStored(call:PluginCall) {
         try {
-            val file=shelf.input(call.getString("owner")!!,call.getString("book")!!,call.getString("generation")!!)
-            openPdf(call,file,false)
+            val owner=call.getString("owner")!!;val book=call.getString("book")!!;val generation=call.getString("generation")!!
+            val file=shelf.input(owner,book,generation)
+            val journal=shelf.journalOpen(owner,book,generation)
+            openPdf(call,file,false,journal,owner,book)
         } catch(e:Exception){call.reject(e.message,e)}
     }
 
-    private fun openPdf(call:PluginCall,file:File,temporary:Boolean) {
+    private fun openPdf(call:PluginCall,file:File,temporary:Boolean,journal:JSONObject?=null,owner:String?=null,book:String?=null) {
         val pdf = try {
             val fd = ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)
             try { PdfRenderer(fd) } catch (e: Exception) { fd.close(); throw e }
@@ -255,13 +267,22 @@ class Tablet : Plugin() {
                 check(reader == null && pdf.pageCount > 0)
                 val created = Reader(activity,pdf,call.getString("key")!!,call.getInt("page") ?: 0,
                     { page, percent -> notifyListeners("position",JSObject().put("page",page).put("percent",percent)) },
-                    { notifyListeners("edits", JSObject().put("dirty",reader?.dirty == true)) })
+                    {
+                        val current=reader
+                        val event=JSObject().put("dirty",current?.dirty==true)
+                        if(current?.dirty==true && owner!=null && book!=null) {
+                            try{shelf.journalStage(owner,book,current.snapshot())}
+                            catch(e:Exception){event.put("journalError",e.message ?: "Could not retain ink")}
+                        }
+                        notifyListeners("edits",event)
+                    })
                 view = created
                 place(created,call)
                 val parent = activity.findViewById<FrameLayout>(android.R.id.content)
                 parent.addView(created,created.layoutParams)
                 reader = created
-                call.resolve(JSObject().put("count",pdf.pageCount))
+                journalOwner=owner;journalBook=book
+                call.resolve(JSObject().put("count",pdf.pageCount).put("journal",journal))
             } catch (e: Exception) {
                 if (view != null) {
                     (view.parent as? ViewGroup)?.removeView(view)
@@ -290,7 +311,7 @@ class Tablet : Plugin() {
             if (view == null) { call.reject("Reader closed"); return@runOnUiThread }
             try {
                 val action = call.getString("action")
-                if (view.busy && action != "resize") error("Finish the stroke first")
+                if (view.busy && action !in setOf("resize","snapshot","saved")) error("Finish the stroke first")
                 if (view.frozen && action !in setOf("resume", "resize")) error("PDF save is in progress")
                 when (action) {
                     "resize" -> place(view,call)
@@ -299,6 +320,9 @@ class Tablet : Plugin() {
                     "pen" -> view.configure(call.getString("tool")!!,call.getString("color")!!,call.getFloat("size")!!)
                     "undo" -> view.undo()
                     "redo" -> view.redo()
+                    "loadMarks" -> view.loadMarks(call.getArray("marks") ?: org.json.JSONArray(),call.getObject("recovered"))
+                    "snapshot" -> { call.resolve(JSObject().put("delta",view.snapshot()));return@runOnUiThread }
+                    "saved" -> view.saved((call.data.opt("version") as? Number)?.toLong()?:error("Version required"))
                     "export" -> {
                         view.frozen = true
                         bridge.execute {
@@ -311,7 +335,7 @@ class Tablet : Plugin() {
                         if (call.getBoolean("saved",false) == true) view.saved()
                         view.frozen = false
                     }
-                    "close" -> dismiss()
+                    "close" -> { check(!view.dirty){"Pending ink is not saved yet"}; val o=journalOwner;val b=journalBook;if(view.ready&&o!=null&&b!=null)shelf.journalClear(o,b);dismiss() }
                 }
                 call.resolve()
             } catch (e: Exception) { call.reject(e.message,e) }
@@ -324,7 +348,8 @@ class Tablet : Plugin() {
             it.paper.close()
         }
         reader = null
+        journalOwner=null;journalBook=null
     }
-    override fun handleOnPause() { reader?.paper?.persist() }
+    override fun handleOnPause() { reader?.paper?.persist();notifyListeners("inkPause",JSObject()) }
     override fun handleOnDestroy() { dismiss(); incoming.delete() }
 }

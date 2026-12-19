@@ -79,7 +79,7 @@ class ReaderTest {
                     save:async file=>{
                       const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
                       const annotations=await (await doc.getPage(2)).getAnnotations();
-                      window.verified=(annotations.filter(a=>a.subtype==='Ink')).length;
+                      window.verified=(annotations.filter(a=>a.subtype==='Ink')).length; window.savedFixture=file;
                       await doc.destroy();
                     }});
                 })().catch(e=>window.problem=String(e));true
@@ -87,13 +87,13 @@ class ReaderTest {
             waitFor("document.querySelector('#count')?.textContent==='/ 3'")
             waitFor("document.querySelector('.ink-reader input[type=number]').value==='2'")
             SystemClock.sleep(900)
-            fun draw(offset:Float) = scenario.onActivity { activity ->
+            fun draw(offset:Float,eraser:Boolean=false) = scenario.onActivity { activity ->
                 val parent = activity.findViewById<ViewGroup>(android.R.id.content)
                 val reader = parent.getChildAt(parent.childCount-1) as Reader
                 assertTrue(reader.width>200 && reader.height>200)
                 val start = SystemClock.uptimeMillis()-60
                 for (i in 0..6) {
-                    val properties = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS }
+                    val properties = MotionEvent.PointerProperties().apply { id = 0; toolType = if(eraser) MotionEvent.TOOL_TYPE_ERASER else MotionEvent.TOOL_TYPE_STYLUS }
                     val coords = MotionEvent.PointerCoords().apply { x = 80f+i*10; y = 120f+i*3+offset; pressure = .4f+i*.06f }
                     val action = when (i) {0->MotionEvent.ACTION_DOWN;6->MotionEvent.ACTION_UP;else->MotionEvent.ACTION_MOVE}
                     val event = MotionEvent.obtain(start,start+i*10L,action,1,arrayOf(properties),arrayOf(coords),
@@ -103,15 +103,50 @@ class ReaderTest {
                 }
             }
             draw(0f)
-            waitFor("document.querySelector('#save:enabled')")
-            js("document.querySelector('#save').click()")
+            waitFor("!document.querySelector('#save')")
             waitFor("window.verified===1")
             waitFor("document.querySelector('#close:enabled')")
             draw(60f)
-            waitFor("document.querySelector('#save:enabled')")
-            js("document.querySelector('#save').click()")
+            waitFor("!document.querySelector('#save')")
             waitFor("window.verified===2")
             waitFor("document.querySelector('#close:enabled')")
+            js("document.querySelector('#undo').click()")
+            waitFor("window.verified===1")
+            js("document.querySelector('#close').click()")
+            waitFor("!document.querySelector('.ink-reader')")
+            // The previous saved standard annotation must be visible in the
+            // reopened Android native overlay and erasable as a PDF object.
+            js("""
+                (async()=>{
+                  const editor=await import(new URL('./annotate.mjs',location.href).href);
+                  const lib=await import(new URL('./vendor/pdfjs/pdf.min.mjs',location.href).href);
+                  await tabletReader({id:'test',blob:window.savedFixture,page:2,name:'test.pdf',editor,pdfjs:async()=>lib,
+                    save:async file=>{
+                      const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+                      window.verified=(await (await doc.getPage(2)).getAnnotations()).filter(a=>a.subtype==='Ink').length;
+                      await doc.destroy();
+                    }});
+                })().catch(e=>window.problem=String(e));true
+            """)
+            waitFor("document.querySelector('#count')?.textContent==='/ 3' && document.querySelector('#close:enabled')")
+            SystemClock.sleep(400)
+            scenario.onActivity { activity ->
+                val parent=activity.findViewById<ViewGroup>(android.R.id.content)
+                val reader=parent.getChildAt(parent.childCount-1) as Reader
+                val bitmap=android.graphics.Bitmap.createBitmap(reader.width,reader.height,android.graphics.Bitmap.Config.ARGB_8888)
+                try {
+                    reader.draw(android.graphics.Canvas(bitmap))
+                    var blue=0
+                    for(y in 0 until bitmap.height step 2)for(x in 0 until bitmap.width step 2){
+                        val px=bitmap.getPixel(x,y)
+                        if(android.graphics.Color.blue(px)>android.graphics.Color.red(px)+75 &&
+                            android.graphics.Color.blue(px)>android.graphics.Color.green(px)+60)blue++
+                    }
+                    assertTrue("Reopened blue ink should be drawn by native reader",blue>5)
+                }finally{bitmap.recycle()}
+            }
+            draw(0f,true)
+            waitFor("window.verified===0")
             js("document.querySelector('#close').click()")
             waitFor("!document.querySelector('.ink-reader')")
         }

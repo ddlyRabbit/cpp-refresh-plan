@@ -56,3 +56,9 @@ assert.deepEqual((await annotations(source)).map(a => a.length), [0, 0, 0]);
 const reopened = await writeTabletInk(pdfjs, output, [{ ...pen, page: 1 }], 'course.pdf');
 assert.deepEqual((await annotations(reopened)).map(a => a.length), [1, 1, 1]);
 console.log('PASS: tablet pen and highlights survive PDF save/reopen and append to existing annotations.');
+
+const removed=await writeTabletInk(pdfjs,output,[],'course.pdf',[{id:result[1][0].id,page:2}]);
+assert.deepEqual((await annotations(removed)).map(a=>a.length),[0,0,1]);
+const restored=await writeTabletInk(pdfjs,output,[{...pen,page:1}],'course.pdf',[{id:result[2][0].id,page:3}]);
+assert.deepEqual((await annotations(restored)).map(a=>a.length),[1,1,0]);
+console.log('PASS: deletion removes linked annotation refs without touching unrelated ink.');

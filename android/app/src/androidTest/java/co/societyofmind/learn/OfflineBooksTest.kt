@@ -103,4 +103,27 @@ class OfflineBooksTest {
             assertTrue(runCatching{shelf.progressInfo(owner)}.isFailure)
         } finally { shelf.setSession("guest",null) }
     }
+    @Test fun inkJournalSurvivesNewGenerationAndReopen() {
+        val context=ApplicationProvider.getApplicationContext<Context>()
+        val shelf=OfflineBooks(context)
+        val owner=(System.currentTimeMillis()+7).toString()
+        val source=File.createTempFile("ink-test",".pdf",context.cacheDir)
+        source.writeText("%PDF original")
+        try {
+            shelf.setSession(owner,"B".repeat(43))
+            val first=shelf.store(owner,"emc",source,"sample.pdf",1,"cache",null)
+            shelf.journalOpen(owner,"emc",first.generation)
+            val delta=JSONObject().put("marks",org.json.JSONArray()).put("deleted",org.json.JSONArray()).put("version",1)
+            shelf.journalStage(owner,"emc",delta)
+            source.appendText(" edit")
+            val second=shelf.store(owner,"emc",source,"sample.pdf",1,"annotate",first.generation)
+            val reopened=OfflineBooks(context)
+            assertEquals(delta.toString(),reopened.journalOpen(owner,"emc",second.generation).getJSONObject("delta").toString())
+            assertEquals("%PDF original",String(reopened.journalPart(owner,"emc",0)))
+            assertTrue(runCatching{reopened.store(owner,"emc",source,"sample.pdf",2,"cache",second.generation)}.isFailure)
+            assertTrue(runCatching{reopened.useCloud(owner,"emc",second.generation)}.isFailure)
+            reopened.journalClear(owner,"emc")
+            assertFalse(reopened.journalPending(owner,"emc"))
+        }finally{source.delete();shelf.setSession("guest",null)}
+    }
 }
