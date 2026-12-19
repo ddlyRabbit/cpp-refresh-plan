@@ -12,7 +12,9 @@ writeFileSync(assets+'capacitor.plugins.json','[]');
 writeFileSync(assets+'capacitor.config.json', JSON.stringify({
   appId:'co.societyofmind.learn.preview',appName:'Society of Mind',webDir:'public',
   server:{hostname:'learn.societyofmind.co',androidScheme:'https'},
-  android:{allowMixedContent:false,webContentsDebuggingEnabled:false,adjustMarginsForEdgeToEdge:'disable'},
+  // MainActivity is the single owner of safe-area insets for the WebView and native reader.
+  android:{allowMixedContent:false,webContentsDebuggingEnabled:false},
+  plugins:{SystemBars:{insetsHandling:'disable'}},
   loggingBehavior:'none'
 }));
 cpSync('tablet.js',root+'tablet.js');

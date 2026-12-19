@@ -6,17 +6,22 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import androidx.activity.addCallback
+import androidx.core.view.WindowCompat
 import com.getcapacitor.BridgeActivity
 import java.util.UUID
 
 class MainActivity : BridgeActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        // Capacitor 8's SystemBars inset workaround is disabled in package-site.mjs.
+        // Pad the common WebView/native reader parent exactly once, including IME.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         val content = findViewById<View>(android.R.id.content)
         content.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            // Child WebViews must not subtract these same safe areas again.
+            WindowInsets.CONSUMED
         }
         content.requestApplyInsets()
         onBackPressedDispatcher.addCallback(this) {

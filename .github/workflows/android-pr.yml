@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: android
@@ -32,7 +32,7 @@ jobs:
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest :app:testDebugUnitTest
       - name: Test on Android 16 without signing secrets
         if: github.base_ref == 'main'
-        timeout-minutes: 18
+        timeout-minutes: 32
         run: |
           set -euo pipefail
           sudo chmod 666 /dev/kvm
@@ -65,3 +65,22 @@ jobs:
           adb shell wm density 240
           adb shell input keyevent 82
           gradle --console=plain :app:connectedDebugAndroidTest
+          # Use phone-like physical dimensions/density and exercise native ink again.
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          adb shell wm size 1080x2400
+          adb shell wm density 420
+          gradle --console=plain :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest,co.societyofmind.learn.ReaderTest
+          # Short landscape phone viewport; geometry and page layout only.
+          adb shell wm size 2400x1080
+          gradle --console=plain :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest
+          adb logcat -d -s LayoutRegression:I | tail -100
+          mkdir -p "$RUNNER_TEMP/layout"
+          adb pull /sdcard/Android/data/co.societyofmind.learn.preview/files/layout/ "$RUNNER_TEMP/layout" || true
+      - uses: actions/upload-artifact@v4
+        if: always() && github.base_ref == 'main'
+        with:
+          name: android-layout-screenshots
+          path: ${{ runner.temp }}/layout
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,90 @@
+package co.societyofmind.learn
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
+import android.view.WindowInsets
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ScreenLayoutTest {
+    @Test fun fillsSafeWindowAndRespondsAtCurrentScreenSize() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun js(expr: String): String {
+                val out = ArrayBlockingQueue<String>(1)
+                scenario.onActivity { it.bridge.webView.evaluateJavascript(expr) { value -> out.offer(value) } }
+                return out.poll(4, TimeUnit.SECONDS) ?: "timeout"
+            }
+            fun waitFor(expr: String) {
+                repeat(100) {
+                    if(js("Boolean($expr)") == "true") return
+                    SystemClock.sleep(150)
+                }
+                fail("Missing $expr at "+js("location.href"))
+            }
+            fun geometry(label: String) {
+                SystemClock.sleep(350)
+                var nativeWidth = 0
+                var nativeHeight = 0
+                scenario.onActivity { activity ->
+                    val web = activity.bridge.webView
+                    val root = activity.window.decorView
+                    val window = activity.windowManager.currentWindowMetrics.bounds
+                    val bars = root.rootWindowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                    val location = IntArray(2)
+                    web.getLocationOnScreen(location)
+                    val expectedWidth = window.width()-bars.left-bars.right
+                    val expectedHeight = window.height()-bars.top-bars.bottom
+                    val detail = "$label window=$window safe=$bars web=${web.width}x${web.height} @ ${location.toList()}"
+                    Log.i("LayoutRegression",detail)
+                    // Native and Chromium should not each subtract an identical inset.
+                    assertTrue(detail,abs(web.width-expectedWidth)<=4)
+                    assertTrue(detail,abs(web.height-expectedHeight)<=4)
+                    assertTrue(detail,abs(location[0]-(window.left+bars.left))<=4)
+                    assertTrue(detail,abs(location[1]-(window.top+bars.top))<=4)
+                    nativeWidth=web.width; nativeHeight=web.height
+                }
+                val layout=js("JSON.stringify({w:innerWidth,h:innerHeight,dpr:devicePixelRatio,scroll:document.documentElement.scrollWidth})")
+                Log.i("LayoutRegression", "$label viewport=$layout")
+                assertEquals("$label: browser must not shrink or clip layout horizontally", "true",
+                    js("Math.abs(innerWidth*devicePixelRatio-$nativeWidth)<8 && Math.abs(innerHeight*devicePixelRatio-$nativeHeight)<8 && document.documentElement.scrollWidth<=innerWidth+2"))
+                // Capture only synthetic guest views for visual CI review.
+                val context=InstrumentationRegistry.getInstrumentation().targetContext
+                val folder=context.getExternalFilesDir("layout")
+                if(folder!=null) {
+                    val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+                    if(bitmap!=null) try {
+                        val path=File(folder,"${nativeWidth}x${nativeHeight}-$label.png")
+                        path.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+                    } finally { bitmap.recycle() }
+                }
+            }
+            scenario.onActivity { it.bridge.webView.loadUrl("https://learn.societyofmind.co/") }
+            waitFor("document.querySelector('.course[data-key]')")
+            geometry("library")
+            js("document.querySelector('.course[data-key]').click()")
+            waitFor("document.querySelector('.plan-action')")
+            geometry("plan")
+            js("location.hash='#/day/2'")
+            waitFor("document.querySelector('.day .checklist')")
+            geometry("day")
+            assertEquals("Phone day navigation must not consume the reading viewport","true",
+                js("innerWidth>600 || getComputedStyle(document.querySelector('.top')).position==='static'"))
+            js("location.hash='#/settings'")
+            waitFor("document.querySelector('.settings-grid')")
+            geometry("settings")
+            js("location.hash='#/books'")
+            waitFor("document.querySelector('.book')")
+            geometry("books")
+        }
+    }
+}
