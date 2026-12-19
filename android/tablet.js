@@ -24,7 +24,7 @@ async function transfer(blob) {
 
 window.tabletDownload = async (blob,json=false) => {
   await transfer(blob);
-  await tablet().download({json});
+  await tablet().download({json,name:blob.name || ""});
 };
 
 window.tabletBack = () => {
@@ -92,7 +92,7 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor}) => {
   function cleanup() {
     opened = false;
     observer.disconnect();
-    listeners.forEach(l => l.remove());
+    listeners.forEach(l => { l.remove().catch(()=>{}); });
     dialog.close();
     dialog.remove();
   }
@@ -203,6 +203,7 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor}) => {
     controls();
     status.textContent = "Write with S Pen · Scroll and pinch with fingers" + (save ? "" : " · Sign in before editing to sync");
   } catch (e) {
+    if (opened) await control("close").catch(()=>{});
     cleanup();
     // Retain a working PDF.js reader for documents the platform renderer rejects.
     await editor.openReader(await pdfjs(),blob,page || 1,name,save);

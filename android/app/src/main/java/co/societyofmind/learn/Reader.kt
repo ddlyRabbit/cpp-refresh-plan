@@ -30,6 +30,7 @@ internal class Reader(context: Context, pdf: PdfRenderer, key: String, start: In
     private val history = ArrayDeque<Edit>()
     private val future = ArrayDeque<Edit>()
     private var pen = -1
+    private var activeStroke: InProgressStrokeId? = null
     private var erasing = false
     private var lastPen = -1000L
     private var tool = "pen"
@@ -105,6 +106,14 @@ internal class Reader(context: Context, pdf: PdfRenderer, key: String, start: In
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         live.eagerInit()
+    }
+
+    override fun onDetachedFromWindow() {
+        activeStroke?.let { live.cancelStroke(it); pending.remove(it) }
+        activeStroke = null
+        pen = -1
+        scroller.forceFinished(true)
+        super.onDetachedFromWindow()
     }
 
     fun configure(mode: String, rgb: String, size: Float) {
@@ -193,7 +202,8 @@ internal class Reader(context: Context, pdf: PdfRenderer, key: String, start: In
                         max(1f, bounds.width() * (if (marker) 14f else thickness)/612f), .1f)
                     if (e.pointerCount == 1) predictor.record(e)
                     val id = live.startStroke(e, pen, brush)
-                    pending[id] = Origin(page,bounds)
+                    pending[id] = Origin(page,RectF(bounds))
+                    activeStroke = id
                 }
                 return true
             }
@@ -204,25 +214,29 @@ internal class Reader(context: Context, pdf: PdfRenderer, key: String, start: In
             if (action == MotionEvent.ACTION_CANCEL || i == -1 ||
                 (action == MotionEvent.ACTION_POINTER_UP && i == index && e.flags and MotionEvent.FLAG_CANCELED != 0)) {
                 if (!erasing) {
-                    live.cancelStroke(e,pen)
-                    current?.let { pending.remove(it) }
+                    activeStroke?.let { id ->
+                        live.cancelStroke(id, e)
+                        pending.remove(id)
+                    }
                 }
                 pen = -1
+                activeStroke = null
             } else if (action == MotionEvent.ACTION_MOVE) {
                 if (erasing) erase(e.getX(i),e.getY(i)) else {
                     val prediction = if (e.pointerCount == 1) {
                         predictor.record(e)
                         predictor.predict()
                     } else null
-                    live.addToStroke(e,pen, current!!,prediction)
-                    prediction?.recycle()
+                    try { activeStroke?.let { live.addToStroke(e,pen,it,prediction) } }
+                    finally { prediction?.recycle() }
                 }
             } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) && i == index) {
                 if (!erasing) {
                     if (e.pointerCount == 1) predictor.record(e)
-                    live.finishStroke(e,pen)
+                    activeStroke?.let { live.finishStroke(e,pen,it) }
                 }
                 pen = -1
+                activeStroke = null
             }
             return true
         }
@@ -234,7 +248,6 @@ internal class Reader(context: Context, pdf: PdfRenderer, key: String, start: In
         return true
     }
 
-    private val current get() = pending.keys.lastOrNull()
 
     // Normalized page coordinates let PDF.js apply CropBox and rotation on export.
     fun export(): JSONArray {

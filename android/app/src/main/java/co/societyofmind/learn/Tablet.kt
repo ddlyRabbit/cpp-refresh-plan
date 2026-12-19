@@ -48,7 +48,8 @@ class Tablet : Plugin() {
         val resolver = context.contentResolver
         val json = call.getBoolean("json",false) == true
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, if (json) "cpp-refresh-progress.json" else "Annotated book.pdf")
+            val supplied = call.getString("name")?.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_")?.take(160)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, if (json) "cpp-refresh-progress.json" else (supplied?.takeIf { it.endsWith(".pdf", true) } ?: "Annotated book.pdf"))
             put(MediaStore.MediaColumns.MIME_TYPE, if (json) "application/json" else "application/pdf")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -76,18 +77,24 @@ class Tablet : Plugin() {
         } catch (e: Exception) { call.reject("Android could not read this PDF",e); return }
         finally { incoming.delete() }
         activity.runOnUiThread {
+            var view: Reader? = null
             try {
                 check(reader == null && pdf.pageCount > 0)
-                val view = Reader(activity,pdf,call.getString("key")!!,call.getInt("page") ?: 0,
+                val created = Reader(activity,pdf,call.getString("key")!!,call.getInt("page") ?: 0,
                     { page, percent -> notifyListeners("position",JSObject().put("page",page).put("percent",percent)) },
                     { notifyListeners("edits", JSObject().put("dirty",reader?.dirty == true)) })
-                reader = view
+                view = created
+                place(created,call)
                 val parent = activity.findViewById<FrameLayout>(android.R.id.content)
-                parent.addView(view,FrameLayout.LayoutParams(1,1))
-                place(view,call)
+                parent.addView(created,created.layoutParams)
+                reader = created
                 call.resolve(JSObject().put("count",pdf.pageCount))
             } catch (e: Exception) {
-                if (reader == null) pdf.close()
+                if (view != null) {
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view.paper.close()
+                    if (reader === view) reader = null
+                } else pdf.close()
                 call.reject("Cannot display PDF",e)
             }
         }
@@ -111,6 +118,7 @@ class Tablet : Plugin() {
             try {
                 val action = call.getString("action")
                 if (view.busy && action != "resize") error("Finish the stroke first")
+                if (view.frozen && action !in setOf("resume", "resize")) error("PDF save is in progress")
                 when (action) {
                     "resize" -> place(view,call)
                     "jump" -> view.paper.jump(call.getInt("page")!!)
