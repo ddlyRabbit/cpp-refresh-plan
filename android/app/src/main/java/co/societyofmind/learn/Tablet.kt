@@ -35,14 +35,15 @@ class Tablet : Plugin() {
         if (!accepted) call.reject("That reading is not available.", "READ_LESSON_INVALID")
     }
 
-    private val catalogs=linkedMapOf<String,ByteArray>()
+    private data class CatalogTransfer(val bytes:ByteArray,val expiry:Long,var next:Int=0)
+    private val catalogs=linkedMapOf<String,CatalogTransfer>()
     private fun prepareCatalog(json:String):JSObject {
         val bytes=json.toByteArray(Charsets.UTF_8)
         require(bytes.isNotEmpty() && bytes.size<=CourseCatalogClient.MAX_BYTES)
         val id=java.util.UUID.randomUUID().toString()
         synchronized(catalogs){
             if(catalogs.size>=2)catalogs.remove(catalogs.keys.first())
-            catalogs[id]=bytes
+            catalogs[id]=CatalogTransfer(bytes,android.os.SystemClock.elapsedRealtime()+20_000L)
         }
         return JSObject().put("id",id).put("size",bytes.size)
     }
@@ -67,15 +68,27 @@ class Tablet : Plugin() {
             val id=call.getString("id")?:error("Missing catalog handle")
             val offset=call.getInt("offset")?:error("Missing offset")
             val part=synchronized(catalogs){
-                val bytes=catalogs[id]?:error("Catalog transfer expired")
-                require(offset in bytes.indices && offset % (32*1024)==0)
+                val transfer=catalogs[id]?:error("Catalog transfer expired")
+                if(android.os.SystemClock.elapsedRealtime()>transfer.expiry){
+                    catalogs.remove(id);error("Catalog transfer expired")
+                }
+                val bytes=transfer.bytes
+                require(offset==transfer.next && offset in bytes.indices) { "Unexpected catalog offset" }
                 val end=minOf(offset+32*1024,bytes.size)
                 val slice=bytes.copyOfRange(offset,end)
+                transfer.next=end
                 if(end==bytes.size)catalogs.remove(id)
                 slice
             }
-            call.resolve(JSObject().put("data",Base64.encodeToString(part,Base64.NO_WRAP)))
+            call.resolve(JSObject().put("offset",offset).put("data",Base64.encodeToString(part,Base64.NO_WRAP)))
         }catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun cancelCourseCatalog(call:PluginCall) {
+        val id=call.getString("id")
+        if(id!=null)synchronized(catalogs){catalogs.remove(id)}
+        call.resolve()
     }
 
     @PluginMethod

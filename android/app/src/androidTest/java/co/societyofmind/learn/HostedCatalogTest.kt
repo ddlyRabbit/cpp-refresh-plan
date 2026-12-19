@@ -19,6 +19,7 @@ class HostedCatalogTest {
     @Test fun sameInstallationDiscoversLessonAndCourseThenKeepsBothOffline() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val base=context.assets.open("public/course-catalog-bundled.json").bufferedReader().use { it.readText() }
+        val expected=JSONObject(base).getJSONArray("courses").length()+1
         fun fixture(title:String,second:Boolean):String {
             val snapshot=JSONObject(base)
             val courses=snapshot.getJSONArray("courses")
@@ -121,7 +122,7 @@ class HostedCatalogTest {
                       document.querySelector('.catalog-refresh-button').click();
                     })().catch(e=>window.catalogProblem=e.message);true
                 """)
-                waitFor("window.fixtureBCount===3 && window.fixtureBCacheCount===3")
+                waitFor("window.fixtureBCount===$expected && window.fixtureBCacheCount===$expected")
                 waitFor("document.querySelector('.course[href*=fixture-course]')")
                 js("document.querySelector('.course[href*=fixture-course]').click()")
                 waitFor("window.hostedCourse?.id==='fixture-course' && document.querySelector('.plan-action')")

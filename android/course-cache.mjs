@@ -75,19 +75,39 @@ export async function cachedCatalog(){
 }
 export async function readNativeCatalog(){
   const bridge=window.Capacitor.Plugins.Tablet;
-  const {id,size,json}=await bridge.fetchCourseCatalog();
-  // Browser-only test shims may provide JSON directly. Native uses bounded chunks.
-  if(typeof json==="string")return JSON.parse(json);
-  if(typeof id!=="string"||!Number.isSafeInteger(size)||size<1||size>MAX_CATALOG_BYTES)
-    throw new Error("Invalid course transfer");
-  const bytes=new Uint8Array(size),chunk=32*1024;
-  for(let offset=0;offset<size;offset+=chunk){
-    const {data}=await bridge.courseCatalogPart({id,offset});
-    const raw=atob(data);
-    if(raw.length!==Math.min(chunk,size-offset))throw new Error("Incomplete course transfer");
-    for(let i=0;i<raw.length;i++)bytes[offset+i]=raw.charCodeAt(i);
+  let id,closed=false,done=false,timer;
+  function cancel(){
+    if(typeof id==="string")void bridge.cancelCourseCatalog({id}).catch(()=>{});
   }
-  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  const read=(async()=>{
+    const handle=await bridge.fetchCourseCatalog();
+    id=handle.id;
+    if(closed){cancel();throw new Error("Course transfer expired");}
+    const size=handle.size;
+    if(typeof id!=="string"||!Number.isSafeInteger(size)||size<1||size>MAX_CATALOG_BYTES)
+      throw new Error("Invalid course transfer");
+    const bytes=new Uint8Array(size),chunk=32*1024;
+    for(let offset=0;offset<size;offset+=chunk){
+      const part=await bridge.courseCatalogPart({id,offset});
+      if(closed||part.offset!==offset||typeof part.data!=="string"||part.data.length>Math.ceil(chunk/3)*4)
+        throw new Error("Invalid course transfer order");
+      const raw=atob(part.data);
+      if(raw.length!==Math.min(chunk,size-offset))throw new Error("Incomplete course transfer");
+      for(let i=0;i<raw.length;i++)bytes[offset+i]=raw.charCodeAt(i);
+    }
+    const snapshot=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    done=true;
+    return snapshot;
+  })();
+  try{
+    return await Promise.race([read,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error("Course download timed out")),14000);
+    })]);
+  }finally{
+    clearTimeout(timer);
+    closed=true;
+    if(!done)cancel();
+  }
 }
 export function refreshCatalog(){
   if(pending)return pending;

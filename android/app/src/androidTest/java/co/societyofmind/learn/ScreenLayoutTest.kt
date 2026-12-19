@@ -102,8 +102,11 @@ class ScreenLayoutTest {
                 }
                 val layout=js("JSON.stringify({w:innerWidth,h:innerHeight,dpr:devicePixelRatio,scroll:document.documentElement.scrollWidth})")
                 Log.i("LayoutRegression", "$label viewport=$layout")
-                assertEquals("$label: browser must not shrink or clip layout horizontally", "true",
-                    js("Math.abs(innerWidth*devicePixelRatio-$nativeWidth)<8 && Math.abs(innerHeight*devicePixelRatio-$nativeHeight)<8 && document.documentElement.scrollWidth<=innerWidth+2"))
+                val expression="Math.abs(innerWidth*devicePixelRatio-$nativeWidth)<8 && Math.abs(innerHeight*devicePixelRatio-$nativeHeight)<8 && document.documentElement.scrollWidth<=innerWidth+2"
+                var result=js(expression)
+                // Retry a missing instrumentation callback only; a measured false is a real regression.
+                repeat(2){if(result=="timeout")result=js(expression)}
+                assertEquals("$label: browser must not shrink or clip layout horizontally", "true",result)
                 // Capture only synthetic guest views for visual CI review.
                 val context=InstrumentationRegistry.getInstrumentation().targetContext
                 val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()

@@ -49,8 +49,10 @@ const server=createServer(async(req,res)=>{
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
  try{
   const context=await browser.newContext({viewport:{width:412,height:867}});
-  await context.addInitScript(()=>{window.Capacitor={Plugins:{Tablet:{
-    fetchCourseCatalog:async()=>{const r=await fetch("/fixture"+(location.search.includes("stale")?"?stale=yes":location.search.includes("hold")?"?hold=yes":""));if(!r.ok)throw Error("Offline");return {json:await r.text()};},
+  await context.addInitScript(()=>{const handles=new Map();let next=0;window.Capacitor={Plugins:{Tablet:{
+    fetchCourseCatalog:async()=>{const r=await fetch("/fixture"+(location.search.includes("stale")?"?stale=yes":location.search.includes("hold")?"?hold=yes":""));if(!r.ok)throw Error("Offline");const bytes=new TextEncoder().encode(await r.text());const id=String(++next);handles.set(id,bytes);return {id,size:bytes.length};},
+    courseCatalogPart:async({id,offset})=>{const all=handles.get(id);const end=Math.min(all.length,offset+32768);const data=btoa(String.fromCharCode(...all.slice(offset,end)));if(end===all.length)handles.delete(id);return {offset:location.search.includes("chunkfail")?offset+1:offset,data};},
+    cancelCourseCatalog:async({id})=>{handles.delete(id);},
     offlineSession:async()=>{},versionInfo:async()=>({versionCode:1,versionName:"debug"}),offlineInfo:async()=>({entry:null})
   }}};});
   const page=await context.newPage();page.setDefaultTimeout(8000);
@@ -89,6 +91,8 @@ const server=createServer(async(req,res)=>{
   await newer.evaluate(async()=>await (await import("/course-cache.mjs")).refreshCatalog());
   release();
   assert.equal(await lag,"Updated B");
+  await newer.goto(url+"/test?chunkfail=1");
+  assert.equal(await newer.evaluate(async()=>{const m=await import("/course-cache.mjs");try{await m.refreshCatalog();return false;}catch(e){return e.message.includes("transfer order");}}),true);
   fixture=null;
   await page.goto(url+"/c++/index.html?course=fixture-course#/day/1");
   await page.waitForFunction(()=>window.PLAN.days[0].concepts[0].title==="Different course lesson");
