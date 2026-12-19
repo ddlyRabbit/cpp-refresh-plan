@@ -1361,7 +1361,7 @@
     switchTabletScope({}); if (tabletMode) { window.tabletOffline.session({}).catch(function(){}); }
     clearTimeout(pushTimer); syncing=false; syncAccount=null; pushInFlight=null; pushAccount=null; dirtyVersion++;
     acct = {}; cloudBooks = {}; saveAcct(); acctMsg = msg || ""; paintAcct();
-    if (location.hash === "#/settings") render();
+    if(!document.querySelector(".ink-reader"))render();
   }
   function bundle() { return { progress: state, books: bookMeta }; }
   function writeLocal() {
@@ -1392,7 +1392,7 @@
   }
   function rememberBase(revision,data){baseScope=tabletScope;baseCache={revision:revision,data:data};try{localStorage.setItem(baseKey(),JSON.stringify({revision:revision,data:data}));}catch(e){}}
   function stageTabletProgress(){
-    if(!tabletMode||!signedIn())return Promise.resolve();
+    if(!tabletMode||!signedIn()||acct.guestImport)return Promise.resolve();
     var session=acct,payload=snapshot(),known=baseline(),base=known?known.revision:(Number(acct.synced)||0);
     var task=tabletProgressTail.catch(function(){}).then(async function(){
       if(acct!==session)return;
@@ -1426,7 +1426,7 @@
         var head=normalized(remote.data),known=baseline(),submitted=snapshot();
         // Unknown pre-upgrade baseline: adopt clean remote, otherwise retain local
         // entries and merge additional remote entries without inventing deletions.
-        var payload=known?lib.mergeOfflineProgress(known.data,submitted,head):
+        var payload=session.guestImport?lib.mergeOfflineProgress(normalized(null),head,submitted):known?lib.mergeOfflineProgress(known.data,submitted,head):
           (session.dirty?lib.mergeOfflineProgress(normalized(null),submitted,head):head);
         payload=normalized(payload);
         var revision=remote.updated;
@@ -1443,12 +1443,12 @@
         var applied=normalized(lib.mergeOfflineProgress(submitted,snapshot(),payload));
         state=applied.progress;bookMeta=applied.books;
         writeLocal();rememberBase(revision,payload);
-        acct.synced=revision;acct.at=Date.now();acct.dirty=!lib.equalProgress(applied,payload);acct.first=false;
+        acct.synced=revision;acct.at=Date.now();acct.dirty=!lib.equalProgress(applied,payload);acct.first=false;acct.guestImport=false;
         saveAcct();acctMsg="";
         if(tabletMode){
-          await tabletProgressTail.catch(function(){});
-          if(acct!==session)return;
-          await window.tabletOffline.progressAck(owner,revision,payload,submitted).catch(function(){});
+          var ack=tabletProgressTail.catch(function(){}).then(function(){if(acct===session)return window.tabletOffline.progressAck(owner,revision,payload,submitted);});
+          tabletProgressTail=ack.catch(function(){});
+          await tabletProgressTail;
           if(acct!==session)return;
           if(acct.dirty)stageTabletProgress();
           window.tabletOffline.retry().catch(function(){});
@@ -1667,8 +1667,8 @@
           var guest=tabletScope==="guest"?snapshot().progress:null;
           switchTabletScope(b);
           var known=baseline(),imported=false;
-          if(guest&&(Object.keys(guest.checks).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy your guest study progress into this signed-in account? Your guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
-          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
+          if(guest&&(Object.keys(guest.checks).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy guest study progress into this account? Existing account values keep precedence. The guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
+          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, guestImport: imported, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
           if (tabletMode) tabletSession().catch(function(e){ toast("Offline sync setup: "+e.message,4500); });
           render(); return pull();
         })
