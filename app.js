@@ -952,7 +952,7 @@
         try { localStorage.setItem(old.marker,"1"); } catch(e) {}
       }
     }
-    if (signedIn() && (!record || record.state==="clean") && navigator.onLine!==false) {
+    if (signedIn() && (!record || (record.state==="clean"&&!record.inkJournal)) && navigator.onLine!==false) {
       try {
         var remote=await remoteBook(id,record && typeof AbortSignal.timeout==="function" ? AbortSignal.timeout(5000) : undefined);
         if (remote && (!record || remote.updated!==record.base)) {
@@ -1014,7 +1014,7 @@
         if (uploading[id]) throw new Error("Wait for the upload to finish first.");
         var source = await readBook(id, !window.tabletReader, tabletMode && !!window.tabletReader);
         if (!source.blob && !source.native) throw new Error("Add the PDF again from Books.");
-        var editor = await import("./annotate.mjs?v=34");
+        var editor = await import("./annotate.mjs?v=35");
         var savePdf = tabletMode ? async function(file,number) {
           var owner=await tabletSession();
           if (!source.native || source.native.owner!==owner || acct!==session) throw new Error("Account changed. Download your edits before reopening.");

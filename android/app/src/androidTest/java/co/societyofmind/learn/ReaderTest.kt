@@ -103,15 +103,15 @@ class ReaderTest {
                 }
             }
             draw(0f)
-            waitFor("document.querySelector('#save:enabled')")
-            js("document.querySelector('#save').click()")
+            waitFor("!document.querySelector('#save')")
             waitFor("window.verified===1")
             waitFor("document.querySelector('#close:enabled')")
             draw(60f)
-            waitFor("document.querySelector('#save:enabled')")
-            js("document.querySelector('#save').click()")
+            waitFor("!document.querySelector('#save')")
             waitFor("window.verified===2")
             waitFor("document.querySelector('#close:enabled')")
+            js("document.querySelector('#undo').click()")
+            waitFor("window.verified===1")
             js("document.querySelector('#close').click()")
             waitFor("!document.querySelector('.ink-reader')")
         }

@@ -126,6 +126,56 @@ internal class OfflineBooks(context: Context) {
         try { out.write(entry.json().toString().toByteArray(Charsets.UTF_8)); m.finishWrite(out) }
         catch(e: Exception) { m.failWrite(out); throw e }
     }
+    private fun journalFile(owner:String,book:String)=AtomicFile(File(folder(owner,book),"ink-journal.json"))
+    private fun journalBase(owner:String,book:String)=File(folder(owner,book),"ink-original.base")
+    private fun journalInternal(owner:String,book:String):JSONObject? {
+        val f=journalFile(owner,book)
+        return if(f.baseFile.exists())JSONObject(String(f.readFully(),Charsets.UTF_8)) else null
+    }
+    private fun writeJournal(owner:String,book:String,j:JSONObject){
+        val f=journalFile(owner,book); val out=f.startWrite()
+        try{out.write(j.toString().toByteArray(Charsets.UTF_8));f.finishWrite(out)}
+        catch(e:Exception){f.failWrite(out);throw e}
+    }
+    fun journalOpen(owner:String,book:String,generation:String):JSONObject=synchronized(lock){
+        activeOwner(owner)
+        val e=infoInternal(owner,book)?:error("Book not stored")
+        require(e.generation==generation)
+        val existing=journalInternal(owner,book)
+        if(existing!=null){
+            check(existing.getString("lineage")==e.lineage && journalBase(owner,book).isFile){"Pending ink belongs to another PDF revision; your edits are retained."}
+            return@synchronized existing
+        }
+        val base=journalBase(owner,book)
+        base.delete()
+        try{android.system.Os.link(pdf(e).absolutePath,base.absolutePath)}
+        catch(err:Exception){FileOutputStream(base).use{out->pdf(e).inputStream().use{it.copyTo(out)};out.fd.sync()}}
+        val j=JSONObject().put("lineage",e.lineage).put("size",base.length()).put("delta",JSONObject.NULL)
+        writeJournal(owner,book,j)
+        j
+    }
+    fun journalStage(owner:String,book:String,delta:JSONObject)=synchronized(lock){
+        // Completion is bound to the reader's original verified account, never
+        // the currently signed-in account's file. Refuse changes after sign-out.
+        activeOwner(owner)
+        val j=journalInternal(owner,book)?:error("Ink journal missing")
+        check(infoInternal(owner,book)?.lineage==j.getString("lineage"))
+        require(delta.toString().length<16*1024*1024){"Ink journal is too large"}
+        writeJournal(owner,book,j.put("delta",delta))
+    }
+    fun journalPart(owner:String,book:String,offset:Long):ByteArray=synchronized(lock){
+        activeOwner(owner);check(journalInternal(owner,book)!=null)
+        val f=journalBase(owner,book);require(offset>=0 && offset<f.length())
+        RandomAccessFile(f,"r").use{r->ByteArray(minOf(CHUNK.toLong(),f.length()-offset).toInt()).also{r.seek(offset);r.readFully(it)}}
+    }
+    fun journalClear(owner:String,book:String)=synchronized(lock){
+        activeOwner(owner)
+        journalFile(owner,book).delete()
+        journalBase(owner,book).delete()
+    }
+    fun journalPending(owner:String,book:String):Boolean=synchronized(lock){
+        activeOwner(owner); journalInternal(owner,book)!=null
+    }
     private fun cleanUp(entry: Entry) {
         folder(entry.owner,entry.book).listFiles()?.filter { it.name.endsWith(".pdf") && it.name!=entry.generation+".pdf" }
             ?.forEach { it.delete() }
@@ -135,6 +185,7 @@ internal class OfflineBooks(context: Context) {
         val old=infoInternal(owner,book)
         require(old?.generation==expected) { "This book changed on the tablet. Reopen before saving; your existing copy is safe." }
         require(mode in setOf("cache","local","annotate","replaceCloud"))
+        if(mode!="annotate")check(journalInternal(owner,book)==null){"Open and finish pending ink before replacing this PDF."}
         if (mode=="cache" && old!=null && old.state!="clean") error("Local PDF has unsynced changes")
         if (mode=="local" && old!=null && old.state in setOf("pending","auth","conflict"))
             error("Resolve the unsynced PDF before replacing it.")
@@ -169,6 +220,7 @@ internal class OfflineBooks(context: Context) {
         activeOwner(owner); require(owner!="guest" && base>=0)
         val old=infoInternal(owner,book) ?: error("Book not stored")
         require(old.generation==expected && old.size<=MAX_CLOUD)
+        check(journalInternal(owner,book)==null){"Open and finish pending ink first."}
         check("$owner/$book" !in active) { "Book is syncing; try again in a moment" }
         val next=old.copy(base=base,state="pending",lineage=randomId())
         writeMeta(next); next
@@ -177,6 +229,7 @@ internal class OfflineBooks(context: Context) {
         activeOwner(owner)
         val old=infoInternal(owner,book) ?: return@synchronized
         require(old.generation==expected)
+        check(journalInternal(owner,book)==null){"Open and finish pending ink first."}
         check("$owner/$book" !in active) { "Book is syncing; try again in a moment" }
         metadata(owner,book).delete()
         folder(owner,book).listFiles()?.filter { it.name.endsWith(".pdf") }?.forEach{it.delete()}

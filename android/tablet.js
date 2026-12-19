@@ -148,7 +148,6 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
       <button id="list" aria-pressed="false">Checklist</button>
       <strong></strong>
       <button id="download">Download</button>
-      <button id="save">Save PDF</button>
       <button id="close" aria-label="Close reader">✕</button>
     </header>
     <div class="ink-tools">
@@ -179,6 +178,7 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
   const control = (action,options={}) => plugin.control({action,...options});
   const showError = error => status.textContent = error.message;
   let dirty = false, busy = true, opened = false, current = page || 1, mode = "pen";
+  let saveTimer, saving=null, closing=false, sourceBlob, baseReady=false, journalError=null;
   const listeners = [];
   const bounds = () => {
     const {x,y,width,height} = paper.getBoundingClientRect();
@@ -188,23 +188,28 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
   const observer = new ResizeObserver(resize);
   function controls() {
     dialog.querySelectorAll("button,input").forEach(b => b.disabled = busy);
-    $("#save").disabled = busy || !save || !dirty;
     $("#prev").disabled = busy || current <= 1;
     $("#next").disabled = busy || current >= Number(input.max);
   }
   function cleanup() {
     opened = false;
+    clearTimeout(saveTimer);
+    document.removeEventListener('visibilitychange',pause);
     observer.disconnect();
     listeners.forEach(l => { l.remove().catch(()=>{}); });
     dialog.close();
     dialog.remove();
   }
   async function close() {
-    if (busy || (dirty && !confirm("Close without saving your latest marks?"))) return false;
-    try { await control("close"); }
-    catch (error) { showError(error); return false; }
-    cleanup();
-    return true;
+    if (busy || closing) return false;
+    closing=true;
+    try {
+      await flush();
+      await control("close");
+      cleanup();
+      return true;
+    }catch(error){showError(error);return false;}
+    finally{closing=false;}
   }
   const checklist = document.querySelector(".day .checklist");
   $("#list").hidden = !checklist;
@@ -253,39 +258,46 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
   input.onchange = () => jump(Math.round(input.valueAsNumber));
   input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
 
-  async function write(download) {
-    if (busy) return;
-    busy = true;
-    controls();
-    let saved = false, committed;
-    status.textContent = "Preparing PDF…";
-    try {
-      const {marks} = await control("export");
-      if (!blob) blob = await loadBlob();
-      const file = await editor.writeTabletInk(await pdfjs(),blob,marks,name);
-      if (download) {
-        await window.tabletDownload(file);
-        status.textContent = "PDF saved to Downloads.";
-      } else {
-        status.textContent = "Saving PDF on this tablet…";
-        status.textContent = await save(file,current) || "Saved.";
-        saved = true;
-        committed = file;
-        dirty = false;
-      }
-    } catch (error) { status.textContent = "Couldn’t save. " + error.message; }
-    finally {
-      try {
-        await control("resume",{saved});
-        // Reader now exports only strokes added after this committed base.
-        if(saved) blob=committed;
-      }catch(error){showError(error);}
-      busy = false;
-      controls();
-    }
+  function schedule(){
+    clearTimeout(saveTimer);
+    if(!baseReady || closing || !save)return;
+    saveTimer=setTimeout(()=>flush().catch(error=>{status.textContent="Auto-save pending. "+error.message;scheduleRetry();}),650);
   }
-  $("#save").onclick = () => write(false);
-  $("#download").onclick = () => write(true);
+  function scheduleRetry(){
+    clearTimeout(saveTimer);
+    if(opened&&!closing&&dirty)saveTimer=setTimeout(()=>flush().catch(error=>{showError(error);scheduleRetry();}),3000);
+  }
+  async function flush(){
+    clearTimeout(saveTimer);
+    if(!baseReady)return;
+    if(saving){await saving;if(dirty)return flush();return;}
+    if(!dirty)return;
+    if(!save)throw new Error("No local storage available. Download your annotated PDF.");
+    saving=(async()=>{
+      const {delta}=await control("snapshot");
+      status.textContent="Saving marks automatically…";
+      const file=await editor.writeTabletInk(await pdfjs(),sourceBlob,delta.marks,name,delta.deleted);
+      const result=await save(file,current);
+      await control("saved",{version:delta.version});
+      dirty=(await control("snapshot")).delta.version!==delta.version;
+      status.textContent=result || "Saved on this tablet.";
+      journalError=null;
+    })();
+    try{await saving;}finally{saving=null;}
+    if(dirty && !closing)schedule();
+    if(dirty && closing)return flush();
+  }
+  function pause(){ if(document.visibilityState==="hidden")flush().catch(showError); }
+  document.addEventListener('visibilitychange',pause);
+  $("#download").onclick=async()=>{
+    if(!baseReady)return;
+    try{
+      const {delta}=await control("snapshot");
+      const file=await editor.writeTabletInk(await pdfjs(),sourceBlob,delta.marks,name,delta.deleted);
+      await window.tabletDownload(file);
+      status.textContent="PDF saved to Downloads.";
+    }catch(error){showError(error);}
+  };
   controls();
   document.body.append(dialog);
   dialog.showModal();
@@ -298,25 +310,41 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
     }));
     listeners.push(await plugin.addListener("edits", event => {
       dirty = event.dirty;
-      if (dirty) status.textContent = save ? "Unsaved ink · Save PDF keeps your marks on this tablet." : "Download to keep your marks.";
-      else if (!busy) status.textContent = "No unsaved marks.";
+      if(event.journalError){journalError=event.journalError;status.textContent="Ink not yet durable · "+journalError;}
+      else if(dirty){status.textContent="Edits retained locally · Auto-save pending";schedule();}
+      else if(!busy&&!saving)status.textContent="All marks saved.";
       controls();
     }));
-    const {count} = stored ? await plugin.openStored({...bounds(),owner:stored.owner,book:stored.book,generation:stored.generation,key:stored.owner+"-"+id+"-"+name,page}) :
+    listeners.push(await plugin.addListener("inkPause",()=>flush().catch(showError)));
+    const {count,journal} = stored ? await plugin.openStored({...bounds(),owner:stored.owner,book:stored.book,generation:stored.generation,key:stored.owner+"-"+id+"-"+name,page}) :
       await transferThen(blob, () => plugin.open({...bounds(),key:id+"-"+name,page}));
+    opened=true;
+    if(journal?.delta){
+      const parts=[];
+      for(let offset=0;offset<journal.size;offset+=384*1024){
+        const {data}=await plugin.journalPart({owner:stored.owner,book:stored.book,offset});
+        const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+        if(bytes.length!==Math.min(384*1024,journal.size-offset))throw new Error("Incomplete ink recovery");
+        parts.push(bytes);
+      }
+      sourceBlob=new Blob(parts,{type:"application/pdf"});
+    }else sourceBlob=blob || await loadBlob();
+    const {readStoredMarks}=await import("/annotations.mjs");
+    const imported=await readStoredMarks(await pdfjs(),sourceBlob);
+    baseReady=true;
+    await control("loadMarks",{marks:imported,recovered:journal?.delta||undefined});
     opened = true;
     input.max = count;
     $("#count").textContent = "/ " + count;
     observer.observe(paper);
     busy = false;
     controls();
-    status.textContent = "Write with S Pen · Scroll and pinch with fingers" + (save ? " · Save PDF works offline" : " · Download to keep your marks");
+    status.textContent = "Write with S Pen · Marks save automatically";
+    if(dirty)schedule();
   } catch (e) {
     if (opened) await control("close").catch(()=>{});
     cleanup();
-    // Retain a working PDF.js reader for documents the platform renderer rejects.
-    if(!blob) blob = await loadBlob();
-    await editor.openReader(await pdfjs(),blob,page || 1,name,save);
+    throw new Error("Cannot open editable PDF. Existing ink is retained. "+e.message);
   }
 };
 

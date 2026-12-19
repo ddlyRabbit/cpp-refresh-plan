@@ -245,14 +245,18 @@ export async function openReader(lib, blob, start, name, save) {
 }
 
 // Convert native page-relative ink into the same vector format as the web reader.
-export async function writeTabletInk(lib, blob, marks, name) {
-  if (!marks.length) return new File([blob], name, {type:"application/pdf"});
+export async function writeTabletInk(lib, blob, marks, name, deleted=[]) {
+  if (!marks.length && !deleted.length) return new File([blob], name, {type:"application/pdf"});
   const pdf = await lib.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise;
   try {
     const permissions = await pdf.getPermissions();
     if (permissions && !permissions.includes(lib.PermissionFlag.MODIFY_ANNOTATIONS))
       throw new Error("This document restricts annotations.");
     const views = new Map();
+    for (const [i, mark] of deleted.entries()) {
+      if(!/^\d+R\d*$/.test(mark.id))throw new Error("Cannot erase a non-linked annotation");
+      pdf.annotationStorage.setValue("pdfjs_internal_editor_deleted_"+i,{id:mark.id,deleted:true,pageIndex:mark.page-1,popupRef:mark.popupRef||""});
+    }
     for (const [i, mark] of marks.entries()) {
       if (!views.has(mark.page)) {
         const page = await pdf.getPage(mark.page);
