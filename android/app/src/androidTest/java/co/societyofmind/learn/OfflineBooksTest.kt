@@ -54,23 +54,53 @@ class OfflineBooksTest {
         } finally { shelf.setSession("guest",null);source.delete() }
     }
 
+    private fun snapshot(checks:String,notes:String="{}",start:String="",off:String="[]",books:String="{}")=
+        JSONObject().put("progress",JSONObject().put("checks",JSONObject(checks)).put("notes",JSONObject(notes))
+            .put("start",start).put("off",org.json.JSONArray(off))).put("books",JSONObject(books))
+
+    @Test fun progressMergeMatchesSharedThreeWaySemantics() {
+        val base=snapshot("""{"done":1,"toggle":1}""","""{"old":"text","same":"base"}""","2026-01-01","""["2026-01-02"]""","""{"emc":{"name":"old"}}""")
+        val local=snapshot("""{"done":1,"own":1,"toggle":0}""","""{"same":"local"}""","2026-01-01","[]","""{"emc":{"name":"old"}}""")
+        val remote=snapshot("""{"done":1,"toggle":1,"other":1}""","""{"old":"edited","same":"remote","new":"note"}""","2026-01-03","""["2026-01-02","2026-01-04"]""","""{"emc":{"name":"new"}}""")
+        val expected=snapshot("""{"done":1,"own":1,"toggle":0,"other":1}""","""{"same":"local","new":"note"}""","2026-01-03","""["2026-01-04"]""","""{"emc":{"name":"new"}}""")
+        assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
+    }
+
+    @Test fun legacyDepthAggregateCannotResurrectAnExplicitUntick() {
+        val base=snapshot("""{"d1-depth-0":1,"d1-depth-emc:item:1":1,"d1-depth-emc:item:2":1}""")
+        val local=snapshot("""{"d1-depth-0":0,"d1-depth-emc:item:1":0,"d1-depth-emc:item:2":1}""")
+        val remote=snapshot("""{"d1-depth-0":1,"other":1}""")
+        val expected=snapshot("""{"d1-depth-0":0,"d1-depth-emc:item:1":0,"d1-depth-emc:item:2":1,"other":1}""")
+        assertTrue(ProgressMerge.equal(expected,ProgressMerge.merge(base,local,remote)))
+    }
+
     @Test fun progressSnapshotDoesNotClearNewerEdits() {
         val context=ApplicationProvider.getApplicationContext<Context>()
         val shelf=OfflineBooks(context)
         val owner=(System.currentTimeMillis()+1).toString()
         try {
             shelf.setSession(owner,"B".repeat(43))
-            val old=shelf.stageProgress(owner,20,JSONObject().put("progress",JSONObject().put("x",1)))
-            val newer=shelf.stageProgress(owner,20,JSONObject().put("progress",JSONObject().put("x",2)))
-            shelf.finishProgress(old,21,null)
+            val base=snapshot("{}")
+            val old=shelf.stageProgress(owner,20,snapshot("""{"x":1}"""),base)
+            val newer=shelf.stageProgress(owner,20,snapshot("""{"x":1,"y":1}"""),base)
+            val committed=snapshot("""{"x":1,"remote":1}""")
+            shelf.finishProgress(old,21,null,committed)
             val record=shelf.progress(owner)!!
             assertEquals(newer.generation,record.generation)
             assertEquals(21L,record.base)
             assertEquals("pending",record.state)
-            shelf.acknowledgeProgress(owner,old.payload,21)
-            assertEquals("pending",shelf.progress(owner)!!.state)
-            shelf.acknowledgeProgress(owner,newer.payload,22)
+            assertTrue(ProgressMerge.equal(committed,record.basePayload))
+            assertTrue(ProgressMerge.equal(snapshot("""{"x":1,"y":1,"remote":1}"""),record.payload))
+            // Still-stale WebView unticks x; the background-merged remote item survives.
+            val latest=shelf.stageProgress(owner,20,snapshot("""{"x":0,"y":1}"""),base)
+            assertTrue(ProgressMerge.equal(snapshot("""{"x":0,"y":1,"remote":1}"""),latest.payload))
+            assertEquals(21L,latest.base)
+            shelf.finishProgress(latest,22,null,latest.payload)
             assertEquals("clean",shelf.progress(owner)!!.state)
+            assertEquals(22L,shelf.progressInfo(owner).getLong("base"))
+            assertTrue(shelf.progressInfo(owner).getLong("lastSync")>0)
+            shelf.setSession("guest",null)
+            assertTrue(runCatching{shelf.progressInfo(owner)}.isFailure)
         } finally { shelf.setSession("guest",null) }
     }
 }
