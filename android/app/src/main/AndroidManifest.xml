@@ -1,11 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <application android:label="Society of Mind" android:icon="@drawable/layers"
+    <application android:label="@string/som_launcher_name" android:icon="@mipmap/som_launcher"
+        android:roundIcon="@mipmap/som_launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize"
+            android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|density|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

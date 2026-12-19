@@ -16,3 +16,44 @@
 
 .tablet-update-banner{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);width:max-content;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;background:var(--card,#fff);color:var(--text,#172334);border:1px solid #7b8794;box-shadow:0 4px 22px #0002}
 .tablet-update-card [role=status]{min-height:1.4em}
+
+/* APK-only compact layout. The same course remains fully readable on tablets,
+   with normal device font scaling and touch targets on smaller screens. */
+@media(max-width:600px), (max-height:500px) and (max-width:1000px){
+  :is(.library,.plan-page) .wrap{width:calc(100% - 24px)}
+  .library header .wrap,.plan-page .top-row{min-height:56px;padding-block:6px;gap:8px}
+  :is(.day-page,.tools-page) .top{position:static}
+  .plan-page .tabs{gap:4px 10px;flex-wrap:wrap}
+  .plan-page .tabs>a{min-height:44px;padding-block:10px}
+  .plan-page .home-link,.plan-page .acct-btn,.library .acct{min-height:44px}
+  .plan-page .pomo button{min-height:44px;min-width:44px}
+  .plan-page .pomo{margin-block:0}
+  .day-switch{margin-bottom:6px}
+  .day-switch label,:is(.day-page,.tools-page) .tabs .day-switch a,.day-switch>span{min-height:44px}
+  :is(.day-page,.tools-page) .tabs .day-switch a,.day-switch>span{width:44px}
+  .plan-page main.wrap{padding-block:12px 26px}
+  :is(.day-page,.tools-page) :is(.day-hero,.tool-hero){padding:16px;margin-bottom:14px}
+  .day-page .day-hero .day-meta{padding-top:0}
+  .day-page .day-hero{background-image:linear-gradient(90deg,#35316bf2,#35316bc9),var(--cpp-cover),url(/c++/alpine.webp)}
+  .day-page .day-hero h1{font-size:clamp(25px,5.5vw,30px);margin-bottom:12px}
+  .day-page .day{gap:12px}
+  .day-page .checklist .card{margin-bottom:14px}
+  .day-page .items>li,.day-page .sec-h{padding:12px;gap:10px}
+  .day-page .items li .open{width:44px;height:44px;flex:none}
+  .day-page .outline{padding:12px 14px}
+  .day-page .outline-toggle{min-height:44px}
+  .tablet-reader :is(header,.ink-tools){padding:4px 6px}
+  .tablet-reader .ink-tools{column-gap:8px;row-gap:4px;max-height:32dvh;overflow:auto}
+  .tablet-reader .ink-tools>div{flex-wrap:wrap;justify-content:center;max-width:100%;min-width:0}
+  .tablet-reader :is(button,input:not([type=checkbox])){min-width:44px;min-height:44px;padding-inline:6px}
+  .tablet-reader .ink-tools input[type=number]{width:4em;min-width:44px}
+  .tablet-reader .ink-tools input[type=range]{width:56px}
+}
+@media(max-width:600px){
+  .plan-hero h1{padding-top:min(9vw,40px)}
+  .library .hero{padding-block:18px}
+  .library .hero h1{font-size:clamp(28px,8vw,36px)}
+  .course .art{min-height:112px}
+  .course .body{padding:16px}
+  .course .tag,.course .stats{margin-bottom:14px}
+}

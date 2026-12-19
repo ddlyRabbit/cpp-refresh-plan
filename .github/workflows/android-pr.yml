@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: android
@@ -30,17 +30,53 @@ jobs:
           gradle-version: '8.14.3'
       - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs && node tests/annotation-import.mjs && node tests/offline-progress.mjs && node tests/progress-cas.mjs && node tests/updates.mjs && node ../worker/tests/progress-cas.mjs
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest :app:testDebugUnitTest
-      - name: Test on Android 16 without signing secrets
-        if: github.base_ref == 'main'
-        timeout-minutes: 18
+  emulator:
+    name: Android 16 / ${{ matrix.profile.name }}
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+          - {name: s8-ultra-landscape-240, size: 2960x1848, density: 240, suite: full}
+          - {name: s8-ultra-portrait-240, size: 1848x2960, density: 240, suite: reader}
+          - {name: s8-ultra-landscape-320, size: 2960x1848, density: 320, suite: layout}
+          - {name: phone-portrait, size: 1080x2400, density: 420, suite: reader}
+          - {name: phone-landscape, size: 2400x1080, density: 420, suite: layout}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - run: npm ci --ignore-scripts
+      - name: Test geometry, launcher and reader without signing secrets
+        timeout-minutes: 22
+        env:
+          PROFILE: ${{ matrix.profile.name }}
+          SCREEN_SIZE: ${{ matrix.profile.size }}
+          SCREEN_DENSITY: ${{ matrix.profile.density }}
+          SUITE: ${{ matrix.profile.suite }}
         run: |
           set -euo pipefail
           sudo chmod 666 /dev/kvm
-          # Give avdmanager and emulator the identical, explicit configuration.
+          ulimit -c 0
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
+          mkdir -p "$ANDROID_AVD_HOME" "$RUNNER_TEMP/layout"
           sdk_bin="$ANDROID_HOME/cmdline-tools/latest/bin"
           if [ ! -x "$sdk_bin/sdkmanager" ]; then
             sdkmanager_path=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
@@ -48,20 +84,62 @@ jobs:
             sdk_bin=$(dirname "$sdkmanager_path")
           fi
           export PATH="$sdk_bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
-          printf 'no\n' | "$sdk_bin/avdmanager" create avd -f -n tablet -p "$ANDROID_AVD_HOME/tablet.avd" -k "system-images;android-36;google_apis;x86_64"
-          test -s "$ANDROID_AVD_HOME/tablet.ini"
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx tablet
-          "$ANDROID_HOME/emulator/emulator" -avd tablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -skin 1920x1200 > "$RUNNER_TEMP/boot.log" 2>&1 &
+          timeout -k 5s 5m "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+          printf 'no\n' | timeout -k 5s 30s "$sdk_bin/avdmanager" create avd -f -n device -p "$ANDROID_AVD_HOME/device.avd" -k "system-images;android-36;google_apis;x86_64"
+          test -s "$ANDROID_AVD_HOME/device.ini"
+          config="$ANDROID_AVD_HOME/device.avd/config.ini"
+          sed -i -E '/^hw\.lcd\.(width|height|density)[[:space:]]*=/d' "$config"
+          printf '\nhw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' "${SCREEN_SIZE%x*}" "${SCREEN_SIZE#*x}" "$SCREEN_DENSITY" >> "$config"
+          export ANDROID_SERIAL=emulator-5554
+          device() { timeout -k 3s 10s adb -s "$ANDROID_SERIAL" "$@"; }
+          online() { [ "$(timeout -k 2s 4s adb -s "$ANDROID_SERIAL" get-state 2>/dev/null)" = device ]; }
+          cleanup() {
+            result=$?
+            trap - EXIT
+            set +e
+            tail -100 "$RUNNER_TEMP/boot.log"
+            cp "$RUNNER_TEMP/boot.log" "$RUNNER_TEMP/layout/emulator.log"
+            if online; then
+              device logcat -d -s LayoutRegression:I AndroidRuntime:E TestRunner:E chromium:E Capacitor/Console:E > "$RUNNER_TEMP/layout/device.log"
+              tail -100 "$RUNNER_TEMP/layout/device.log"
+              device pull /sdcard/Pictures/SoMLayout/ "$RUNNER_TEMP/layout/"
+              device emu kill
+            else
+              echo "::warning::No online emulator for ${PROFILE}; skipped device cleanup."
+            fi
+            kill -TERM "$emulator_pid" 2>/dev/null
+            exit "$result"
+          }
+          # Each profile boots at its own panel geometry; never hot-resize a running emulator.
+          "$ANDROID_HOME/emulator/emulator" -avd device -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -skin "$SCREEN_SIZE" > "$RUNNER_TEMP/boot.log" 2>&1 &
           emulator_pid=$!
-          trap 'tail -80 "$RUNNER_TEMP/boot.log" || true; adb logcat -d -s AndroidRuntime:E TestRunner:E chromium:E Capacitor/Console:E | tail -100 || true; adb emu kill || true' EXIT
-          for i in $(seq 1 90); do
-            kill -0 "$emulator_pid" || { echo "Emulator exited during startup"; exit 1; }
-            if adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -qx 1; then break; fi
+          trap cleanup EXIT
+          for i in $(seq 1 60); do
+            kill -0 "$emulator_pid" || { echo "::error::Emulator exited during startup for $PROFILE"; exit 1; }
+            if online && device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -qx 1; then break; fi
             sleep 3
           done
-          adb shell getprop sys.boot_completed | tr -d '\r' | grep -qx 1
-          adb shell wm size 1920x1200
-          adb shell wm density 240
-          adb shell input keyevent 82
-          gradle --console=plain :app:connectedDebugAndroidTest
+          online
+          device shell getprop sys.boot_completed | tr -d '\r' | grep -qx 1
+          device shell wm size | tr -d '\r' | grep -Fx "Physical size: $SCREEN_SIZE"
+          device shell wm density | tr -d '\r' | grep -Fx "Physical density: $SCREEN_DENSITY"
+          device shell input keyevent 82
+          args=()
+          case "$SUITE" in
+            full) ;;
+            reader) args+=(-Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest,co.societyofmind.learn.ReaderTest) ;;
+            layout) args+=(-Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest) ;;
+            *) exit 2 ;;
+          esac
+          timeout -k 10s 12m gradle --console=plain :app:connectedDebugAndroidTest "${args[@]}"
+          kill -0 "$emulator_pid"
+          online
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-layout-${{ matrix.profile.name }}
+          path: |
+            ${{ runner.temp }}/layout
+            android/app/build/reports/androidTests/connected/
+          if-no-files-found: warn
+          retention-days: 7
