@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: android
@@ -32,7 +32,7 @@ jobs:
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest :app:testDebugUnitTest
       - name: Test on Android 16 without signing secrets
         if: github.base_ref == 'main'
-        timeout-minutes: 32
+        timeout-minutes: 42
         run: |
           set -euo pipefail
           sudo chmod 666 /dev/kvm
@@ -61,10 +61,19 @@ jobs:
             sleep 3
           done
           adb shell getprop sys.boot_completed | tr -d '\r' | grep -qx 1
-          adb shell wm size 1920x1200
+          # Galaxy Tab S8 Ultra physical panel resolution, emulated Android logical density.
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          adb shell wm size 2960x1848
           adb shell wm density 240
           adb shell input keyevent 82
           gradle --console=plain :app:connectedDebugAndroidTest
+          # Same S8 Ultra geometry in portrait, and alternate logical display scaling.
+          adb shell wm size 1848x2960
+          gradle --console=plain :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest,co.societyofmind.learn.ReaderTest
+          adb shell wm size 2960x1848
+          adb shell wm density 320
+          gradle --console=plain :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest
           # Use phone-like physical dimensions/density and exercise native ink again.
           adb shell settings put system accelerometer_rotation 0
           adb shell settings put system user_rotation 0
