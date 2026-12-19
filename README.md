@@ -1,8 +1,29 @@
-# C++ refresher · 21-day draft
+# C++ refresher · 21-day learning plan
 
-The proposed 21-day plan offers paired concept routes, 48 original book anchors and 58 distinct external coding problems. Video candidates are not equivalent-by-default: missing and unverified video routes are separately disclosed and must not be treated as ready. The first-party Read pages are streamed from their canonical host on Android, not packaged in the APK.
+The plan has 55 concept rows with a Read route and a closest-match Watch route, 48 original book anchors and 58 distinct external coding problems. Read and Watch share one completion check per concept. The first-party Read pages are fetched from their canonical host on Android, not packaged in the APK.
 
-The draft retains conceptual robotics readings and references; practical robotics capstone integration is not represented as an equivalent replacement. See `CURRICULUM-DRAFT.md` for review blockers.
+## Watch coverage and known discrepancies
+
+Watch entries are **closest-match study aids, not guaranteed equivalents to Read or complete coverage of a concept**. Use Read for any part the video omits. Use the chapter or time window shown only as a navigation aid: a publisher chapter, transcript, or player timestamp is not proof of complete lesson alignment. Playback, embedding, regional availability and every suggested segment have not been independently verified. If playback or embedding fails, switch to Read. No new videos were produced.
+
+The [55-row source and evidence ledger](CURRICULUM-DRAFT.md#curated-row-ledger) lists the evidence or remaining verification limit for every topic. The following ten rows have a specific coverage discrepancy or replacement still to verify:
+
+| Day | Topic | Known limitation |
+| --- | --- | --- |
+| 2 | Class design and initialization | The selected videos only partly cover a worked class-invariant example. |
+| 5 | Lambdas and captured state | The capture-lifetime demonstration is partial. |
+| 7 | Hash tables | Removal and rehashing are only partly covered. |
+| 10 | Line/voxel traversal | The restricted lecture is excluded. The public visualization is a closest-match replacement whose alignment is unverified. |
+| 11 | Fixed step intuition | The worked fixed-step example is only partially covered. |
+| 12 | Threading, locks and condition variables | No complete concurrent-shutdown scenario has been verified across the selected material. |
+| 12 | Cancellation and join | The same shutdown scenario remains partial; this row's video is not a substitute for the full Read walkthrough. |
+| 14 | Timing principles | The main video supplies context; a worked runtime-timing example remains partial. |
+| 14 | Byte order | The video covers endianness, but not the full worked portable-binary-format example. |
+| 19 | Executors, QoS and DDS | Material spans separate sources; a single version-matched explanation of the full outcome is not verified. |
+
+## Curriculum scope
+
+The plan keeps conceptual robotics readings and references. It does not claim to reproduce the earlier practical integrated capstone or deliver equivalent outcomes. See the [practical-capstone mapping and limitations](CURRICULUM-DRAFT.md) for the affected days and what changed.
 
 ## Use it
 
