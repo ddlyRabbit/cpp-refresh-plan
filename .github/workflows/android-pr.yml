@@ -85,7 +85,7 @@ jobs:
           gradle --console=plain :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=co.societyofmind.learn.ScreenLayoutTest
           adb logcat -d -s LayoutRegression:I | tail -100
           mkdir -p "$RUNNER_TEMP/layout"
-          adb pull /sdcard/Android/data/co.societyofmind.learn.preview/files/layout/ "$RUNNER_TEMP/layout" || true
+          adb pull /sdcard/Pictures/SoMLayout/ "$RUNNER_TEMP/layout" || true
       - uses: actions/upload-artifact@v4
         if: always() && github.base_ref == 'main'
         with:

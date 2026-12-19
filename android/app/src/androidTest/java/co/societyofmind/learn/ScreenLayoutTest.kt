@@ -1,13 +1,14 @@
 package co.societyofmind.learn
 
+import android.content.ContentValues
 import android.graphics.Bitmap
+import android.provider.MediaStore
 import android.os.SystemClock
 import android.util.Log
 import android.view.WindowInsets
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
@@ -59,14 +60,22 @@ class ScreenLayoutTest {
                     js("Math.abs(innerWidth*devicePixelRatio-$nativeWidth)<8 && Math.abs(innerHeight*devicePixelRatio-$nativeHeight)<8 && document.documentElement.scrollWidth<=innerWidth+2"))
                 // Capture only synthetic guest views for visual CI review.
                 val context=InstrumentationRegistry.getInstrumentation().targetContext
-                val folder=context.getExternalFilesDir("layout")
-                if(folder!=null) {
-                    val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-                    if(bitmap!=null) try {
-                        val path=File(folder,"${nativeWidth}x${nativeHeight}-$label.png")
-                        path.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
-                    } finally { bitmap.recycle() }
-                }
+                val bitmap=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+                if(bitmap!=null) try {
+                    // Shared MediaStore survives Gradle's uninstall between screen profiles.
+                    val values=ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME,"${nativeWidth}x${nativeHeight}-$label.png")
+                        put(MediaStore.Images.Media.MIME_TYPE,"image/png")
+                        put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/SoMLayout")
+                        put(MediaStore.Images.Media.IS_PENDING,1)
+                    }
+                    val resolver=context.contentResolver
+                    val uri=resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values)
+                    if(uri!=null) {
+                        resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }
+                        resolver.update(uri,ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING,0) },null,null)
+                    }
+                } finally { bitmap.recycle() }
             }
             scenario.onActivity { it.bridge.webView.loadUrl("https://learn.societyofmind.co/") }
             waitFor("document.querySelector('.course[data-key]')")
