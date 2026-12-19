@@ -5,3 +5,206 @@ document.addEventListener("click", event => {
   event.stopImmediatePropagation();
   window.Capacitor.Plugins.Tablet.login().catch(error => alert(error.message));
 }, true);
+
+// Keep all navigation, synchronization and PDF serialization in the shared course.
+// Android owns the viewport, and sees neither account data nor cloud credentials.
+const tablet = () => window.Capacitor.Plugins.Tablet;
+async function transfer(blob) {
+  const chunkSize = 384 * 1024;
+  for (let offset = 0; offset < blob.size; offset += chunkSize) {
+    const data = await new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob.slice(offset,offset+chunkSize));
+    });
+    await tablet().chunk({offset,data});
+  }
+}
+
+window.tabletDownload = async (blob,json=false) => {
+  await transfer(blob);
+  await tablet().download({json});
+};
+
+window.tabletBack = () => {
+  const close = document.querySelector(".ink-reader #close, .day.open [aria-label='Close viewer']");
+  if (!close) return false;
+  close.click();
+  return true;
+};
+
+window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor}) => {
+  if (document.querySelector(".ink-reader")) return;
+  const plugin = tablet();
+  const dialog = document.createElement("dialog");
+  dialog.className = "ink-reader tablet-reader";
+  dialog.setAttribute("aria-label","PDF reader");
+  dialog.innerHTML = `
+    <header>
+      <button id="list" aria-pressed="false">Checklist</button>
+      <strong></strong>
+      <button id="download">Download</button>
+      <button id="save">Save PDF</button>
+      <button id="close" aria-label="Close reader">✕</button>
+    </header>
+    <div class="ink-tools">
+      <div>
+        <button data-mode="pen" aria-pressed="true">Pen</button>
+        <input aria-label="Ink color" type="color" value="#214bcb">
+        <input aria-label="Line thickness" type="range" min="0.6" max="4.2" step="0.2" value="1.8">
+        <button data-mode="highlight" aria-pressed="false">Highlight</button>
+        <button data-mode="erase" aria-pressed="false">Eraser</button>
+      </div>
+      <div><button id="undo">Undo</button><button id="redo">Redo</button></div>
+      <div>
+        <button id="prev" aria-label="Previous page">‹</button>
+        <input aria-label="Page number" type="number" min="1">
+        <span id="count"></span>
+        <button id="next" aria-label="Next page">›</button>
+        <button id="fit" aria-label="Fit to width">Fit</button>
+      </div>
+    </div>
+    <div class="reading-area">
+      <section hidden class="day-list"></section>
+      <div class="native-surface"></div>
+    </div>
+    <div role="status">Opening PDF…</div>`;
+  const $ = selector => dialog.querySelector(selector);
+  const paper = $(".native-surface"), list = $(".day-list"), status = $("[role=status]");
+  const input = $("input[type=number]");
+  const control = (action,options={}) => plugin.control({action,...options});
+  const showError = error => status.textContent = error.message;
+  let dirty = false, busy = true, opened = false, current = page || 1, mode = "pen";
+  const listeners = [];
+  const bounds = () => {
+    const {x,y,width,height} = paper.getBoundingClientRect();
+    return {x,y,width,height,viewport:innerWidth};
+  };
+  const resize = () => { if (opened) control("resize",bounds()).catch(showError); };
+  const observer = new ResizeObserver(resize);
+  function controls() {
+    dialog.querySelectorAll("button,input").forEach(b => b.disabled = busy);
+    $("#save").disabled = busy || !save || !dirty;
+    $("#prev").disabled = busy || current <= 1;
+    $("#next").disabled = busy || current >= Number(input.max);
+  }
+  function cleanup() {
+    opened = false;
+    observer.disconnect();
+    listeners.forEach(l => l.remove());
+    dialog.close();
+    dialog.remove();
+  }
+  async function close() {
+    if (busy || (dirty && !confirm("Close without saving your latest marks?"))) return false;
+    try { await control("close"); }
+    catch (error) { showError(error); return false; }
+    cleanup();
+    return true;
+  }
+  const checklist = document.querySelector(".day .checklist");
+  $("#list").hidden = !checklist;
+  if (checklist) {
+    // Mirror the day controls without moving the original checklist out of its layout.
+    for (const section of checklist.querySelectorAll(".sec")) {
+      const heading = document.createElement("h3");
+      heading.textContent = section.querySelector("h2").textContent;
+      list.append(heading);
+      for (const item of section.querySelectorAll("li[data-k]")) {
+        const row = document.createElement("div");
+        const original = item.querySelector("input");
+        const check = original.cloneNode();
+        check.checked = original.checked;
+        check.onchange = () => { if (check.checked !== original.checked) original.click(); };
+        const text = document.createElement("button");
+        text.textContent = item.querySelector(".txt").innerText;
+        text.onclick = async () => { if (await close()) item.querySelector(".open").click(); };
+        row.append(check,text);
+        list.append(row);
+      }
+    }
+    $("#list").onclick = () => {
+      list.hidden = !list.hidden;
+      $("#list").setAttribute("aria-pressed",!list.hidden);
+      resize();
+    };
+    if (innerWidth >= 1100) $("#list").click();
+  }
+  $("strong").textContent = name;
+  $("#close").onclick = close;
+  dialog.oncancel = event => { event.preventDefault(); close(); };
+  function configure() {
+    control("pen",{tool:mode,color:$("input[type=color]").value,size:+$("input[type=range]").value}).catch(showError);
+  }
+  dialog.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+    mode = b.dataset.mode;
+    dialog.querySelectorAll("[data-mode]").forEach(other => other.setAttribute("aria-pressed",other === b));
+    configure();
+  });
+  $("input[type=color]").onchange = $("input[type=range]").onchange = configure;
+  for (const action of ["undo","redo","fit"]) $("#"+action).onclick = () => control(action).catch(showError);
+  const jump = number => control("jump",{page:Math.max(1, Math.min(+input.max,number || current))}).catch(showError);
+  $("#prev").onclick = () => jump(current-1);
+  $("#next").onclick = () => jump(current+1);
+  input.onchange = () => jump(Math.round(input.valueAsNumber));
+  input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
+
+  async function write(download) {
+    if (busy) return;
+    busy = true;
+    controls();
+    let saved = false;
+    status.textContent = "Preparing PDF…";
+    try {
+      const {marks} = await control("export");
+      const file = await editor.writeTabletInk(await pdfjs(),blob,marks,name);
+      if (download) {
+        await window.tabletDownload(file);
+        status.textContent = "PDF saved to Downloads.";
+      } else {
+        status.textContent = "Saving PDF to your account…";
+        status.textContent = await save(file,current) || "Saved to your account.";
+        saved = true;
+        dirty = false;
+      }
+    } catch (error) { status.textContent = "Couldn’t save. " + error.message; }
+    finally {
+      await control("resume",{saved}).catch(showError);
+      busy = false;
+      controls();
+    }
+  }
+  $("#save").onclick = () => write(false);
+  $("#download").onclick = () => write(true);
+  controls();
+  document.body.append(dialog);
+  dialog.showModal();
+  try {
+    listeners.push(await plugin.addListener("position", ({page,percent}) => {
+      current = page;
+      if (document.activeElement !== input) input.value = page;
+      $("#fit").textContent = percent === 100 ? "Fit" : percent+"%";
+      controls();
+    }));
+    listeners.push(await plugin.addListener("edits", event => {
+      dirty = event.dirty;
+      if (dirty) status.textContent = save ? "Unsaved ink · Save PDF updates your account." : "Download to keep your marks.";
+      else if (!busy) status.textContent = "No unsaved marks.";
+      controls();
+    }));
+    await transfer(blob);
+    const {count} = await plugin.open({...bounds(),key:id + "-" + name, page});
+    opened = true;
+    input.max = count;
+    $("#count").textContent = "/ " + count;
+    observer.observe(paper);
+    busy = false;
+    controls();
+    status.textContent = "Write with S Pen · Scroll and pinch with fingers" + (save ? "" : " · Sign in before editing to sync");
+  } catch (e) {
+    cleanup();
+    // Retain a working PDF.js reader for documents the platform renderer rejects.
+    await editor.openReader(await pdfjs(),blob,page || 1,name,save);
+  }
+};

@@ -243,3 +243,29 @@ export async function openReader(lib, blob, start, name, save) {
     observer.observe(scroll);
   } catch (e) { close(); throw e; }
 }
+
+// Convert native page-relative ink into the same vector format as the web reader.
+export async function writeTabletInk(lib, blob, marks, name) {
+  if (!marks.length) return new File([blob], name, {type:"application/pdf"});
+  const pdf = await lib.getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise;
+  try {
+    const permissions = await pdf.getPermissions();
+    if (permissions && !permissions.includes(lib.PermissionFlag.MODIFY_ANNOTATIONS))
+      throw new Error("This document restricts annotations.");
+    const views = new Map();
+    for (const [i, mark] of marks.entries()) {
+      if (!views.has(mark.page)) {
+        const page = await pdf.getPage(mark.page);
+        views.set(mark.page, page.getViewport({scale:1}));
+      }
+      const view = views.get(mark.page);
+      const points = [];
+      for (let j = 0; j < mark.points.length; j += 2)
+        points.push(...view.convertToPdfPoint(mark.points[j]*view.width, mark.points[j+1]*view.height));
+      if (points.length === 2) points.push(points[0]+0.01, points[1]);
+      const record = inkRecord(lib, {...mark, points, thickness:mark.width*view.width});
+      pdf.annotationStorage.setValue("pdfjs_internal_editor_"+i, record);
+    }
+    return new File([await pdf.saveDocument()], name, {type:"application/pdf"});
+  } finally { await pdf.destroy(); }
+}

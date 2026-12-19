@@ -1,0 +1,15 @@
+.tablet-reader .reading-area{flex:1;min-height:0;display:flex;gap:1px}
+.tablet-reader .native-surface{flex:1}
+.tablet-reader .day-list{width:clamp(240px,27vw,420px);overflow:auto;padding:0 12px 16px;overscroll-behavior:contain}
+.tablet-reader .day-list div{display:flex;align-items:start;gap:8px;background:var(--card);padding:12px 10px;border-bottom:1px solid var(--line)}
+.tablet-reader .day-list input{flex:none}
+.tablet-reader .day-list button{color:var(--ink2);text-align:left;font:inherit;box-shadow:none;height:auto;padding:0;border:0;background:none;overflow-wrap:anywhere}
+.tablet-reader .day-list input:checked+button{color:var(--mute);text-decoration:line-through}
+.tablet-reader .day-list h3{color:var(--accent);font-size:15px}
+.tablet-reader .ink-tools input[type=range]{width:84px;border:0;box-shadow:none;accent-color:var(--action);padding:0}
+.tablet-reader button[hidden]{display:none}
+.tablet-reader :is(header,.ink-tools){padding-block:6px}
+@media(max-width:680px){
+  .tablet-reader #list,.tablet-reader .day-list{display:none}
+  .tablet-reader .ink-tools input[type=range]{width:52px}
+}

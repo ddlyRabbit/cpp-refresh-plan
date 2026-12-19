@@ -16,9 +16,10 @@ writeFileSync(assets+'capacitor.config.json', JSON.stringify({
   loggingBehavior:'none'
 }));
 cpSync('tablet.js',root+'tablet.js');
+cpSync('tablet.css',root+'tablet.css');
 function bundle(html) {
   return html.replaceAll('/c++/#','/c++/index.html#').replaceAll('href="/c++/"','href="/c++/index.html"')
-    .replace('</head>','<script src="/tablet.js"></script></head>');
+    .replace('</head>','<link rel="stylesheet" href="/tablet.css"><script src="/tablet.js"></script></head>');
 }
 writeFileSync(root+'index.html',bundle(homePage()));
 writeFileSync(course+'index.html',bundle(readFileSync('../index.html','utf8')));

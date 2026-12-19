@@ -822,7 +822,7 @@
         if (remote && (!blob || rev.result !== remote.updated)) {
           if (blob && rev.result === "local") {
             if (editing) throw new Error("Sync your local replacement from Books before editing.");
-            return { blob: blob };
+            return { blob: blob, revision: 0 };
           }
           var fresh = await cloudGetBook(id);
           await cacheBook(id, fresh, remote.updated);
@@ -830,6 +830,7 @@
         }
       } catch (error) {
         if (editing) throw error;
+        remote = { updated: typeof rev.result === "number" ? rev.result : 0 };
         toast(blob ? "Offline copy · couldn’t check for updates." : error.message, 5000);
       }
     }
@@ -844,10 +845,10 @@
       var session = acct;
       try {
         if (uploading[id]) throw new Error("Wait for the upload to finish first.");
-        var source = await readBook(id, true);
+        var source = await readBook(id, !window.tabletReader);
         if (!source.blob) throw new Error("Add the PDF again from Books.");
         var editor = await import("./annotate.mjs?v=34");
-        await editor.openReader(await pdfjs(), source.blob, page, source.name || bookMeta[id].name,
+        var savePdf =
           signedIn() ? async function (file, number) {
             if (!signedIn() || acct !== session) throw new Error("Sign in again to save.");
             if (file.size > MAX_UPLOAD) throw new Error("PDF exceeds 100 MB. Download it to keep your edits.");
@@ -863,7 +864,13 @@
             if (refresh) refresh(urls[id] = URL.createObjectURL(file), number);
             try { await cacheBook(id, file, saved.updated); bookPlaceAll(); }
             catch (e) { return "Saved to your account. Device cache full."; }
-          } : null);
+          } : null;
+        var name = source.name || bookMeta[id].name;
+        if (window.tabletReader) {
+          await window.tabletReader({id: id, blob: source.blob, page: page, name: name, save: savePdf, pdfjs: pdfjs, editor: editor});
+        } else {
+          await editor.openReader(await pdfjs(), source.blob, page, name, savePdf);
+        }
       } catch (error) { toast("Couldn’t open PDF. " + error.message, 6500); }
       finally { button.disabled = false; }
     };
@@ -913,6 +920,7 @@
   function openRef(b, key, show) {
     var f = pageOf(b, key);
     if (!bookMeta[b] || !f) { location.hash = "#/books"; return; }
+    if (window.tabletReader) { inkButton(b, f.p).click(); return; }
     bookURL(b).then(function (u) {
       if (!u) { location.hash = "#/books"; return; }
       var href = u + "#page=" + f.p;
@@ -991,7 +999,9 @@
             if (signedIn() && cloudBooks[b.id]) cloudDeleteBook(b.id);
           });
         });
-        row.appendChild(inkButton(b.id, 1)); row.appendChild(again); row.appendChild(rm);
+        var read = inkButton(b.id, window.tabletReader ? 0 : 1);
+        if (window.tabletReader) read.textContent = "Read & annotate";
+        row.appendChild(read); row.appendChild(again); row.appendChild(rm);
         var nf = refs.filter(function (r) { return m.pages[r.key]; }).length;
         var nb = refs.filter(function (r) { return m.pages[r.key] && m.pages[r.key].how === "bookmark"; }).length;
         var nq = refs.filter(function (r) { return m.pages[r.key] && !m.pages[r.key].ok; }).length;
@@ -1117,6 +1127,11 @@
     var exp = el("button", { "class": "btn" }, "Export progress");
     exp.addEventListener("click", function () {
       var blob = new Blob([JSON.stringify(state, null, 1)], { type: "application/json" });
+      if (window.tabletDownload) {
+        window.tabletDownload(blob, true).then(function () { toast("Progress saved to Downloads.", 3000); })
+          .catch(function (error) { toast(error.message, 5000); });
+        return;
+      }
       var a = el("a", { href: URL.createObjectURL(blob), download: "cpp-refresh-progress.json" });
       document.body.appendChild(a); a.click(); a.remove();
     });
