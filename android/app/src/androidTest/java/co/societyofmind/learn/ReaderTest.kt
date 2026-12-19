@@ -18,6 +18,53 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ReaderTest {
+    @Test fun selectedWatchClipsOpenInPackagedCourse() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun js(expr: String): String {
+                val result = ArrayBlockingQueue<String>(1)
+                scenario.onActivity { it.bridge.webView.evaluateJavascript(expr) { value -> result.offer(value) } }
+                return result.poll(4, TimeUnit.SECONDS) ?: "timeout"
+            }
+            fun waitFor(expr: String) {
+                repeat(100) {
+                    if (js("Boolean($expr)") == "true") return
+                    SystemClock.sleep(150)
+                }
+                fail("Missing packaged Watch state: $expr")
+            }
+            waitFor("document.querySelector('.course[data-key]')")
+            js("document.querySelector('.course[data-key]').click()")
+            waitFor("document.querySelector('.plan-action')")
+            // Inspect generated embed URLs without depending on YouTube or emulator networking.
+            js("""
+                (() => {
+                  const set = Element.prototype.setAttribute;
+                  Element.prototype.setAttribute = function(name, value) {
+                    if (this.tagName==='IFRAME' && name==='src' && value.startsWith('https://www.youtube.com/embed/')) {
+                      set.call(this,'data-watch-test-src',value);
+                      value='about:blank';
+                    }
+                    return set.call(this,name,value);
+                  };
+                  location.hash='#/day/2';
+                })()
+            """)
+            val button = """document.querySelector('[aria-label="Watch Class design and initialization"]')"""
+            waitFor(button)
+            js("${button}.click()")
+            waitFor("document.querySelector('iframe[data-watch-test-src]')?.dataset.watchTestSrc.endsWith('/DIZkD_-9_J8?rel=0&autoplay=1&start=0&end=2061')")
+            waitFor("${button}.closest('li').querySelectorAll('input[type=checkbox]').length===1 && !document.querySelector('.watch-sequence')")
+            js("location.hash='#/day/5'")
+            val chapters = """document.querySelector('[aria-label="Watch Containers and complexity"]')"""
+            waitFor(chapters)
+            js("${chapters}.click()")
+            waitFor("document.querySelectorAll('.watch-sequence li').length===2")
+            js("document.querySelectorAll('.watch-sequence button')[1].click()")
+            waitFor("document.querySelector('iframe[data-watch-test-src]')?.dataset.watchTestSrc.endsWith('/ZMUKa2kWtTk?rel=0&autoplay=1&start=2731&end=3521')")
+            waitFor("${chapters}.closest('li').querySelectorAll('input[type=checkbox]').length===1")
+        }
+    }
+
     @Test fun libraryCourseReaderAndInk() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun js(expr: String): String {

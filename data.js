@@ -24,13 +24,13 @@ window.PLAN = {
        "url": "https://www.learncpp.com/cpp-tutorial/introduction-to-the-compiler-linker-and-libraries/"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=SfGuIVzE_Os",
-     "watchTitle": "Cherno: How C++ works",
-     "watchOptions": [
-      {
-       "title": "Cherno: How C++ works",
-       "url": "https://www.youtube.com/watch?v=SfGuIVzE_Os"
-      },
+     "watch": "https://www.youtube.com/watch?v=3tIqpEmWMLI",
+     "watchTitle": "Compiler → Linker",
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Compiler",
        "url": "https://www.youtube.com/watch?v=3tIqpEmWMLI"
@@ -39,12 +39,7 @@ window.PLAN = {
        "title": "Linker",
        "url": "https://www.youtube.com/watch?v=H4s55GgAg0I"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "CMake/CTest",
@@ -59,25 +54,25 @@ window.PLAN = {
        "url": "https://cmake.org/cmake/help/latest/guide/tutorial/Testing%20and%20CTest.html"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=MRcztiUS7Uk&t=180s",
-     "watchTitle": "Matthew Early CTest 03:00–41:27",
-     "watchOptions": [
-      {
-       "title": "Matthew Early CTest 03:00–41:27",
-       "url": "https://www.youtube.com/watch?v=MRcztiUS7Uk&t=180s"
-      },
+     "watch": "https://www.youtube.com/watch?v=7YcbaupsY8I",
+     "watchTitle": "CMake setup → CTest",
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "CMake setup",
        "url": "https://www.youtube.com/watch?v=7YcbaupsY8I"
+      },
+      {
+       "title": "CTest",
+       "url": "https://www.youtube.com/watch?v=MRcztiUS7Uk&t=180s",
+       "range": "03:00–41:27",
+       "start": 180,
+       "end": 2487
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "03:00–41:27"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "GDB and ASan",
@@ -97,22 +92,17 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=MTkDTjdDP3c",
-     "watchTitle": "Shah GDB Masterclass",
-     "watchOptions": [
-      {
-       "title": "Shah GDB Masterclass",
-       "url": "https://www.youtube.com/watch?v=MTkDTjdDP3c"
-      },
-      {
-       "title": "Pitfalls of Pointers",
-       "url": "https://www.youtube.com/watch?v=DblCoI8oAfQ"
-      }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
+     "watchTitle": "Shah: GDB masterclass",
+     "watchStatus": "partial",
+     "watchEvidence": "This selection is for GDB. Use Read for AddressSanitizer.",
      "slug": "01-debugging-and-sanitizers",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Shah: GDB masterclass",
+       "url": "https://www.youtube.com/watch?v=MTkDTjdDP3c"
+      }
+     ]
     }
    ],
    "topics": [],
@@ -174,23 +164,21 @@ window.PLAN = {
        "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rc-ctor"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=motLOioLJfg",
-     "watchTitle": "Iglberger class design, context lecture",
-     "watchOptions": [
-      {
-       "title": "Iglberger class design, context lecture",
-       "url": "https://www.youtube.com/watch?v=motLOioLJfg"
-      },
-      {
-       "title": "Cherno initializer lists",
-       "url": "https://www.youtube.com/watch?v=1nfuYMXjZsA"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=DIZkD_-9_J8",
+     "watchTitle": "Class design and invariants",
      "watchStatus": "partial",
-     "watchEvidence": "Class-invariant worked example partial",
-     "watchTiming": [],
+     "watchEvidence": "Use Read for member-initialization order.",
      "slug": "02-class-invariants",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Class design and invariants",
+       "url": "https://www.youtube.com/watch?v=DIZkD_-9_J8",
+       "range": "00:00–34:21",
+       "start": 0,
+       "end": 2061
+      }
+     ]
     },
     {
      "title": "RAII and Rule of Zero",
@@ -211,17 +199,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=7Qgd9B1KuMQ",
      "watchTitle": "O'Dwyer resource management",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "O'Dwyer resource management",
        "url": "https://www.youtube.com/watch?v=7Qgd9B1KuMQ"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -292,17 +279,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=St0MNEU5b0o",
      "watchTitle": "Iglberger Part 1",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Iglberger Part 1",
        "url": "https://www.youtube.com/watch?v=St0MNEU5b0o"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Special members and guarantees",
@@ -321,26 +307,25 @@ window.PLAN = {
        "url": "https://www.learncpp.com/cpp-tutorial/exception-specifications-and-noexcept/"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=0ojB8c0xUd8&t=1340s",
-     "watchTitle": "Iglberger Exceptions 22:20–57:24",
-     "watchOptions": [
-      {
-       "title": "Iglberger Exceptions 22:20–57:24",
-       "url": "https://www.youtube.com/watch?v=0ojB8c0xUd8&t=1340s",
-       "evidence": "Actual player 1:01:44, transcript selected interval verified"
-      },
-      {
-       "title": "Fertig copy/move/noexcept",
-       "url": "https://www.youtube.com/watch?v=knEaMpytRMA"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=knEaMpytRMA",
+     "watchTitle": "Fertig: copy, move and noexcept → Iglberger: exception guarantees",
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "22:20–57:24"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Fertig: copy, move and noexcept",
+       "url": "https://www.youtube.com/watch?v=knEaMpytRMA"
+      },
+      {
+       "title": "Iglberger: exception guarantees",
+       "url": "https://www.youtube.com/watch?v=0ojB8c0xUd8&t=1340s",
+       "range": "22:20–57:24",
+       "start": 1340,
+       "end": 3444
+      }
+     ]
     }
    ],
    "topics": [],
@@ -433,17 +418,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=wJ1L2nSIV1s",
      "watchTitle": "Cherno storage walkthrough",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Cherno storage walkthrough",
        "url": "https://www.youtube.com/watch?v=wJ1L2nSIV1s"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Unique/shared/weak ownership",
@@ -467,22 +451,17 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=YokY6HzLkXs",
-     "watchTitle": "Olsen smart pointers",
-     "watchOptions": [
-      {
-       "title": "Olsen smart pointers",
-       "url": "https://www.youtube.com/watch?v=YokY6HzLkXs"
-      },
-      {
-       "title": "Shah weak pointers",
-       "url": "https://www.youtube.com/watch?v=dNaQoz1jCCg"
-      }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
+     "watchTitle": "Olsen: smart pointers",
+     "watchStatus": "partial",
+     "watchEvidence": "Use Read to check weak ownership details; coverage in this selection has not been verified.",
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Olsen: smart pointers",
+       "url": "https://www.youtube.com/watch?v=YokY6HzLkXs"
+      }
+     ]
     }
    ],
    "topics": [],
@@ -571,22 +550,27 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=ZMUKa2kWtTk",
-     "watchTitle": "Grimm containers 00:00–37:37 + 45:31–58:41",
-     "watchOptions": [
-      {
-       "title": "Grimm containers 00:00–37:37 + 45:31–58:41",
-       "url": "https://www.youtube.com/watch?v=ZMUKa2kWtTk",
-       "evidence": "50:47 selected transcript interval"
-      }
-     ],
+     "watchTitle": "Grimm containers · chapter 1 → Grimm containers · chapter 2",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "00:00–37:37",
-      "45:31–58:41"
-     ],
      "slug": "05-container-selection",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Grimm containers · chapter 1",
+       "url": "https://www.youtube.com/watch?v=ZMUKa2kWtTk",
+       "range": "00:00–37:37",
+       "start": 0,
+       "end": 2257
+      },
+      {
+       "title": "Grimm containers · chapter 2",
+       "url": "https://www.youtube.com/watch?v=ZMUKa2kWtTk&t=2731s",
+       "range": "45:31–58:41",
+       "start": 2731,
+       "end": 3521
+      }
+     ]
     },
     {
      "title": "Iterators and algorithms",
@@ -606,22 +590,27 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=26aW6aBVpk0",
-     "watchTitle": "Josuttis iterators 00:00–25:42 + 33:46–47:52",
-     "watchOptions": [
-      {
-       "title": "Josuttis iterators 00:00–25:42 + 33:46–47:52",
-       "url": "https://www.youtube.com/watch?v=26aW6aBVpk0",
-       "evidence": "39:48 selected transcript interval"
-      }
-     ],
+     "watchTitle": "Josuttis iterators · chapter 1 → Josuttis iterators · chapter 2",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "00:00–25:42",
-      "33:46–47:52"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Josuttis iterators · chapter 1",
+       "url": "https://www.youtube.com/watch?v=26aW6aBVpk0",
+       "range": "00:00–25:42",
+       "start": 0,
+       "end": 1542
+      },
+      {
+       "title": "Josuttis iterators · chapter 2",
+       "url": "https://www.youtube.com/watch?v=26aW6aBVpk0&t=2026s",
+       "range": "33:46–47:52",
+       "start": 2026,
+       "end": 2872
+      }
+     ]
     },
     {
      "title": "Lambdas and captured state",
@@ -636,19 +625,21 @@ window.PLAN = {
        "url": "https://andreasfertig.com/blog/2020/11/under-the-covers-of-cpp-lambdas-part-2-captures-captures-captures/"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=IgNUBw3vcO4",
-     "watchTitle": "Josuttis lambdas, language-evolution context",
-     "watchOptions": [
-      {
-       "title": "Josuttis lambdas, language-evolution context",
-       "url": "https://www.youtube.com/watch?v=IgNUBw3vcO4"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=3jCOwajNch0",
+     "watchTitle": "Lambdas and captures",
      "watchStatus": "partial",
-     "watchEvidence": "Capture lifetime demonstration partial",
-     "watchTiming": [],
+     "watchEvidence": "Use Read to check capture lifetime and dangling-reference cases.",
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Lambdas and captures",
+       "url": "https://www.youtube.com/watch?v=3jCOwajNch0",
+       "range": "00:00–40:30",
+       "start": 0,
+       "end": 2430
+      }
+     ]
     }
    ],
    "topics": [],
@@ -753,19 +744,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=VNJ4wiuxJM4",
      "watchTitle": "Fertig Templates Part 1, 1:04:45 verified on player",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Fertig Templates Part 1, 1:04:45 verified on player",
        "url": "https://www.youtube.com/watch?v=VNJ4wiuxJM4"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "1:04:45"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Forwarding",
@@ -781,24 +769,19 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=pIzaZbKUw2s",
-     "watchTitle": "Iglberger Part 2",
-     "watchOptions": [
-      {
-       "title": "Iglberger Part 2",
-       "url": "https://www.youtube.com/watch?v=pIzaZbKUw2s"
-      },
-      {
-       "title": "Shah working forwarding example",
-       "url": "https://www.youtube.com/watch?v=JXUxo8U583o"
-      }
-     ],
+     "watchTitle": "Iglberger: forwarding",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
      "slug": "06-perfect-forwarding",
      "legacy": [
       "d2-topics-2",
       "d2-videos-1"
+     ],
+     "watchSteps": [
+      {
+       "title": "Iglberger: forwarding",
+       "url": "https://www.youtube.com/watch?v=pIzaZbKUw2s"
+      }
      ]
     },
     {
@@ -819,22 +802,21 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=lrtngtstZ1g",
-     "watchTitle": "Shah packs/folds",
-     "watchOptions": [
+     "watchTitle": "Packs and folds → if constexpr",
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
-       "title": "Shah packs/folds",
+       "title": "Packs and folds",
        "url": "https://www.youtube.com/watch?v=lrtngtstZ1g"
       },
       {
-       "title": "Shah if constexpr",
+       "title": "if constexpr",
        "url": "https://www.youtube.com/watch?v=95CWXtQz8oE"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -906,28 +888,27 @@ window.PLAN = {
        "url": "https://www.learncpp.com/cpp-tutorial/constexpr-functions-part-3-and-consteval/"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=hLakx0KYiR0&t=1515s",
-     "watchTitle": "Fertig qualifiers 25:15–57:38",
-     "watchOptions": [
-      {
-       "title": "Fertig qualifiers 25:15–57:38",
-       "url": "https://www.youtube.com/watch?v=hLakx0KYiR0&t=1515s",
-       "evidence": "Verified selected chapter interval"
-      },
-      {
-       "title": "Fertig concepts",
-       "url": "https://www.youtube.com/watch?v=_FoXWnrGuNU"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=_FoXWnrGuNU",
+     "watchTitle": "Fertig: concepts → Fertig: constant evaluation",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "25:15–57:38"
-     ],
      "slug": null,
      "legacy": [
       "d4-topics-4",
       "d4-videos-3"
+     ],
+     "watchSteps": [
+      {
+       "title": "Fertig: concepts",
+       "url": "https://www.youtube.com/watch?v=_FoXWnrGuNU"
+      },
+      {
+       "title": "Fertig: constant evaluation",
+       "url": "https://www.youtube.com/watch?v=hLakx0KYiR0&t=1515s",
+       "range": "25:15–57:38",
+       "start": 1515,
+       "end": 3458
+      }
      ]
     },
     {
@@ -944,22 +925,27 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=I8QJLGI0GOE",
-     "watchTitle": "Stone fixed capacity 00:00–16:00 and 18:51–24:35",
-     "watchOptions": [
-      {
-       "title": "Stone fixed capacity 00:00–16:00 and 18:51–24:35",
-       "url": "https://www.youtube.com/watch?v=I8QJLGI0GOE",
-       "evidence": "Verified chapter intervals"
-      }
-     ],
+     "watchTitle": "Stone fixed capacity · chapter 1 → Stone fixed capacity · chapter 2",
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "00:00–16:00",
-      "18:51–24:35"
-     ],
      "slug": "07-bounded-storage",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Stone fixed capacity · chapter 1",
+       "url": "https://www.youtube.com/watch?v=I8QJLGI0GOE",
+       "range": "00:00–16:00",
+       "start": 0,
+       "end": 960
+      },
+      {
+       "title": "Stone fixed capacity · chapter 2",
+       "url": "https://www.youtube.com/watch?v=I8QJLGI0GOE&t=1131s",
+       "range": "18:51–24:35",
+       "start": 1131,
+       "end": 1475
+      }
+     ]
     },
     {
      "title": "Hash tables",
@@ -974,26 +960,21 @@ window.PLAN = {
        "url": "https://craftinginterpreters.com/hash-tables.html"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=TuTmHj1hm5o",
-     "watchTitle": "Open-addressing example 36:56 actual player",
-     "watchOptions": [
-      {
-       "title": "Open-addressing example 36:56 actual player",
-       "url": "https://www.youtube.com/watch?v=TuTmHj1hm5o",
-       "evidence": "Actual player 36:56; selected probe segment 22:33–25:50"
-      },
-      {
-       "title": "CppCon Robin Hood story",
-       "url": "https://www.youtube.com/watch?v=IMnbytvHCjM"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=eBgKVqFUUlA&t=216s",
+     "watchTitle": "Hash tables",
      "watchStatus": "partial",
-     "watchEvidence": "Hash-table removal/rehashing coverage partial",
-     "watchTiming": [
-      "36:56"
-     ],
+     "watchEvidence": "Use Read to check removal and rehashing details.",
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Hash tables",
+       "url": "https://www.youtube.com/watch?v=eBgKVqFUUlA&t=216s",
+       "range": "03:36–39:50",
+       "start": 216,
+       "end": 2390
+      }
+     ]
     }
    ],
    "topics": [],
@@ -1061,20 +1042,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=PEvkBmuMIr8",
-     "watchTitle": "Lopez/Okade 00:00–54:32",
-     "watchOptions": [
-      {
-       "title": "Lopez/Okade 00:00–54:32",
-       "url": "https://www.youtube.com/watch?v=PEvkBmuMIr8"
-      }
-     ],
+     "watchTitle": "Lopez/Okade",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "00:00–54:32"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Lopez/Okade",
+       "url": "https://www.youtube.com/watch?v=PEvkBmuMIr8",
+       "range": "00:00–54:32",
+       "start": 0,
+       "end": 3272
+      }
+     ]
     },
     {
      "title": "Algebraic data types",
@@ -1095,19 +1076,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=OJzmWqCCZaM",
      "watchTitle": "O'Dwyer, 1:10:15 full",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "O'Dwyer, 1:10:15 full",
        "url": "https://www.youtube.com/watch?v=OJzmWqCCZaM"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "1:10:15"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "C++20 ranges",
@@ -1123,20 +1101,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=eJCA2fynzME",
-     "watchTitle": "Iglberger 00:00–51:43, before Q&A",
-     "watchOptions": [
-      {
-       "title": "Iglberger 00:00–51:43, before Q&A",
-       "url": "https://www.youtube.com/watch?v=eJCA2fynzME"
-      }
-     ],
+     "watchTitle": "Iglberger",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "00:00–51:43"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Iglberger",
+       "url": "https://www.youtube.com/watch?v=eJCA2fynzME",
+       "range": "00:00–51:43",
+       "start": 0,
+       "end": 3103
+      }
+     ]
     }
    ],
    "topics": [],
@@ -1208,23 +1186,18 @@ window.PLAN = {
        "url": "https://eater.net/quaternions"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=d4EgbgTm0Bg",
-     "watchTitle": "3Blue1Brown visual primer",
-     "watchOptions": [
-      {
-       "title": "3Blue1Brown visual primer",
-       "url": "https://www.youtube.com/watch?v=d4EgbgTm0Bg"
-      },
+     "watch": "https://www.youtube.com/watch?v=zjMuIxRvygQ",
+     "watchTitle": "3D rotations",
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "3D rotations",
        "url": "https://www.youtube.com/watch?v=zjMuIxRvygQ"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Transforms and rotation matrices",
@@ -1240,30 +1213,25 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=OZucG1DY_sY",
-     "watchTitle": "SO(3) Part 1, 2:54",
-     "watchOptions": [
+     "watchTitle": "SO(3), part 1 · 2:54 → SO(3), part 2 · 4:14 → SE(3) · 6:22",
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
-       "title": "SO(3) Part 1, 2:54",
+       "title": "SO(3), part 1 · 2:54",
        "url": "https://www.youtube.com/watch?v=OZucG1DY_sY"
       },
       {
-       "title": "Part 2, 4:14",
+       "title": "SO(3), part 2 · 4:14",
        "url": "https://www.youtube.com/watch?v=6KIPusOv5fA"
       },
       {
-       "title": "SE(3), 6:22",
+       "title": "SE(3) · 6:22",
        "url": "https://www.youtube.com/watch?v=vlb3P7arbkU"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "2:54",
-      "4:14",
-      "6:22"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -1327,19 +1295,16 @@ window.PLAN = {
      ],
      "watch": "https://www.mathworks.com/videos/mapping-for-mobile-robots-and-ugv-1633683705814.html",
      "watchTitle": "same-author mapping, 10:01",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": "10-grid-traversal",
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "same-author mapping, 10:01",
        "url": "https://www.mathworks.com/videos/mapping-for-mobile-robots-and-ugv-1633683705814.html"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "10:01"
-     ],
-     "slug": "10-grid-traversal",
-     "legacy": []
+     ]
     },
     {
      "title": "Line/voxel traversal",
@@ -1358,19 +1323,21 @@ window.PLAN = {
        "url": "https://www.eecs.yorku.ca/~amana/research/grid.pdf"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=ztkh1r1ioZo",
-     "watchTitle": "Amanatides/Woo visualization",
-     "watchOptions": [
-      {
-       "title": "Amanatides/Woo visualization",
-       "url": "https://www.youtube.com/watch?v=ztkh1r1ioZo"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=NbSee-XM7WA",
+     "watchTitle": "2D DDA walkthrough",
      "watchStatus": "partial",
-     "watchEvidence": "Restricted EPFL lecture excluded; replacement needs review",
-     "watchTiming": [],
+     "watchEvidence": "This selection covers 2D DDA. Use Read for the other traversal algorithms.",
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "2D DDA walkthrough",
+       "url": "https://www.youtube.com/watch?v=NbSee-XM7WA",
+       "range": "00:00–29:03",
+       "start": 0,
+       "end": 1743
+      }
+     ]
     }
    ],
    "topics": [],
@@ -1416,19 +1383,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=fPHVhlRFFCk",
      "watchTitle": "same lecture, official 5:00",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "same lecture, official 5:00",
        "url": "https://www.youtube.com/watch?v=fPHVhlRFFCk"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "5:00"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Fixed step intuition",
@@ -1445,17 +1409,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=lW6ZtvQVzyg",
      "watchTitle": "Romeo illustrated overview",
-     "watchOptions": [
+     "watchStatus": "partial",
+     "watchEvidence": "Fixed-step worked context partial",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Romeo illustrated overview",
        "url": "https://www.youtube.com/watch?v=lW6ZtvQVzyg"
       }
-     ],
-     "watchStatus": "partial",
-     "watchEvidence": "Fixed-step worked context partial",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "PID in practice",
@@ -1476,17 +1439,16 @@ window.PLAN = {
      ],
      "watch": "https://www.mathworks.com/videos/series/understanding-pid-control.html",
      "watchTitle": "official staged series",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "official staged series",
        "url": "https://www.mathworks.com/videos/series/understanding-pid-control.html"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -1558,19 +1520,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=F6Ipn7gCOsY",
      "watchTitle": "O'Dwyer 1:04:28",
-     "watchOptions": [
+     "watchStatus": "partial",
+     "watchEvidence": "The condition-variable selection is unchanged. For the full concurrent shutdown scenario, continue with Read and Build.",
+     "slug": "12-condition-variables",
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "O'Dwyer 1:04:28",
        "url": "https://www.youtube.com/watch?v=F6Ipn7gCOsY"
       }
-     ],
-     "watchStatus": "partial",
-     "watchEvidence": "Complete concurrent shutdown scenario partial",
-     "watchTiming": [
-      "1:04:28"
-     ],
-     "slug": "12-condition-variables",
-     "legacy": []
+     ]
     },
     {
      "title": "Cancellation and join",
@@ -1585,21 +1544,21 @@ window.PLAN = {
        "url": "https://www.josuttis.com/cppstd20/code/lib/stopcv.cpp.html"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=elFil2VhlH8",
-     "watchTitle": "Josuttis 1:02:51",
-     "watchOptions": [
-      {
-       "title": "Josuttis 1:02:51",
-       "url": "https://www.youtube.com/watch?v=elFil2VhlH8"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=A7sVFJLJM-A&t=631s",
+     "watchTitle": "Cooperative cancellation",
      "watchStatus": "partial",
-     "watchEvidence": "Complete concurrent shutdown scenario partial",
-     "watchTiming": [
-      "1:02:51"
-     ],
+     "watchEvidence": "For the full concurrent shutdown scenario, continue with Read and Build.",
      "slug": "12-cooperative-cancellation",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Cooperative cancellation",
+       "url": "https://www.youtube.com/watch?v=A7sVFJLJM-A&t=631s",
+       "range": "10:31–24:08",
+       "start": 631,
+       "end": 1448
+      }
+     ]
     },
     {
      "title": "Diagnose races",
@@ -1616,19 +1575,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=SiI3-pJ6MMU",
      "watchTitle": "Greg Law, 10:48",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": "12-thread-sanitizer",
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Greg Law, 10:48",
        "url": "https://www.youtube.com/watch?v=SiI3-pJ6MMU"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "10:48"
-     ],
-     "slug": "12-thread-sanitizer",
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -1703,23 +1659,22 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=ZQFzMfHIxng",
-     "watchTitle": "Pikus atomics 00:00–1:00:05",
-     "watchOptions": [
-      {
-       "title": "Pikus atomics 00:00–1:00:05",
-       "url": "https://www.youtube.com/watch?v=ZQFzMfHIxng",
-       "evidence": "Transcript selected interval, actual player 1:14:22"
-      }
-     ],
+     "watchTitle": "Pikus atomics",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "00:00–1:00:05"
-     ],
      "slug": null,
      "legacy": [
       "d5-topics-2",
       "d5-videos-100"
+     ],
+     "watchSteps": [
+      {
+       "title": "Pikus atomics",
+       "url": "https://www.youtube.com/watch?v=ZQFzMfHIxng",
+       "range": "00:00–1:00:05",
+       "start": 0,
+       "end": 3605
+      }
      ]
     },
     {
@@ -1736,20 +1691,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=K3P_Lmq6pw0",
-     "watchTitle": "Frasch 00:00–50:50, before Q&A",
-     "watchOptions": [
-      {
-       "title": "Frasch 00:00–50:50, before Q&A",
-       "url": "https://www.youtube.com/watch?v=K3P_Lmq6pw0"
-      }
-     ],
+     "watchTitle": "Frasch",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "00:00–50:50"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Frasch",
+       "url": "https://www.youtube.com/watch?v=K3P_Lmq6pw0",
+       "range": "00:00–50:50",
+       "start": 0,
+       "end": 3050
+      }
+     ]
     },
     {
      "title": "False sharing",
@@ -1765,20 +1720,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=BP6NxVxDQIs&t=2628s",
-     "watchTitle": "Doumler 43:48–48:08",
-     "watchOptions": [
-      {
-       "title": "Doumler 43:48–48:08",
-       "url": "https://www.youtube.com/watch?v=BP6NxVxDQIs&t=2628s"
-      }
-     ],
+     "watchTitle": "Doumler",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "43:48–48:08"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Doumler",
+       "url": "https://www.youtube.com/watch?v=BP6NxVxDQIs&t=2628s",
+       "range": "43:48–48:08",
+       "start": 2628,
+       "end": 2888
+      }
+     ]
     }
    ],
    "topics": [],
@@ -1842,19 +1797,21 @@ window.PLAN = {
        "url": "https://design.ros2.org/articles/realtime_background.html"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=Tof5pRedskI",
-     "watchTitle": "Doumler context lecture",
-     "watchOptions": [
-      {
-       "title": "Doumler context lecture",
-       "url": "https://www.youtube.com/watch?v=Tof5pRedskI"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=P32hvk8b13M&t=2490s",
+     "watchTitle": "Timing principles",
      "watchStatus": "partial",
-     "watchEvidence": "Runtime timing worked example partial",
-     "watchTiming": [],
+     "watchEvidence": "Runtime timing coverage is partial; use Read for the worked example.",
      "slug": "14-runtime-timing",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Timing principles",
+       "url": "https://www.youtube.com/watch?v=P32hvk8b13M&t=2490s",
+       "range": "41:30–53:17",
+       "start": 2490,
+       "end": 3197
+      }
+     ]
     },
     {
      "title": "PMR",
@@ -1870,20 +1827,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=Zt0q3OEeuB0",
-     "watchTitle": "Turner 00:00–18:00",
-     "watchOptions": [
-      {
-       "title": "Turner 00:00–18:00",
-       "url": "https://www.youtube.com/watch?v=Zt0q3OEeuB0"
-      }
-     ],
+     "watchTitle": "Turner",
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "00:00–18:00"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Turner",
+       "url": "https://www.youtube.com/watch?v=Zt0q3OEeuB0",
+       "range": "00:00–18:00",
+       "start": 0,
+       "end": 1080
+      }
+     ]
     },
     {
      "title": "Byte-order concept",
@@ -1898,19 +1855,21 @@ window.PLAN = {
        "url": "https://www.boost.org/doc/libs/latest/libs/endian/doc/html/endian.html"
       }
      ],
-     "watch": "https://www.youtube.com/watch?v=NcaiHcBvDR4",
-     "watchTitle": "Computerphile endianness",
-     "watchOptions": [
-      {
-       "title": "Computerphile endianness",
-       "url": "https://www.youtube.com/watch?v=NcaiHcBvDR4"
-      }
-     ],
+     "watch": "https://www.youtube.com/watch?v=8OxtBxXfJHw&t=571s",
+     "watchTitle": "Endianness",
      "watchStatus": "partial",
-     "watchEvidence": "Portable binary-format worked context partial",
-     "watchTiming": [],
+     "watchEvidence": "This selection covers endianness. Use Read for the full portable binary format example.",
      "slug": "14-portable-binary-layout",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Endianness",
+       "url": "https://www.youtube.com/watch?v=8OxtBxXfJHw&t=571s",
+       "range": "09:31–13:47",
+       "start": 571,
+       "end": 827
+      }
+     ]
     },
     {
      "title": "RTOS context",
@@ -1927,17 +1886,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=C2xKhxROmhA",
      "watchTitle": "Shawn Hymel — Introduction to RTOS Part 11: Priority Inversion (DigiKey)",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": "14-memory-resources-and-rtos",
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Shawn Hymel — Introduction to RTOS Part 11: Priority Inversion (DigiKey)",
        "url": "https://www.youtube.com/watch?v=C2xKhxROmhA"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": "14-memory-resources-and-rtos",
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -1993,19 +1951,16 @@ window.PLAN = {
      ],
      "watch": "https://uk.mathworks.com/videos/understanding-kalman-filters-part-3-optimal-state-estimator--1490710645421.html",
      "watchTitle": "Part 3 full 6:42",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Part 3 full 6:42",
        "url": "https://uk.mathworks.com/videos/understanding-kalman-filters-part-3-optimal-state-estimator--1490710645421.html"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "6:42"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Predict/update and gain",
@@ -2022,19 +1977,16 @@ window.PLAN = {
      ],
      "watch": "https://www.mathworks.com/videos/understanding-kalman-filters-part-4-optimal-state-estimator-algorithm--1493129749201.html",
      "watchTitle": "Part 4 full 8:36, transcript",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Part 4 full 8:36, transcript",
        "url": "https://www.mathworks.com/videos/understanding-kalman-filters-part-4-optimal-state-estimator-algorithm--1493129749201.html"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "8:36"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -2095,19 +2047,16 @@ window.PLAN = {
      ],
      "watch": "https://www.mathworks.com/videos/understanding-kalman-filters-part-5-nonlinear-state-estimators-1495052905460.html",
      "watchTitle": "Part 5 full 7:21, transcript",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": "16-nonlinear-estimation-intuition",
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Part 5 full 7:21, transcript",
        "url": "https://www.mathworks.com/videos/understanding-kalman-filters-part-5-nonlinear-state-estimators-1495052905460.html"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "7:21"
-     ],
-     "slug": "16-nonlinear-estimation-intuition",
-     "legacy": []
+     ]
     },
     {
      "title": "VIO architecture and limitations",
@@ -2123,20 +2072,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=xlDbuw6skag&t=2350s",
-     "watchTitle": "ICRA workshop 39:10–1:43:08",
-     "watchOptions": [
-      {
-       "title": "ICRA workshop 39:10–1:43:08",
-       "url": "https://www.youtube.com/watch?v=xlDbuw6skag&t=2350s"
-      }
-     ],
+     "watchTitle": "ICRA workshop",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "39:10–1:43:08"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "ICRA workshop",
+       "url": "https://www.youtube.com/watch?v=xlDbuw6skag&t=2350s",
+       "range": "39:10–1:43:08",
+       "start": 2350,
+       "end": 6188
+      }
+     ]
     }
    ],
    "topics": [],
@@ -2215,22 +2164,21 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=GazC3A4OQTE",
-     "watchTitle": "Computerphile Dijkstra",
-     "watchOptions": [
+     "watchTitle": "Dijkstra → A*",
+     "watchStatus": "partial",
+     "watchEvidence": "This sequence covers Dijkstra and A*. Use Read for BFS.",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
-       "title": "Computerphile Dijkstra",
+       "title": "Dijkstra",
        "url": "https://www.youtube.com/watch?v=GazC3A4OQTE"
       },
       {
-       "title": "Lague visual A*",
+       "title": "A*",
        "url": "https://www.youtube.com/watch?v=-L-WgKMFuhE"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -2309,19 +2257,16 @@ window.PLAN = {
      ],
      "watch": "https://www.mathworks.com/videos/autonomous-navigation-part-4-path-planning-with-a-and-rrt-1594987710455.html",
      "watchTitle": "MathWorks context and examples, 17:54",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "MathWorks context and examples, 17:54",
        "url": "https://www.mathworks.com/videos/autonomous-navigation-part-4-path-planning-with-a-and-rrt-1594987710455.html"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "17:54"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Nonholonomic paths",
@@ -2338,17 +2283,16 @@ window.PLAN = {
      ],
      "watch": "https://modernrobotics.northwestern.edu/nu-gm-book-resource/13-3-3-motion-planning-for-nonholonomic-mobile-robots/",
      "watchTitle": "Author's embedded video + transcript",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Author's embedded video + transcript",
        "url": "https://modernrobotics.northwestern.edu/nu-gm-book-resource/13-3-3-motion-planning-for-nonholonomic-mobile-robots/"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Pure pursuit",
@@ -2365,17 +2309,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=zMdoLO4kRKg",
      "watchTitle": "vehicle tracking example",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "vehicle tracking example",
        "url": "https://www.youtube.com/watch?v=zMdoLO4kRKg"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [],
-     "slug": null,
-     "legacy": []
+     ]
     }
    ],
    "topics": [],
@@ -2428,25 +2371,27 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=Gg25GfA456o&t=699s",
-     "watchTitle": "11:39–21:29 nodes",
-     "watchOptions": [
-      {
-       "title": "11:39–21:29 nodes",
-       "url": "https://www.youtube.com/watch?v=Gg25GfA456o&t=699s"
-      },
-      {
-       "title": "1:03:35–1:14:05 topics",
-       "url": "https://www.youtube.com/watch?v=Gg25GfA456o&t=3815s"
-      }
-     ],
+     "watchTitle": "Nodes → Topics",
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "11:39–21:29",
-      "1:03:35–1:14:05"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Nodes",
+       "url": "https://www.youtube.com/watch?v=Gg25GfA456o&t=699s",
+       "range": "11:39–21:29",
+       "start": 699,
+       "end": 1289
+      },
+      {
+       "title": "Topics",
+       "url": "https://www.youtube.com/watch?v=Gg25GfA456o&t=3815s",
+       "range": "1:03:35–1:14:05",
+       "start": 3815,
+       "end": 4445
+      }
+     ]
     },
     {
      "title": "Executors, QoS and DDS",
@@ -2466,26 +2411,17 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=csRiu24Tmiw",
-     "watchTitle": "The Construct multithreaded executors and callback groups",
-     "watchOptions": [
-      {
-       "title": "The Construct multithreaded executors and callback groups",
-       "url": "https://www.youtube.com/watch?v=csRiu24Tmiw"
-      },
-      {
-       "title": "RTI ROS 2 + DDS interoperability",
-       "url": "https://www.youtube.com/watch?v=GGqcrccWfeE&t=851s"
-      },
-      {
-       "title": "ROSCon 2024 Executors",
-       "url": "https://vimeo.com/1024970052"
-      }
-     ],
+     "watchTitle": "The Construct: executors and callback groups",
      "watchStatus": "partial",
-     "watchEvidence": "Version-matched middleware explanation partial",
-     "watchTiming": [],
+     "watchEvidence": "Executors and callback groups only. Use Read for Jazzy-specific details, QoS and DDS.",
      "slug": "19-middleware-concepts",
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "The Construct: executors and callback groups",
+       "url": "https://www.youtube.com/watch?v=csRiu24Tmiw"
+      }
+     ]
     },
     {
      "title": "Record/replay",
@@ -2502,19 +2438,19 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=a-O1qM9_S7k",
      "watchTitle": "00:00–10:07 transcript-supported",
-     "watchOptions": [
-      {
-       "title": "00:00–10:07 transcript-supported",
-       "url": "https://www.youtube.com/watch?v=a-O1qM9_S7k"
-      }
-     ],
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "00:00–10:07"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "00:00–10:07 transcript-supported",
+       "url": "https://www.youtube.com/watch?v=a-O1qM9_S7k",
+       "range": "00:00–10:07",
+       "start": 0,
+       "end": 607
+      }
+     ]
     }
    ],
    "topics": [],
@@ -2576,19 +2512,19 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=oUALDqvCbWs&t=800s",
      "watchTitle": "13:20–21:05, worked chapter topics",
-     "watchOptions": [
-      {
-       "title": "13:20–21:05, worked chapter topics",
-       "url": "https://www.youtube.com/watch?v=oUALDqvCbWs&t=800s"
-      }
-     ],
      "watchStatus": "curated",
      "watchEvidence": "Curated concept candidate; final playback and alignment review pending",
-     "watchTiming": [
-      "13:20–21:05"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "13:20–21:05, worked chapter topics",
+       "url": "https://www.youtube.com/watch?v=oUALDqvCbWs&t=800s",
+       "range": "13:20–21:05",
+       "start": 800,
+       "end": 1265
+      }
+     ]
     },
     {
      "title": "UB and evidence",
@@ -2604,20 +2540,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=k9N8OrhrSZw",
-     "watchTitle": "Pikus context and demonstrations, transcript 00:00–32:28",
-     "watchOptions": [
-      {
-       "title": "Pikus context and demonstrations, transcript 00:00–32:28",
-       "url": "https://www.youtube.com/watch?v=k9N8OrhrSZw"
-      }
-     ],
+     "watchTitle": "Pikus context and demonstrations, transcript",
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "00:00–32:28"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "Pikus context and demonstrations, transcript",
+       "url": "https://www.youtube.com/watch?v=k9N8OrhrSZw",
+       "range": "00:00–32:28",
+       "start": 0,
+       "end": 1948
+      }
+     ]
     },
     {
      "title": "Type erasure",
@@ -2633,20 +2569,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=tbUCHifyT24",
-     "watchTitle": "same-author talk, 00:00–45:33 to conclusion",
-     "watchOptions": [
-      {
-       "title": "same-author talk, 00:00–45:33 to conclusion",
-       "url": "https://www.youtube.com/watch?v=tbUCHifyT24"
-      }
-     ],
+     "watchTitle": "same-author talk,",
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "00:00–45:33"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "same-author talk,",
+       "url": "https://www.youtube.com/watch?v=tbUCHifyT24",
+       "range": "00:00–45:33",
+       "start": 0,
+       "end": 2733
+      }
+     ]
     },
     {
      "title": "Shared ownership internals",
@@ -2662,20 +2598,20 @@ window.PLAN = {
       }
      ],
      "watch": "https://www.youtube.com/watch?v=xGDLkt-jBJ4&t=1069s",
-     "watchTitle": "O'Dwyer 17:49–47:11",
-     "watchOptions": [
-      {
-       "title": "O'Dwyer 17:49–47:11",
-       "url": "https://www.youtube.com/watch?v=xGDLkt-jBJ4&t=1069s"
-      }
-     ],
+     "watchTitle": "O'Dwyer",
      "watchStatus": "curated",
      "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "17:49–47:11"
-     ],
      "slug": null,
-     "legacy": []
+     "legacy": [],
+     "watchSteps": [
+      {
+       "title": "O'Dwyer",
+       "url": "https://www.youtube.com/watch?v=xGDLkt-jBJ4&t=1069s",
+       "range": "17:49–47:11",
+       "start": 1069,
+       "end": 2831
+      }
+     ]
     }
    ],
    "topics": [],
@@ -2730,19 +2666,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=Akv39MNdR1M",
      "watchTitle": "Van Dongen full 15:26",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": null,
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Van Dongen full 15:26",
        "url": "https://www.youtube.com/watch?v=Akv39MNdR1M"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [
-      "15:26"
-     ],
-     "slug": null,
-     "legacy": []
+     ]
     },
     {
      "title": "Meaningful measurement",
@@ -2763,17 +2696,16 @@ window.PLAN = {
      ],
      "watch": "https://www.youtube.com/watch?v=nXaxk27zwlk&t=582s",
      "watchTitle": "Carruth",
-     "watchOptions": [
+     "watchStatus": "curated",
+     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
+     "slug": "21-benchmarking",
+     "legacy": [],
+     "watchSteps": [
       {
        "title": "Carruth",
        "url": "https://www.youtube.com/watch?v=nXaxk27zwlk&t=582s"
       }
-     ],
-     "watchStatus": "curated",
-     "watchEvidence": "Published chapter/publisher or transcript evidence; timing only as stated",
-     "watchTiming": [],
-     "slug": "21-benchmarking",
-     "legacy": []
+     ]
     }
    ],
    "topics": [],

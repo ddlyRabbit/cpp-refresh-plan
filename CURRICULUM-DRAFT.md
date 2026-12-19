@@ -1,6 +1,6 @@
 # 21-day integration draft — not ready to merge
 - 21 days, 55 concept rows (one shared completion key each), 15 existing first-party Read articles, 58 unique original external exercise IDs, 48 unique original Depth anchors. The Read alternatives use existing resources and a small number of reference links; link or segment equivalence is not verified in this change.
-- 55 curated Watch candidates from the final selection shortlist; ten focused quality-closure items, not missing links. No new videos were produced or claimed. Every candidate requires outcome/segment and availability verification; do not publish as complete until review.
+- 55 Watch routes. Each opens its selected source directly; only independently useful sections remain in ordered sequences. The Watch evidence column records known limits; a route is not proof of outcome equivalence. No new videos were produced.
 - The approved Page included a practical integrated robotics capstone. This branch preserves original published book anchors and conceptual readings where within scope, but does not author or revise the original practical navigation/sensing/control/integration tasks. Those outcomes are **not** claimed equivalent: old Day 7 mapping → generic grid utility on new Day 10; old Day 8/15 control and simulation → conceptual survey on new Day 11; old Day 12 geometry → generic graphics study Day 9; old Day 13 estimation → conceptual Days 15/16; old Day 14 planning → abstract graph practice Day 17 and conceptual Day 18; old Day 16 integration → neutral interface example Day 19. Review these changes before merge; old exercise history and notes remain retained. The original course history remains in repository history.
 - Existing old progress keys stay intact. For modern checks, exact alias mappings copy only when modern keys were absent; explicit false survives. Prior notes are displayed separately in Earlier course notes, not overwritten. No global progress reset, no PDF or calendar migration. Older clients missing the new schema marker cannot delete modern check keys merely by omission; notes and unrelated existing check deletions keep ordinary merge semantics. This is conservative and does not turn broad/incomplete old lessons into completed outcomes.
 - Home header and authentication unchanged. Separate blog text link opens public site. Worker homepage deployment and Android external navigation require live verification later.
@@ -9,62 +9,62 @@
 
 ## Curated row ledger
 
-Supersedes the earlier planning Page's 63 draft concept rows: merged duplicates and Build-only entries following the user's [curated shortlist](https://chatgpt.com/space/page_1f940c7c9c8c8191940820797a3ff5b3). The initial draft's 22 missing candidates reflected obsolete list structure. This ledger preserves actual source links, available timing labels and remaining closure status; it does not claim full playback.
+Supersedes the earlier planning Page's 63 draft concept rows: merged duplicates and Build-only entries following the user's [curated shortlist](https://chatgpt.com/space/page_1f940c7c9c8c8191940820797a3ff5b3). The initial draft's 22 missing candidates reflected obsolete list structure. The selected source or ordered sequence is linked for each row. A stated time range is a selected passage, not the full video duration. Full playback and coverage are not claimed.
 
 | Day | Row | Outcome | First-party slug | Watch evidence labels | Status |
 |---|---:|---|---|---|---|
-| 1 | 1 | Compilation and linking |  | Cherno: How C++ works / Compiler / Linker | Published chapter/publisher or transcript evidence; timing only as stated |
-| 1 | 2 | CMake/CTest |  | Matthew Early CTest 03:00–41:27 / CMake setup | Published chapter/publisher or transcript evidence; timing only as stated |
-| 1 | 3 | GDB and ASan | 01-debugging-and-sanitizers | Shah GDB Masterclass / Pitfalls of Pointers | Curated concept candidate; final playback and alignment review pending |
-| 2 | 1 | Class design and initialization | 02-class-invariants | Iglberger class design, context lecture / Cherno initializer lists | Class-invariant worked example partial |
-| 2 | 2 | RAII and Rule of Zero |  | O'Dwyer resource management | Published chapter/publisher or transcript evidence; timing only as stated |
-| 3 | 1 | Copy/move and value categories |  | Iglberger Part 1 | Curated concept candidate; final playback and alignment review pending |
-| 3 | 2 | Special members and guarantees |  | Iglberger Exceptions 22:20–57:24 / Fertig copy/move/noexcept | Published chapter/publisher or transcript evidence; timing only as stated |
-| 4 | 1 | Lifetime and allocation |  | Cherno storage walkthrough | Curated concept candidate; final playback and alignment review pending |
-| 4 | 2 | Unique/shared/weak ownership |  | Olsen smart pointers / Shah weak pointers | Curated concept candidate; final playback and alignment review pending |
-| 5 | 1 | Containers and complexity | 05-container-selection | Grimm containers 00:00–37:37 + 45:31–58:41 | Curated concept candidate; final playback and alignment review pending |
-| 5 | 2 | Iterators and algorithms |  | Josuttis iterators 00:00–25:42 + 33:46–47:52 | Curated concept candidate; final playback and alignment review pending |
-| 5 | 3 | Lambdas and captured state |  | Josuttis lambdas, language-evolution context | Capture lifetime demonstration partial |
-| 6 | 1 | Function/class templates and deduction |  | Fertig Templates Part 1, 1:04:45 verified on player | Published chapter/publisher or transcript evidence; timing only as stated |
-| 6 | 2 | Forwarding | 06-perfect-forwarding | Iglberger Part 2 / Shah working forwarding example | Curated concept candidate; final playback and alignment review pending |
-| 6 | 3 | Folds and compile-time branch |  | Shah packs/folds / Shah if constexpr | Curated concept candidate; final playback and alignment review pending |
-| 7 | 1 | Concepts and constant evaluation |  | Fertig qualifiers 25:15–57:38 / Fertig concepts | Curated concept candidate; final playback and alignment review pending |
-| 7 | 2 | Bounded containers | 07-bounded-storage | Stone fixed capacity 00:00–16:00 and 18:51–24:35 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 7 | 3 | Hash tables |  | Open-addressing example 36:56 actual player / CppCon Robin Hood story | Hash-table removal/rehashing coverage partial |
-| 8 | 1 | Views and lifetimes |  | Lopez/Okade 00:00–54:32 | Curated concept candidate; final playback and alignment review pending |
-| 8 | 2 | Algebraic data types |  | O'Dwyer, 1:10:15 full | Curated concept candidate; final playback and alignment review pending |
-| 8 | 3 | C++20 ranges |  | Iglberger 00:00–51:43, before Q&A | Curated concept candidate; final playback and alignment review pending |
-| 9 | 1 | Rotation intuition |  | 3Blue1Brown visual primer / 3D rotations | Published chapter/publisher or transcript evidence; timing only as stated |
-| 9 | 2 | Transforms and rotation matrices |  | SO(3) Part 1, 2:54 / Part 2, 4:14 / SE(3), 6:22 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 10 | 1 | Occupancy and coordinates | 10-grid-traversal | same-author mapping, 10:01 | Curated concept candidate; final playback and alignment review pending |
-| 10 | 2 | Line/voxel traversal |  | Amanatides/Woo visualization | Restricted EPFL lecture excluded; replacement needs review |
-| 11 | 1 | Kinematics |  | same lecture, official 5:00 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 11 | 2 | Fixed step intuition |  | Romeo illustrated overview | Fixed-step worked context partial |
-| 11 | 3 | PID in practice |  | official staged series | Published chapter/publisher or transcript evidence; timing only as stated |
-| 12 | 1 | Threading, locks and CV | 12-condition-variables | O'Dwyer 1:04:28 | Complete concurrent shutdown scenario partial |
-| 12 | 2 | Cancellation and join | 12-cooperative-cancellation | Josuttis 1:02:51 | Complete concurrent shutdown scenario partial |
-| 12 | 3 | Diagnose races | 12-thread-sanitizer | Greg Law, 10:48 | Curated concept candidate; final playback and alignment review pending |
-| 13 | 1 | Memory model |  | Pikus atomics 00:00–1:00:05 | Curated concept candidate; final playback and alignment review pending |
-| 13 | 2 | SPSC workable baseline |  | Frasch 00:00–50:50, before Q&A | Curated concept candidate; final playback and alignment review pending |
-| 13 | 3 | False sharing |  | Doumler 43:48–48:08 | Curated concept candidate; final playback and alignment review pending |
-| 14 | 1 | Timing principles | 14-runtime-timing | Doumler context lecture | Runtime timing worked example partial |
-| 14 | 2 | PMR |  | Turner 00:00–18:00 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 14 | 3 | Byte-order concept | 14-portable-binary-layout | Computerphile endianness | Portable binary-format worked context partial |
-| 14 | 4 | RTOS context | 14-memory-resources-and-rtos | Shawn Hymel — Introduction to RTOS Part 11: Priority Inversion (DigiKey) | Published chapter/publisher or transcript evidence; timing only as stated |
-| 15 | 1 | Model and uncertainty |  | Part 3 full 6:42 | Curated concept candidate; final playback and alignment review pending |
-| 15 | 2 | Predict/update and gain |  | Part 4 full 8:36, transcript | Published chapter/publisher or transcript evidence; timing only as stated |
-| 16 | 1 | EKF and UKF compare | 16-nonlinear-estimation-intuition | Part 5 full 7:21, transcript | Published chapter/publisher or transcript evidence; timing only as stated |
-| 16 | 2 | VIO architecture and limitations |  | ICRA workshop 39:10–1:43:08 | Curated concept candidate; final playback and alignment review pending |
-| 17 | 1 | BFS, Dijkstra and A* |  | Computerphile Dijkstra / Lague visual A* | Curated concept candidate; final playback and alignment review pending |
-| 18 | 1 | RRT/RRT* |  | MathWorks context and examples, 17:54 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 18 | 2 | Nonholonomic paths |  | Author's embedded video + transcript | Published chapter/publisher or transcript evidence; timing only as stated |
-| 18 | 3 | Pure pursuit |  | vehicle tracking example | Curated concept candidate; final playback and alignment review pending |
-| 19 | 1 | Nodes and topics |  | 11:39–21:29 nodes / 1:03:35–1:14:05 topics | Curated concept candidate; final playback and alignment review pending |
-| 19 | 2 | Executors, QoS and DDS | 19-middleware-concepts | The Construct multithreaded executors and callback groups / RTI ROS 2 + DDS interoperability / ROSCon 2024 Executors | Version-matched middleware explanation partial |
-| 19 | 3 | Record/replay |  | 00:00–10:07 transcript-supported | Published chapter/publisher or transcript evidence; timing only as stated |
-| 20 | 1 | Polymorphism and slicing |  | 13:20–21:05, worked chapter topics | Curated concept candidate; final playback and alignment review pending |
-| 20 | 2 | UB and evidence |  | Pikus context and demonstrations, transcript 00:00–32:28 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 20 | 3 | Type erasure |  | same-author talk, 00:00–45:33 to conclusion | Published chapter/publisher or transcript evidence; timing only as stated |
-| 20 | 4 | Shared ownership internals |  | O'Dwyer 17:49–47:11 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 21 | 1 | ADR and trade-offs |  | Van Dongen full 15:26 | Published chapter/publisher or transcript evidence; timing only as stated |
-| 21 | 2 | Meaningful measurement | 21-benchmarking | Carruth | Published chapter/publisher or transcript evidence; timing only as stated |
+| 1 | 1 | Compilation and linking |  | [Compiler](https://www.youtube.com/watch?v=3tIqpEmWMLI) → [Linker](https://www.youtube.com/watch?v=H4s55GgAg0I) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 1 | 2 | CMake/CTest |  | [CMake setup](https://www.youtube.com/watch?v=7YcbaupsY8I) → [CTest](https://www.youtube.com/watch?v=MRcztiUS7Uk&t=180s) 03:00–41:27 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 1 | 3 | GDB and ASan | 01-debugging-and-sanitizers | [Shah: GDB masterclass](https://www.youtube.com/watch?v=MTkDTjdDP3c) | This selection is for GDB. Use Read for AddressSanitizer. |
+| 2 | 1 | Class design and initialization | 02-class-invariants | [Class design and invariants](https://www.youtube.com/watch?v=DIZkD_-9_J8) 00:00–34:21 | Use Read for member-initialization order. |
+| 2 | 2 | RAII and Rule of Zero |  | [O'Dwyer resource management](https://www.youtube.com/watch?v=7Qgd9B1KuMQ) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 3 | 1 | Copy/move and value categories |  | [Iglberger Part 1](https://www.youtube.com/watch?v=St0MNEU5b0o) | Curated concept candidate; final playback and alignment review pending |
+| 3 | 2 | Special members and guarantees |  | [Fertig: copy, move and noexcept](https://www.youtube.com/watch?v=knEaMpytRMA) → [Iglberger: exception guarantees](https://www.youtube.com/watch?v=0ojB8c0xUd8&t=1340s) 22:20–57:24 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 4 | 1 | Lifetime and allocation |  | [Cherno storage walkthrough](https://www.youtube.com/watch?v=wJ1L2nSIV1s) | Curated concept candidate; final playback and alignment review pending |
+| 4 | 2 | Unique/shared/weak ownership |  | [Olsen: smart pointers](https://www.youtube.com/watch?v=YokY6HzLkXs) | Use Read to check weak ownership details; coverage in this selection has not been verified. |
+| 5 | 1 | Containers and complexity | 05-container-selection | [Grimm containers · chapter 1](https://www.youtube.com/watch?v=ZMUKa2kWtTk) 00:00–37:37 → [Grimm containers · chapter 2](https://www.youtube.com/watch?v=ZMUKa2kWtTk&t=2731s) 45:31–58:41 | Curated concept candidate; final playback and alignment review pending |
+| 5 | 2 | Iterators and algorithms |  | [Josuttis iterators · chapter 1](https://www.youtube.com/watch?v=26aW6aBVpk0) 00:00–25:42 → [Josuttis iterators · chapter 2](https://www.youtube.com/watch?v=26aW6aBVpk0&t=2026s) 33:46–47:52 | Curated concept candidate; final playback and alignment review pending |
+| 5 | 3 | Lambdas and captured state |  | [Lambdas and captures](https://www.youtube.com/watch?v=3jCOwajNch0) 00:00–40:30 | Use Read to check capture lifetime and dangling-reference cases. |
+| 6 | 1 | Function/class templates and deduction |  | [Fertig Templates Part 1, 1:04:45 verified on player](https://www.youtube.com/watch?v=VNJ4wiuxJM4) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 6 | 2 | Forwarding | 06-perfect-forwarding | [Iglberger: forwarding](https://www.youtube.com/watch?v=pIzaZbKUw2s) | Curated concept candidate; final playback and alignment review pending |
+| 6 | 3 | Folds and compile-time branch |  | [Packs and folds](https://www.youtube.com/watch?v=lrtngtstZ1g) → [if constexpr](https://www.youtube.com/watch?v=95CWXtQz8oE) | Curated concept candidate; final playback and alignment review pending |
+| 7 | 1 | Concepts and constant evaluation |  | [Fertig: concepts](https://www.youtube.com/watch?v=_FoXWnrGuNU) → [Fertig: constant evaluation](https://www.youtube.com/watch?v=hLakx0KYiR0&t=1515s) 25:15–57:38 | Curated concept candidate; final playback and alignment review pending |
+| 7 | 2 | Bounded containers | 07-bounded-storage | [Stone fixed capacity · chapter 1](https://www.youtube.com/watch?v=I8QJLGI0GOE) 00:00–16:00 → [Stone fixed capacity · chapter 2](https://www.youtube.com/watch?v=I8QJLGI0GOE&t=1131s) 18:51–24:35 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 7 | 3 | Hash tables |  | [Hash tables](https://www.youtube.com/watch?v=eBgKVqFUUlA&t=216s) 03:36–39:50 | Use Read to check removal and rehashing details. |
+| 8 | 1 | Views and lifetimes |  | [Lopez/Okade](https://www.youtube.com/watch?v=PEvkBmuMIr8) 00:00–54:32 | Curated concept candidate; final playback and alignment review pending |
+| 8 | 2 | Algebraic data types |  | [O'Dwyer, 1:10:15 full](https://www.youtube.com/watch?v=OJzmWqCCZaM) | Curated concept candidate; final playback and alignment review pending |
+| 8 | 3 | C++20 ranges |  | [Iglberger](https://www.youtube.com/watch?v=eJCA2fynzME) 00:00–51:43 | Curated concept candidate; final playback and alignment review pending |
+| 9 | 1 | Rotation intuition |  | [3D rotations](https://www.youtube.com/watch?v=zjMuIxRvygQ) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 9 | 2 | Transforms and rotation matrices |  | [SO(3), part 1 · 2:54](https://www.youtube.com/watch?v=OZucG1DY_sY) → [SO(3), part 2 · 4:14](https://www.youtube.com/watch?v=6KIPusOv5fA) → [SE(3) · 6:22](https://www.youtube.com/watch?v=vlb3P7arbkU) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 10 | 1 | Occupancy and coordinates | 10-grid-traversal | [same-author mapping, 10:01](https://www.mathworks.com/videos/mapping-for-mobile-robots-and-ugv-1633683705814.html) | Curated concept candidate; final playback and alignment review pending |
+| 10 | 2 | Line/voxel traversal |  | [2D DDA walkthrough](https://www.youtube.com/watch?v=NbSee-XM7WA) 00:00–29:03 | This selection covers 2D DDA. Use Read for the other traversal algorithms. |
+| 11 | 1 | Kinematics |  | [same lecture, official 5:00](https://www.youtube.com/watch?v=fPHVhlRFFCk) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 11 | 2 | Fixed step intuition |  | [Romeo illustrated overview](https://www.youtube.com/watch?v=lW6ZtvQVzyg) | Fixed-step worked context partial |
+| 11 | 3 | PID in practice |  | [official staged series](https://www.mathworks.com/videos/series/understanding-pid-control.html) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 12 | 1 | Threading, locks and CV | 12-condition-variables | [O'Dwyer 1:04:28](https://www.youtube.com/watch?v=F6Ipn7gCOsY) | The condition-variable selection is unchanged. For the full concurrent shutdown scenario, continue with Read and Build. |
+| 12 | 2 | Cancellation and join | 12-cooperative-cancellation | [Cooperative cancellation](https://www.youtube.com/watch?v=A7sVFJLJM-A&t=631s) 10:31–24:08 | For the full concurrent shutdown scenario, continue with Read and Build. |
+| 12 | 3 | Diagnose races | 12-thread-sanitizer | [Greg Law, 10:48](https://www.youtube.com/watch?v=SiI3-pJ6MMU) | Curated concept candidate; final playback and alignment review pending |
+| 13 | 1 | Memory model |  | [Pikus atomics](https://www.youtube.com/watch?v=ZQFzMfHIxng) 00:00–1:00:05 | Curated concept candidate; final playback and alignment review pending |
+| 13 | 2 | SPSC workable baseline |  | [Frasch](https://www.youtube.com/watch?v=K3P_Lmq6pw0) 00:00–50:50 | Curated concept candidate; final playback and alignment review pending |
+| 13 | 3 | False sharing |  | [Doumler](https://www.youtube.com/watch?v=BP6NxVxDQIs&t=2628s) 43:48–48:08 | Curated concept candidate; final playback and alignment review pending |
+| 14 | 1 | Timing principles | 14-runtime-timing | [Timing principles](https://www.youtube.com/watch?v=P32hvk8b13M&t=2490s) 41:30–53:17 | Runtime timing coverage is partial; use Read for the worked example. |
+| 14 | 2 | PMR |  | [Turner](https://www.youtube.com/watch?v=Zt0q3OEeuB0) 00:00–18:00 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 14 | 3 | Byte-order concept | 14-portable-binary-layout | [Endianness](https://www.youtube.com/watch?v=8OxtBxXfJHw&t=571s) 09:31–13:47 | This selection covers endianness. Use Read for the full portable binary format example. |
+| 14 | 4 | RTOS context | 14-memory-resources-and-rtos | [Shawn Hymel — Introduction to RTOS Part 11: Priority Inversion (DigiKey)](https://www.youtube.com/watch?v=C2xKhxROmhA) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 15 | 1 | Model and uncertainty |  | [Part 3 full 6:42](https://uk.mathworks.com/videos/understanding-kalman-filters-part-3-optimal-state-estimator--1490710645421.html) | Curated concept candidate; final playback and alignment review pending |
+| 15 | 2 | Predict/update and gain |  | [Part 4 full 8:36, transcript](https://www.mathworks.com/videos/understanding-kalman-filters-part-4-optimal-state-estimator-algorithm--1493129749201.html) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 16 | 1 | EKF and UKF compare | 16-nonlinear-estimation-intuition | [Part 5 full 7:21, transcript](https://www.mathworks.com/videos/understanding-kalman-filters-part-5-nonlinear-state-estimators-1495052905460.html) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 16 | 2 | VIO architecture and limitations |  | [ICRA workshop](https://www.youtube.com/watch?v=xlDbuw6skag&t=2350s) 39:10–1:43:08 | Curated concept candidate; final playback and alignment review pending |
+| 17 | 1 | BFS, Dijkstra and A* |  | [Dijkstra](https://www.youtube.com/watch?v=GazC3A4OQTE) → [A*](https://www.youtube.com/watch?v=-L-WgKMFuhE) | This sequence covers Dijkstra and A*. Use Read for BFS. |
+| 18 | 1 | RRT/RRT* |  | [MathWorks context and examples, 17:54](https://www.mathworks.com/videos/autonomous-navigation-part-4-path-planning-with-a-and-rrt-1594987710455.html) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 18 | 2 | Nonholonomic paths |  | [Author's embedded video + transcript](https://modernrobotics.northwestern.edu/nu-gm-book-resource/13-3-3-motion-planning-for-nonholonomic-mobile-robots/) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 18 | 3 | Pure pursuit |  | [vehicle tracking example](https://www.youtube.com/watch?v=zMdoLO4kRKg) | Curated concept candidate; final playback and alignment review pending |
+| 19 | 1 | Nodes and topics |  | [Nodes](https://www.youtube.com/watch?v=Gg25GfA456o&t=699s) 11:39–21:29 → [Topics](https://www.youtube.com/watch?v=Gg25GfA456o&t=3815s) 1:03:35–1:14:05 | Curated concept candidate; final playback and alignment review pending |
+| 19 | 2 | Executors, QoS and DDS | 19-middleware-concepts | [The Construct: executors and callback groups](https://www.youtube.com/watch?v=csRiu24Tmiw) | Executors and callback groups only. Use Read for Jazzy-specific details, QoS and DDS. |
+| 19 | 3 | Record/replay |  | [00:00–10:07 transcript-supported](https://www.youtube.com/watch?v=a-O1qM9_S7k) 00:00–10:07 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 20 | 1 | Polymorphism and slicing |  | [13:20–21:05, worked chapter topics](https://www.youtube.com/watch?v=oUALDqvCbWs&t=800s) 13:20–21:05 | Curated concept candidate; final playback and alignment review pending |
+| 20 | 2 | UB and evidence |  | [Pikus context and demonstrations, transcript](https://www.youtube.com/watch?v=k9N8OrhrSZw) 00:00–32:28 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 20 | 3 | Type erasure |  | [same-author talk,](https://www.youtube.com/watch?v=tbUCHifyT24) 00:00–45:33 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 20 | 4 | Shared ownership internals |  | [O'Dwyer](https://www.youtube.com/watch?v=xGDLkt-jBJ4&t=1069s) 17:49–47:11 | Published chapter/publisher or transcript evidence; timing only as stated |
+| 21 | 1 | ADR and trade-offs |  | [Van Dongen full 15:26](https://www.youtube.com/watch?v=Akv39MNdR1M) | Published chapter/publisher or transcript evidence; timing only as stated |
+| 21 | 2 | Meaningful measurement | 21-benchmarking | [Carruth](https://www.youtube.com/watch?v=nXaxk27zwlk&t=582s) | Published chapter/publisher or transcript evidence; timing only as stated |
