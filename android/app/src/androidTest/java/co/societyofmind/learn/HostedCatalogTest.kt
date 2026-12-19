@@ -62,7 +62,7 @@ class HostedCatalogTest {
                 }
                 fun waitFor(expression:String){
                     repeat(100){if(js("Boolean($expression)")=="true")return;SystemClock.sleep(150)}
-                    fail("Missing $expression at "+js("location.href")+" body="+js("document.body?.innerText.slice(0,250)")+" pdf="+js("window.pdfProblem"))
+                    fail("Missing $expression at "+js("location.href")+" body="+js("document.body?.innerText.slice(0,250)")+" pdf="+js("window.pdfProblem")+" catalog="+js("window.catalogProblem")+" online="+js("navigator.onLine"))
                 }
                 fun load(path:String,online:Boolean=true){
                     scenario.onActivity { a->
@@ -76,6 +76,17 @@ class HostedCatalogTest {
                 CourseCatalogFixture.setForTest(context,fixture("Fixture edition A",false))
                 load("index.html")
                 waitFor("document.querySelector('.course[data-key=\"cpp-refresh-progress-v1\"]')")
+                waitFor("navigator.onLine && document.querySelector('.catalog-refresh-button:not(:disabled)')")
+                js("""
+                    (async()=>{
+                      const native=await Capacitor.Plugins.Tablet.fetchCourseCatalog();
+                      window.fixtureNativeTitle=JSON.parse(native.json).courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
+                      const cache=await import('/course-cache.mjs');
+                      const downloaded=await cache.refreshCatalog();
+                      window.fixtureCacheTitle=downloaded.courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
+                    })().catch(e=>window.catalogProblem=e.message);true
+                """)
+                waitFor("window.fixtureNativeTitle==='Fixture edition A' && window.fixtureCacheTitle==='Fixture edition A'")
                 js("document.querySelector('.course[data-key=\"cpp-refresh-progress-v1\"]').click()")
                 waitFor("window.PLAN?.days[0].concepts[0].title==='Fixture edition A'")
                 js("location.hash='#/day/1'")
