@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../../worker/src/index.js',import.meta.url),'utf8');
+const sql=source.match(/env\.DB\.prepare\("([^"]+RETURNING updated)"\)\s*\n\s*\.bind\(user\.id,payload,t,base/)[1];
+const db=new DatabaseSync(':memory:');
+db.exec('CREATE TABLE user_state(uid INTEGER PRIMARY KEY,data TEXT NOT NULL,updated INTEGER NOT NULL)');
+const stmt=db.prepare(sql);
+const put=(base,t,payload)=>stmt.get(1,payload,t,base,1,base,base);
+assert.equal(put(9,10,'invalid'),undefined);
+assert.equal(put(0,10,'first').updated,10);
+assert.equal(put(0,11,'stale'),undefined);
+assert.equal(put(10,11,'second').updated,11);
+assert.equal(put(10,12,'stale'),undefined);
+assert.equal(db.prepare('SELECT data FROM user_state').get().data,'second');
+console.log('PASS: exact Worker CAS SQL rejects stale creates and overwrites.');

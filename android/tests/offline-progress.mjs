@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {mergeOfflineProgress as merge} from '../offline-progress.mjs';
+const empty={progress:{checks:{},notes:{},start:"",off:[]},books:{}};
+const base={progress:{checks:{a:1,b:1},notes:{day:"Old",remove:"Old"},start:"2026-01-01",off:["2026-01-03"]},books:{emc:{name:"old"}}};
+const local={progress:{checks:{b:1,c:1},notes:{day:"Local"},start:"2026-01-01",off:["2026-01-04"]},books:{emc:{name:"local"}}};
+const remote={progress:{checks:{a:1,b:1,d:1},notes:{day:"Old",remove:"Old",new:"Remote"},start:"2026-01-02",off:["2026-01-03","2026-01-05"]},books:{emc:{name:"old"},pr:{name:"remote"}}};
+const m=merge(base,local,remote);
+assert.deepEqual(m.progress.checks,{b:1,c:1,d:1});
+assert.deepEqual(m.progress.notes,{day:"Local",new:"Remote"});
+assert.deepEqual(m.progress.off,["2026-01-04","2026-01-05"]);
+assert.equal(m.progress.start,"2026-01-02");
+assert.deepEqual(m.books,{emc:{name:"local"},pr:{name:"remote"}});
+assert.deepEqual(merge(empty,empty,remote),remote);
+assert.deepEqual(merge(base,local,base),local);
+console.log("PASS: three-way Android progress merge preserves additions, unchecks, note deletion and account book changes.");

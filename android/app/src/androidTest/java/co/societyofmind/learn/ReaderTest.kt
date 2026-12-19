@@ -54,8 +54,8 @@ class ReaderTest {
             val data = Base64.encodeToString(stream.toByteArray(),Base64.NO_WRAP)
             js("""
                 (async () => {
-                  const editor = await import('./annotate.mjs');
-                  const lib = await import('./vendor/pdfjs/pdf.min.mjs');
+                  const editor = await import(new URL('./annotate.mjs',location.href).href);
+                  const lib = await import(new URL('./vendor/pdfjs/pdf.min.mjs',location.href).href);
                   lib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs/pdf.worker.min.mjs',location.href).href;
                   const blob = new Blob([Uint8Array.from(atob('$data'), c=>c.charCodeAt(0))],{type:'application/pdf'});
                   await tabletReader({id:'test',blob,page:2,name:'test.pdf',editor,pdfjs:async()=>lib,

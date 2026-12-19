@@ -27,6 +27,7 @@ class Tablet : Plugin() {
         }
     }
 
+    private val shelf by lazy { OfflineBooks(context) }
     private var reader: Reader? = null
     private val incoming get() = File(context.cacheDir, "incoming.tmp")
 
@@ -36,6 +37,7 @@ class Tablet : Plugin() {
         try {
             val offset = call.getInt("offset") ?: error("Missing offset")
             val bytes = Base64.decode(call.getString("data"),Base64.DEFAULT)
+            require(offset>=0 && bytes.size<=OfflineBooks.CHUNK && offset.toLong()+bytes.size<=OfflineBooks.MAX_LOCAL)
             if (offset == 0) incoming.delete()
             require(offset.toLong() == incoming.length())
             incoming.appendBytes(bytes)
@@ -70,12 +72,108 @@ class Tablet : Plugin() {
     }
 
     @PluginMethod
-    fun open(call: PluginCall) {
+    fun offlineSession(call: PluginCall) {
+        try {
+            val owner=call.getString("owner") ?: "guest"
+            shelf.setSession(owner,call.getString("token"))
+            if(owner!="guest") shelf.schedule()
+            call.resolve()
+        } catch(e:Exception){call.reject("Could not establish offline session",e)}
+    }
+
+    @PluginMethod
+    fun offlineInfo(call: PluginCall) {
+        try {
+            val entry=shelf.info(call.getString("owner")!!,call.getString("book")!!)
+            val response=JSObject()
+            response.put("entry", entry?.json() ?: org.json.JSONObject.NULL)
+            call.resolve(response)
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlinePut(call: PluginCall) {
+        try {
+            val entry=shelf.store(call.getString("owner")!!,call.getString("book")!!,incoming,
+                call.getString("name") ?: "Book.pdf",(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"),
+                call.getString("mode")!!,call.getString("expected"))
+            if(entry.state=="pending") shelf.schedule()
+            call.resolve(JSObject().put("entry",entry.json()))
+        } catch(e:Exception){ call.reject(e.message,e) }
+        finally { incoming.delete() }
+    }
+
+    @PluginMethod
+    fun offlinePart(call: PluginCall) {
+        try {
+            val bytes=shelf.part(call.getString("owner")!!,call.getString("book")!!,
+                call.getString("generation")!!,(call.data.opt("offset") as? Number)?.toLong() ?: error("Missing offset"))
+            call.resolve(JSObject().put("data",Base64.encodeToString(bytes,Base64.NO_WRAP)))
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineQueue(call: PluginCall) {
+        try {
+            val entry=shelf.queue(call.getString("owner")!!,call.getString("book")!!,
+                call.getString("generation")!!,(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"))
+            shelf.schedule()
+            call.resolve(JSObject().put("entry",entry.json()))
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineDiscard(call: PluginCall) {
+        try {
+            shelf.useCloud(call.getString("owner")!!,call.getString("book")!!,call.getString("generation")!!)
+            call.resolve()
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineProgress(call:PluginCall) {
+        try {
+            val owner=call.getString("owner")!!
+            val base=(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision")
+            val payload=call.getObject("payload") ?: error("Missing progress")
+            val record=shelf.stageProgress(owner,base,payload)
+            if(record.state=="pending")shelf.schedule()
+            call.resolve()
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineProgressAck(call:PluginCall) {
+        try {
+            shelf.acknowledgeProgress(call.getString("owner")!!,call.getObject("payload")!!,
+                (call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"))
+            call.resolve()
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineRetry(call: PluginCall) {
+        try { shelf.schedule(); call.resolve() }
+        catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun open(call: PluginCall) = openPdf(call,incoming,true)
+
+    @PluginMethod
+    fun openStored(call:PluginCall) {
+        try {
+            val file=shelf.input(call.getString("owner")!!,call.getString("book")!!,call.getString("generation")!!)
+            openPdf(call,file,false)
+        } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    private fun openPdf(call:PluginCall,file:File,temporary:Boolean) {
         val pdf = try {
-            val fd = ParcelFileDescriptor.open(incoming,ParcelFileDescriptor.MODE_READ_ONLY)
+            val fd = ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)
             try { PdfRenderer(fd) } catch (e: Exception) { fd.close(); throw e }
         } catch (e: Exception) { call.reject("Android could not read this PDF",e); return }
-        finally { incoming.delete() }
+        finally { if(temporary) incoming.delete() }
         activity.runOnUiThread {
             var view: Reader? = null
             try {

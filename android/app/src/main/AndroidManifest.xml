@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application android:label="Society of Mind" android:icon="@drawable/layers"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme.NoActionBar">
