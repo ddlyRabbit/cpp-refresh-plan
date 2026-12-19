@@ -106,12 +106,22 @@ jobs:
               device emu kill
             else
               echo "::warning::No online emulator for ${PROFILE}; skipped device cleanup."
+              if ! kill -0 "$emulator_pid" 2>/dev/null; then
+                wait "$emulator_pid"
+                emulator_exit=$?
+                echo "::warning::Emulator host process exited before cleanup (status $emulator_exit; renderer $gpu_mode)."
+              fi
             fi
             kill -TERM "$emulator_pid" 2>/dev/null
             exit "$result"
           }
+          # Keep geometry and tests fixed. The deprecated indirect renderer repeatedly segfaults on this profile.
+          gpu_mode=swiftshader_indirect
+          if [ "$PROFILE" = s8-ultra-landscape-240 ]; then gpu_mode=software; fi
+          timeout -k 3s 15s "$ANDROID_HOME/emulator/emulator" -version
+          echo "Emulator profile: $PROFILE; graphics mode: $gpu_mode; geometry: $SCREEN_SIZE @ $SCREEN_DENSITY"
           # Each profile boots at its own panel geometry; never hot-resize a running emulator.
-          "$ANDROID_HOME/emulator/emulator" -avd device -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -skin "$SCREEN_SIZE" > "$RUNNER_TEMP/boot.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd device -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu "$gpu_mode" -memory 4096 -skin "$SCREEN_SIZE" > "$RUNNER_TEMP/boot.log" 2>&1 &
           emulator_pid=$!
           trap cleanup EXIT
           for i in $(seq 1 60); do
