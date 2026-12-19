@@ -17,6 +17,7 @@ writeFileSync(assets+'capacitor.config.json', JSON.stringify({
 }));
 cpSync('tablet.js',root+'tablet.js');
 cpSync('offline-progress.mjs',root+'offline-progress.mjs');
+cpSync('updates.mjs',root+'updates.mjs');
 cpSync('tablet.css',root+'tablet.css');
 function bundle(html) {
   return html.replaceAll('/c++/#','/c++/index.html#').replaceAll('href="/c++/"','href="/c++/index.html"')

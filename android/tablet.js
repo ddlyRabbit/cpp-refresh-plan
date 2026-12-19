@@ -262,3 +262,69 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlo
     await editor.openReader(await pdfjs(),blob,page || 1,name,save);
   }
 };
+
+// Preview updates are user-initiated downloads in the system browser.
+// The native reader does not receive GitHub credentials or install packages.
+const updateVersion=()=>tablet().versionInfo();
+const updateCheck=async(stableOnly)=>{
+  const info=await updateVersion();
+  if(info.packageName!=="co.societyofmind.learn.preview")return null;
+  const {checkPreview}=await import("/updates.mjs");
+  return checkPreview(info.versionCode,{stableOnly});
+};
+const updateLink=(update,label)=>{
+  const link=document.createElement("a");
+  link.className="btn"; link.href=update.url; link.textContent=label;
+  link.addEventListener("click",event=>{
+    event.preventDefault();
+    tablet().openPreviewArtifact({runId:String(update.runId),artifactId:String(update.artifactId)})
+      .catch(error=>alert(error.message));
+  });
+  return link;
+};
+window.tabletUpdates={
+  card(){
+    const card=document.createElement("section");
+    card.className="card tablet-update-card";
+    card.innerHTML='<div class="sec-h"><h3>App updates</h3><small>Check for a newer signed Android preview. Updates are downloaded and installed manually.</small></div><p class="muted" data-installed>Checking installed version…</p><div class="row"><button class="btn" type="button">Check for updates</button></div><p role="status"></p><div data-update-link></div>';
+    const button=card.querySelector("button"), status=card.querySelector("[role=status]"), links=card.querySelector("[data-update-link]");
+    updateVersion().then(info=>{card.querySelector("[data-installed]").textContent="Installed: "+info.versionName;})
+      .catch(()=>{card.querySelector("[data-installed]").textContent="Installed version unavailable.";});
+    button.addEventListener("click",async()=>{
+      button.disabled=true; status.textContent="Checking GitHub…"; links.replaceChildren();
+      try{
+        const update=await updateCheck(true);
+        if(update){
+          status.textContent="Tested preview "+update.versionName+" is available. Sign in to GitHub if prompted; unzip the APK before installing.";
+          links.append(updateLink(update,"Download signed preview"));
+        }else{
+          const candidate=await updateCheck(false);
+          if(candidate){
+            status.textContent="Preview "+candidate.versionName+" is available, but its test run did not pass. Keep your current version unless you need to test this build.";
+            links.append(updateLink(candidate,"Download experimental preview"));
+          }else status.textContent="No newer signed preview found.";
+        }
+      }catch(e){status.textContent=e.message||"Update check unavailable. Try again later.";}
+      finally{button.disabled=false;}
+    });
+    return card;
+  }
+};
+async function autoPreviewCheck(){
+  if(document.visibilityState!=="visible"||!navigator.onLine)return;
+  try{
+    const key="tablet-preview-update-checked";
+    if(Date.now()-Number(localStorage.getItem(key)||0)<86400000)return;
+    localStorage.setItem(key,String(Date.now()));
+    const update=await updateCheck(true);
+    if(!update||document.querySelector(".tablet-update-banner")||localStorage.getItem("tablet-preview-update-dismissed")===String(update.versionCode))return;
+    const banner=document.createElement("aside"); banner.className="tablet-update-banner"; banner.setAttribute("role","status");
+    const label=document.createElement("span"); label.textContent="Android preview "+update.versionName+" is available.";
+    const close=document.createElement("button");close.type="button";close.className="btn";close.textContent="Dismiss";
+    close.onclick=()=>{localStorage.setItem("tablet-preview-update-dismissed",String(update.versionCode));banner.remove();};
+    banner.append(label,updateLink(update,"Download"),close);
+    document.body.append(banner);
+  }catch(_){/* offline and rate-limited checks never disrupt study */}
+}
+document.addEventListener("DOMContentLoaded",()=>setTimeout(autoPreviewCheck,3500));
+document.addEventListener("visibilitychange",autoPreviewCheck);
