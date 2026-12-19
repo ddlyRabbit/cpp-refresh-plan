@@ -42,6 +42,7 @@ internal class OfflineBooks(context: Context) {
     companion object {
         private val lock = Any()
         private val active = mutableSetOf<String>()
+        private val activeProgress = mutableSetOf<String>()
         private val ids = setOf("emc","tour","ccia","pr","labbe","lav","mr")
         const val MAX_CLOUD = 100L * 1024 * 1024
         const val MAX_LOCAL = 512L * 1024 * 1024
@@ -216,8 +217,11 @@ internal class OfflineBooks(context: Context) {
         } finally { active.remove("${e.owner}/${e.book}") }
     }
 
-    data class Progress(val owner:String,val generation:String,val base:Long,val payload:JSONObject,val state:String) {
+    data class Progress(val owner:String,val generation:String,val base:Long,val payload:JSONObject,val state:String,
+                        val basePayload:JSONObject?=null,val uiBase:Long=base,val uiPayload:JSONObject=payload,
+                        val lastSync:Long=0) {
         fun json()=JSONObject().put("generation",generation).put("base",base).put("payload",payload).put("state",state)
+            .put("basePayload",basePayload).put("uiBase",uiBase).put("uiPayload",uiPayload).put("lastSync",lastSync)
     }
     private fun progressFile(owner:String):AtomicFile {
         require(ownerOK(owner) && owner!="guest")
@@ -228,31 +232,77 @@ internal class OfflineBooks(context: Context) {
         if(owner=="guest")return null
         val f=progressFile(owner);if(!f.baseFile.exists())return null
         val j=JSONObject(String(f.readFully(),Charsets.UTF_8))
-        return Progress(owner,j.getString("generation"),j.getLong("base"),j.getJSONObject("payload"),j.getString("state"))
+        val payload=j.getJSONObject("payload")
+        return Progress(owner,j.getString("generation"),j.getLong("base"),payload,j.getString("state"),
+            j.optJSONObject("basePayload"),j.optLong("uiBase",j.getLong("base")),j.optJSONObject("uiPayload")?:payload,j.optLong("lastSync",0))
     }
     fun progress(owner:String):Progress?=synchronized(lock){activeOwner(owner);progressInternal(owner)}
+    fun progressInfo(owner:String):JSONObject=synchronized(lock){
+        activeOwner(owner)
+        val p=progressInternal(owner)
+        JSONObject().put("state",if(owner in activeProgress)"syncing" else p?.state?:"none")
+            .put("base",p?.base?:0).put("lastSync",p?.lastSync?:0)
+    }
     private fun writeProgress(p:Progress){
         val f=progressFile(p.owner);val out=f.startWrite()
         try{out.write(p.json().toString().toByteArray(Charsets.UTF_8));f.finishWrite(out)}
         catch(e:Exception){f.failWrite(out);throw e}
     }
-    fun stageProgress(owner:String,base:Long,payload:JSONObject):Progress=synchronized(lock){
+    fun stageProgress(owner:String,base:Long,payload:JSONObject,basePayload:JSONObject?=null):Progress=synchronized(lock){
         activeOwner(owner);require(owner!="guest" && base>=0 && payload.toString().length<256*1024)
-        val existing=progressInternal(owner)
-        if(existing!=null && existing.base==base && existing.payload.toString()==payload.toString())return@synchronized existing
-        val p=Progress(owner,randomId(),base,payload,"pending");writeProgress(p);p
+        require(basePayload==null || basePayload.toString().length<256*1024)
+        val old=progressInternal(owner)
+        // The WebView may retain an older baseline while background writes commit.
+        // Apply only the new UI delta to the durable snapshot, preserving remote edits.
+        val matching=old!=null && old.uiBase==base
+        val stale=old!=null && base<old.base
+        val next=when{
+            matching -> ProgressMerge.merge(old!!.uiPayload,payload,old.payload)
+            stale && basePayload!=null -> ProgressMerge.merge(basePayload,payload,old!!.payload)
+            else -> payload
+        }
+        val revision=maxOf(base,old?.base?:0)
+        val baseline=if(old!=null && revision==old.base)old.basePayload?:if(base==revision)basePayload else null else basePayload
+        val state=when{
+            stale && !matching && basePayload==null -> "conflict"
+            baseline!=null && ProgressMerge.equal(next,baseline) -> "clean"
+            else -> "pending"
+        }
+        if(old!=null && old.base==revision && old.state==state && ProgressMerge.equal(old.payload,next) &&
+            old.uiBase==base && ProgressMerge.equal(old.uiPayload,payload) && ProgressMerge.equal(old.basePayload,baseline))return@synchronized old
+        val p=Progress(owner,randomId(),revision,next,state,baseline,base,payload,old?.lastSync?:0)
+        writeProgress(p);p
     }
-    fun finishProgress(p:Progress,revision:Long?,status:String?)=synchronized(lock){
+    fun beginProgress(owner:String):Progress?=synchronized(lock){
+        if(session().owner!=owner)return@synchronized null
+        val p=progressInternal(owner)?.takeIf{it.state=="pending"}?:return@synchronized null
+        if(!activeProgress.add(owner))return@synchronized null
+        p
+    }
+    fun endProgress(owner:String)=synchronized(lock){activeProgress.remove(owner)}
+    fun finishProgress(p:Progress,revision:Long?,status:String?,committed:JSONObject=p.payload)=synchronized(lock){
         val current=progressInternal(p.owner)?:return@synchronized
         if(current.base!=p.base)return@synchronized
-        if(revision!=null)writeProgress(current.copy(base=revision,state=if(current.generation==p.generation)"clean" else "pending"))
-        else if(status!=null && current.generation==p.generation)writeProgress(current.copy(state=status))
+        if(revision!=null && revision>=current.base){
+            val next=if(current.generation==p.generation)committed else ProgressMerge.merge(p.payload,current.payload,committed)
+            writeProgress(current.copy(base=revision,basePayload=committed,payload=next,
+                state=if(ProgressMerge.equal(next,committed))"clean" else "pending",lastSync=System.currentTimeMillis()))
+        }else if(status!=null && current.generation==p.generation)writeProgress(current.copy(state=status))
     }
-    fun acknowledgeProgress(owner:String,payload:JSONObject,revision:Long)=synchronized(lock){
-        activeOwner(owner);val current=progressInternal(owner)?:return@synchronized
-        // Do not clear edits made during an in-flight foreground request.
-        if(current.payload.toString()==payload.toString() && revision>=current.base)
-            writeProgress(current.copy(base=revision,state="clean"))
+    fun acknowledgeProgress(owner:String,payload:JSONObject,revision:Long,submitted:JSONObject=payload)=synchronized(lock){
+        activeOwner(owner);require(owner!="guest" && revision>=0)
+        val current=progressInternal(owner)
+        if(current==null){
+            writeProgress(Progress(owner,randomId(),revision,payload,"clean",payload,revision,payload,System.currentTimeMillis()))
+            return@synchronized
+        }
+        if(revision<current.base)return@synchronized
+        val next=if(ProgressMerge.equal(submitted,current.uiPayload) || ProgressMerge.equal(payload,current.payload))payload
+            else ProgressMerge.merge(submitted,current.uiPayload,payload)
+        writeProgress(current.copy(base=revision,basePayload=payload,payload=next,
+            state=if(ProgressMerge.equal(next,payload))"clean" else "pending",
+            uiBase=if(ProgressMerge.equal(next,payload))revision else current.uiBase,
+            uiPayload=if(ProgressMerge.equal(next,payload))payload else current.uiPayload,lastSync=System.currentTimeMillis()))
     }
 
     fun schedule() {
@@ -276,12 +326,12 @@ class BookSyncWorker(context: Context, params: WorkerParameters): Worker(context
     override fun doWork(): Result {
         val session=shelf.session()
         val token=session.token ?: return Result.success()
-        if (shelf.pending(session.owner).isEmpty() && shelf.progress(session.owner)?.state!="pending") return Result.success()
+        if (shelf.pending(session.owner).isEmpty() && runCatching{shelf.progress(session.owner)?.state}.getOrNull()!="pending") return Result.success()
         // Ensure the credential belongs to the owner recorded in the queue.
         val me=connection("/me",token,"GET")
         try {
             when(me.responseCode) {
-                401,403 -> { shelf.pending(session.owner).forEach { shelf.finish(it,errorState="auth") };shelf.progress(session.owner)?.takeIf{it.state=="pending"}?.let{shelf.finishProgress(it,null,"auth")};return Result.success() }
+                401,403 -> { shelf.pending(session.owner).forEach { shelf.finish(it,errorState="auth") };runCatching{shelf.progress(session.owner)}.getOrNull()?.takeIf{it.state=="pending"}?.let{shelf.finishProgress(it,null,"auth")};return Result.success() }
                 200 -> {
                     val uid=JSONObject(me.inputStream.bufferedReader().use{it.readText()}).getJSONObject("user").getLong("id").toString()
                     if(uid!=session.owner) return Result.success()
@@ -315,38 +365,55 @@ class BookSyncWorker(context: Context, params: WorkerParameters): Worker(context
                 shelf.finish(entry,revision,errorState)
             }
         }
-        // The existing live service may not yet advertise conditional progress writes.
-        // Never use an unconditional background PUT: defer to foreground reconciliation.
         if(!isStopped && shelf.session()==session) {
-            shelf.progress(session.owner)?.takeIf{it.state=="pending"}?.let{p->
-                val get=connection("/state",token,"GET")
-                try {
-                    when(get.responseCode){
-                        200 -> {
-                            val head=JSONObject(get.inputStream.bufferedReader().use{it.readText()})
-                            if(!head.optBoolean("conditional",false)) shelf.finishProgress(p,null,"foreground")
-                            else if(head.getLong("updated")!=p.base) shelf.finishProgress(p,null,"conflict")
-                            else if(!isStopped && shelf.session()==session) {
-                                val conn=connection("/state?base=${p.base}",token,"PUT")
-                                try {
-                                    val bytes=JSONObject().put("data",p.payload).toString().toByteArray(Charsets.UTF_8)
-                                    conn.doOutput=true;conn.setFixedLengthStreamingMode(bytes.size)
-                                    conn.setRequestProperty("Content-Type","application/json")
-                                    conn.outputStream.use{it.write(bytes)}
-                                    when(val code=conn.responseCode){
-                                        in 200..299 -> shelf.finishProgress(p,JSONObject(conn.inputStream.bufferedReader().use{it.readText()}).getLong("updated"),null)
-                                        409 -> shelf.finishProgress(p,null,"conflict")
-                                        401,403 -> shelf.finishProgress(p,null,"auth")
-                                        else -> if(code>=500||code==429||code==408)retry=true else shelf.finishProgress(p,null,"foreground")
-                                    }
-                                } finally { conn.disconnect() }
+            val p=shelf.beginProgress(session.owner)
+            if(p!=null) try{
+                // A CAS retry always recomputes the edit from the original baseline.
+                // A legacy queue lacking that snapshot can submit only its exact revision.
+                var completed=false
+                for(attempt in 0 until 3){
+                    if(isStopped || shelf.session()!=session)break
+                    val get=connection("/state",token,"GET")
+                    val head:JSONObject
+                    try{
+                        when(get.responseCode){
+                            200 -> head=JSONObject(get.inputStream.bufferedReader().use{it.readText()})
+                            401,403 -> {shelf.finishProgress(p,null,"auth");completed=true;break}
+                            else -> {retry=true;break}
+                        }
+                    }finally{get.disconnect()}
+                    if(!head.optBoolean("conditional",false)){shelf.finishProgress(p,null,"foreground");completed=true;break}
+                    val revision=head.getLong("updated")
+                    val remote=head.optJSONObject("data")?:JSONObject()
+                    if(revision!=p.base && p.basePayload==null){shelf.finishProgress(p,null,"conflict");completed=true;break}
+                    val merged=if(revision==p.base)p.payload else ProgressMerge.merge(p.basePayload!!,p.payload,remote)
+                    if(ProgressMerge.equal(merged,remote)){
+                        shelf.finishProgress(p,revision,null,merged);completed=true;break
+                    }
+                    if(isStopped || shelf.session()!=session)break
+                    val conn=connection("/state?base=$"+"revision",token,"PUT")
+                    try{
+                        val bytes=JSONObject().put("data",merged).toString().toByteArray(Charsets.UTF_8)
+                        conn.doOutput=true;conn.setFixedLengthStreamingMode(bytes.size)
+                        conn.setRequestProperty("Content-Type","application/json")
+                        conn.outputStream.use{it.write(bytes)}
+                        when(val code=conn.responseCode){
+                            in 200..299 -> {
+                                shelf.finishProgress(p,JSONObject(conn.inputStream.bufferedReader().use{it.readText()}).getLong("updated"),null,merged)
+                                completed=true;break
+                            }
+                            409 -> continue
+                            401,403 -> {shelf.finishProgress(p,null,"auth");completed=true;break}
+                            else -> {
+                                if(code>=500||code==429||code==408)retry=true
+                                else {shelf.finishProgress(p,null,"foreground");completed=true}
+                                break
                             }
                         }
-                        401,403 -> shelf.finishProgress(p,null,"auth")
-                        else -> retry=true
-                    }
-                } catch(e:Exception){retry=true} finally {get.disconnect()}
-            }
+                    }finally{conn.disconnect()}
+                }
+                if(!completed && !isStopped && shelf.session()==session)retry=true
+            }catch(e:Exception){retry=true}finally{shelf.endProgress(p.owner)}
         }
         return if(retry) Result.retry() else Result.success()
     }

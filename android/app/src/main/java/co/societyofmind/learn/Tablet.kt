@@ -201,7 +201,7 @@ class Tablet : Plugin() {
             val owner=call.getString("owner")!!
             val base=(call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision")
             val payload=call.getObject("payload") ?: error("Missing progress")
-            val record=shelf.stageProgress(owner,base,payload)
+            val record=shelf.stageProgress(owner,base,payload,call.getObject("basePayload"))
             if(record.state=="pending")shelf.schedule()
             call.resolve()
         } catch(e:Exception){call.reject(e.message,e)}
@@ -211,9 +211,19 @@ class Tablet : Plugin() {
     fun offlineProgressAck(call:PluginCall) {
         try {
             shelf.acknowledgeProgress(call.getString("owner")!!,call.getObject("payload")!!,
-                (call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"))
+                (call.data.opt("base") as? Number)?.toLong() ?: error("Missing revision"),
+                call.getObject("submitted") ?: call.getObject("payload")!!)
+            if(shelf.progress(call.getString("owner")!!)?.state=="pending")shelf.schedule()
             call.resolve()
         } catch(e:Exception){call.reject(e.message,e)}
+    }
+
+    @PluginMethod
+    fun offlineProgressInfo(call:PluginCall) {
+        try {
+            val info=shelf.progressInfo(call.getString("owner")!!)
+            call.resolve(JSObject().put("state",info.getString("state")).put("base",info.getLong("base")).put("lastSync",info.getLong("lastSync")))
+        }catch(e:Exception){call.reject(e.message,e)}
     }
 
     @PluginMethod
