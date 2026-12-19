@@ -8,7 +8,7 @@
     ["videos", "Watch", "Plays here; timestamps jump to the part"],
     ["depth", "Depth", "Book chapters"],
     ["build", "Build (2.5 h)", ""],
-    ["problems", "Problems", "LeetCode numbers, about 18 min each"],
+    ["problems", "Problems", "Apply concepts through coding exercises"],
     ["done", "Done when", "Tick when this is true"]
   ];
   // Sites known to refuse being shown inside another page.
@@ -102,7 +102,7 @@
   }
   function secNote(d, s) {
     if (d.kind === "warmup" && s[0] === "build") return "Small exercises, no project";
-    if (d.kind === "warmup" && s[0] === "problems") return "Easy LeetCode, no timer";
+    if (d.kind === "warmup" && s[0] === "problems") return "Beginner-friendly coding exercises";
     return s[2];
   }
   function badgeText(d, long) {
