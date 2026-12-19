@@ -35,6 +35,23 @@ class ReaderTest {
             waitFor("document.querySelector('.course[data-key]')")
             js("document.querySelector('.course[data-key]').click()")
             waitFor("document.querySelector('.plan-action')")
+            // Exercise both directions of the installed binary path, with a multi-chunk PDF
+            // fixture and account/generation checks inherited from native shelf operations.
+            js("""
+                (async()=>{
+                  let bytes=new Uint8Array(1700000);
+                  for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+                  const owner=await tabletOffline.session(null);
+                  const old=await tabletOffline.info(owner,'emc');
+                  const file=new File([bytes],"transfer.pdf",{type:"application/pdf"});
+                  const entry=await tabletOffline.put(owner,'emc',file,file.name,0,'local',old?.generation);
+                  const result=new Uint8Array(await (await tabletOffline.blob(entry)).arrayBuffer());
+                  window.transferVerified=result.length===bytes.length && result.every((byte,i)=>byte===bytes[i]);
+                  window.binaryVerified=!!window.tabletBinary;
+                  await tabletOffline.discard(entry);
+                })().catch(e=>window.problem=String(e));true
+            """)
+            waitFor("window.transferVerified && window.binaryVerified")
             js("location.hash='#/day/1'")
             waitFor("document.querySelector('.day .checklist')")
             js("document.querySelector('.checklist input').click()")
@@ -62,7 +79,7 @@ class ReaderTest {
                     save:async file=>{
                       const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
                       const annotations=await (await doc.getPage(2)).getAnnotations();
-                      window.verified=annotations.some(a=>a.subtype==='Ink');
+                      window.verified=(annotations.filter(a=>a.subtype==='Ink')).length;
                       await doc.destroy();
                     }});
                 })().catch(e=>window.problem=String(e));true
@@ -70,14 +87,14 @@ class ReaderTest {
             waitFor("document.querySelector('#count')?.textContent==='/ 3'")
             waitFor("document.querySelector('.ink-reader input[type=number]').value==='2'")
             SystemClock.sleep(900)
-            scenario.onActivity { activity ->
+            fun draw(offset:Float) = scenario.onActivity { activity ->
                 val parent = activity.findViewById<ViewGroup>(android.R.id.content)
                 val reader = parent.getChildAt(parent.childCount-1) as Reader
                 assertTrue(reader.width>200 && reader.height>200)
                 val start = SystemClock.uptimeMillis()-60
                 for (i in 0..6) {
                     val properties = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS }
-                    val coords = MotionEvent.PointerCoords().apply { x = 80f+i*10; y = 120f+i*3; pressure = .4f+i*.06f }
+                    val coords = MotionEvent.PointerCoords().apply { x = 80f+i*10; y = 120f+i*3+offset; pressure = .4f+i*.06f }
                     val action = when (i) {0->MotionEvent.ACTION_DOWN;6->MotionEvent.ACTION_UP;else->MotionEvent.ACTION_MOVE}
                     val event = MotionEvent.obtain(start,start+i*10L,action,1,arrayOf(properties),arrayOf(coords),
                         0,0,1f,1f,0,0, InputDevice.SOURCE_STYLUS,0)
@@ -85,9 +102,15 @@ class ReaderTest {
                     event.recycle()
                 }
             }
+            draw(0f)
             waitFor("document.querySelector('#save:enabled')")
             js("document.querySelector('#save').click()")
-            waitFor("window.verified")
+            waitFor("window.verified===1")
+            waitFor("document.querySelector('#close:enabled')")
+            draw(60f)
+            waitFor("document.querySelector('#save:enabled')")
+            js("document.querySelector('#save').click()")
+            waitFor("window.verified===2")
             waitFor("document.querySelector('#close:enabled')")
             js("document.querySelector('#close').click()")
             waitFor("!document.querySelector('.ink-reader')")
