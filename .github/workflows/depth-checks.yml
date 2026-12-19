@@ -5,9 +5,12 @@ on:
     paths:
       - app.js
       - data.js
+      - tests/depth-checklist.cjs
       - tests/depth-progress.cjs
       - tests/progress-sync.mjs
       - progress-sync.mjs
+      - android/tablet.js
+      - annotate.mjs
       - .github/workflows/depth-checks.yml
 permissions:
   contents: read
@@ -22,3 +25,5 @@ jobs:
         with:
           node-version: 24
       - run: node --check app.js && node --check data.js && node tests/depth-progress.cjs && node tests/progress-sync.mjs
+      - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
+      - run: node tests/depth-checklist.cjs && node tests/depth-checklist.cjs --tablet

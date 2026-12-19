@@ -21,7 +21,7 @@ const server = http.createServer((req,res)=>{
   });
   await page.goto('http://127.0.0.1:'+server.address().port+'/#/day/2');
   await page.evaluate(async tablet=>{
-    const suffix=tablet?':guest':'';
+    const suffix=':guest';
     localStorage.setItem('cpp-refresh-progress-v1'+suffix,JSON.stringify({checks:{'dw2-depth-0':1}}));
     localStorage.setItem('cpp-refresh-books-v1'+suffix,JSON.stringify({tour:{name:'book.pdf',size:82,pages:{'chapter:2':{p:7,ok:true},'section:10.2':{p:19,ok:true}}}}));
     await new Promise((resolve,reject)=>{let req=indexedDB.open('cpp-refresh-books',1);req.onupgradeneeded=()=>req.result.createObjectStore('pdfs');req.onerror=reject;req.onsuccess=()=>{let tx=req.result.transaction('pdfs','readwrite');tx.objectStore('pdfs').put(new Blob(['%PDF-1.4\n%%EOF'],{type:'application/pdf'}),'tour');tx.oncomplete=resolve;tx.onerror=reject;}});
@@ -44,7 +44,7 @@ const server = http.createServer((req,res)=>{
   if(tablet) await page.waitForFunction(()=>window.openedChapter?.page===19);
   else {await page.waitForFunction(()=>document.querySelector('.p-body iframe')?.src.endsWith('#page=19')); await page.locator('.p-tools [aria-label="Close viewer"]').click();}
   await rows.nth(0).locator('input').check();
-  const checks=await page.evaluate(tablet=>JSON.parse(localStorage.getItem('cpp-refresh-progress-v1'+(tablet?':guest':''))).checks,tablet);
+  const checks=await page.evaluate(tablet=>JSON.parse(localStorage.getItem('cpp-refresh-progress-v1'+':guest')).checks,tablet);
   assert.equal(checks['dw2-depth-0'],1);
   await page.goto('http://127.0.0.1:'+server.address().port+'/#/day/5');
   await page.locator('.sec-depth li[data-k]').first().locator('.txt').click();

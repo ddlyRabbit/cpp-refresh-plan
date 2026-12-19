@@ -1,0 +1,476 @@
+package co.societyofmind.learn
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.AtomicFile
+import android.util.Base64
+import androidx.work.*
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.RandomAccessFile
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.KeyStore
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Account-scoped, app-private PDF files and a durable upload queue. Metadata is committed
+ * after the new PDF has been flushed. The old generation survives a failed local write.
+ */
+internal class OfflineBooks(context: Context) {
+    private val app = context.applicationContext
+    private val root = File(app.noBackupFilesDir, "book-shelf-v1").apply { mkdirs() }
+    private val prefs = app.getSharedPreferences("book-sync-session", Context.MODE_PRIVATE)
+
+    data class Session(val owner: String, val token: String?)
+    data class Entry(val owner: String, val book: String, val generation: String, val lineage: String,
+                     val name: String, val size: Long, val base: Long, val state: String) {
+        fun json() = JSONObject().put("owner",owner).put("book",book).put("generation",generation)
+            .put("lineage",lineage).put("name",name).put("size",size).put("base",base).put("state",state)
+    }
+    data class Lease(val entry: Entry, val input: FileInputStream)
+
+    companion object {
+        private val lock = Any()
+        private val active = mutableSetOf<String>()
+        private val activeProgress = mutableSetOf<String>()
+        private val ids = setOf("emc","tour","ccia","pr","labbe","lav","mr")
+        const val MAX_CLOUD = 100L * 1024 * 1024
+        const val MAX_LOCAL = 512L * 1024 * 1024
+        const val CHUNK = 384 * 1024
+        const val BINARY_CHUNK = 768 * 1024
+        private const val KEY_ALIAS = "society-of-mind-preview-sync-v1"
+        private const val WORK = "society-of-mind-book-sync"
+        private fun ownerOK(owner: String) = owner == "guest" || owner.matches(Regex("[0-9]{1,20}"))
+        private fun randomId() = UUID.randomUUID().toString()
+    }
+
+    private fun aesKey(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEY_ALIAS,null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+        }.generateKey()
+    }
+
+    fun setSession(owner: String, token: String?) = synchronized(lock) {
+        require(ownerOK(owner))
+        if (owner == "guest") {
+            require(token == null)
+            check(prefs.edit().clear().commit()) { "Could not clear the sync session" }
+        } else {
+            require(token?.matches(Regex("[A-Za-z0-9_-]{32,128}")) == true)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE,aesKey())
+            val data = cipher.doFinal(token!!.toByteArray(Charsets.UTF_8))
+            check(prefs.edit().putString("owner",owner)
+                .putString("iv",Base64.encodeToString(cipher.iv,Base64.NO_WRAP))
+                .putString("token",Base64.encodeToString(data,Base64.NO_WRAP)).commit())
+            // Reauthentication re-enables only this account's queued books.
+            ids.forEach { id ->
+                infoInternal(owner,id)?.takeIf { it.state == "auth" }?.let { writeMeta(it.copy(state="pending")) }
+            }
+            progressInternal(owner)?.takeIf{it.state=="auth"}?.let{writeProgress(it.copy(state="pending"))}
+        }
+    }
+
+    fun session(): Session = synchronized(lock) {
+        val owner = prefs.getString("owner","guest") ?: "guest"
+        if (!ownerOK(owner) || owner=="guest") return@synchronized Session("guest",null)
+        val token = runCatching {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val iv = Base64.decode(prefs.getString("iv",null),Base64.NO_WRAP)
+            cipher.init(Cipher.DECRYPT_MODE,aesKey(),GCMParameterSpec(128,iv))
+            String(cipher.doFinal(Base64.decode(prefs.getString("token",null),Base64.NO_WRAP)),Charsets.UTF_8)
+        }.getOrNull()
+        Session(owner,token)
+    }
+    private fun activeOwner(owner: String) {
+        // The identity is stored separately from its encrypted network token. Reading
+        // local bytes never uses that token; avoid a Keystore decrypt per chunk.
+        require(ownerOK(owner) && prefs.getString("owner","guest")==owner) { "The book belongs to a different account" }
+    }
+    private fun folder(owner: String, book: String): File {
+        require(ownerOK(owner) && book in ids)
+        return File(File(root,owner),book).apply { mkdirs() }
+    }
+    private fun metadata(owner: String,book: String) = AtomicFile(File(folder(owner,book),"entry.json"))
+    private fun pdf(entry: Entry) = File(folder(entry.owner,entry.book),entry.generation+".pdf")
+    private fun infoInternal(owner: String,book: String): Entry? {
+        val m=metadata(owner,book)
+        if (!m.baseFile.exists()) return null
+        val j=JSONObject(String(m.readFully(),Charsets.UTF_8))
+        val e=Entry(owner,book,j.getString("generation"),j.getString("lineage"),j.getString("name"),
+            j.getLong("size"),j.getLong("base"),j.getString("state"))
+        require(e.generation.matches(Regex("[0-9a-f-]{36}")) && e.lineage.matches(Regex("[0-9a-f-]{36}")))
+        check(pdf(e).isFile && pdf(e).length()==e.size) { "Book file is missing or incomplete" }
+        return e
+    }
+    fun info(owner: String,book: String): Entry? = synchronized(lock) { activeOwner(owner); infoInternal(owner,book) }
+    fun syncing(owner:String,book:String):Boolean = synchronized(lock) { activeOwner(owner); "$owner/$book" in active }
+    private fun writeMeta(entry: Entry) {
+        val m=metadata(entry.owner,entry.book)
+        val out=m.startWrite()
+        try { out.write(entry.json().toString().toByteArray(Charsets.UTF_8)); m.finishWrite(out) }
+        catch(e: Exception) { m.failWrite(out); throw e }
+    }
+    private fun journalFile(owner:String,book:String)=AtomicFile(File(folder(owner,book),"ink-journal.json"))
+    private fun journalBase(owner:String,book:String)=File(folder(owner,book),"ink-original.base")
+    private fun journalInternal(owner:String,book:String):JSONObject? {
+        val f=journalFile(owner,book)
+        return if(f.baseFile.exists())JSONObject(String(f.readFully(),Charsets.UTF_8)) else null
+    }
+    private fun writeJournal(owner:String,book:String,j:JSONObject){
+        val f=journalFile(owner,book); val out=f.startWrite()
+        try{out.write(j.toString().toByteArray(Charsets.UTF_8));f.finishWrite(out)}
+        catch(e:Exception){f.failWrite(out);throw e}
+    }
+    fun journalOpen(owner:String,book:String,generation:String):JSONObject=synchronized(lock){
+        activeOwner(owner)
+        val e=infoInternal(owner,book)?:error("Book not stored")
+        require(e.generation==generation)
+        val existing=journalInternal(owner,book)
+        if(existing!=null){
+            check(existing.getString("lineage")==e.lineage && journalBase(owner,book).isFile){"Pending ink belongs to another PDF revision; your edits are retained."}
+            return@synchronized existing
+        }
+        val base=journalBase(owner,book)
+        base.delete()
+        try{android.system.Os.link(pdf(e).absolutePath,base.absolutePath)}
+        catch(err:Exception){FileOutputStream(base).use{out->pdf(e).inputStream().use{it.copyTo(out)};out.fd.sync()}}
+        val j=JSONObject().put("lineage",e.lineage).put("size",base.length()).put("delta",JSONObject.NULL)
+        writeJournal(owner,book,j)
+        j
+    }
+    fun journalStage(owner:String,book:String,delta:JSONObject)=synchronized(lock){
+        // Completion is bound to the reader's original verified account, never
+        // the currently signed-in account's file. Refuse changes after sign-out.
+        activeOwner(owner)
+        val j=journalInternal(owner,book)?:error("Ink journal missing")
+        check(infoInternal(owner,book)?.lineage==j.getString("lineage"))
+        require(delta.toString().length<16*1024*1024){"Ink journal is too large"}
+        writeJournal(owner,book,j.put("delta",delta))
+    }
+    fun journalPart(owner:String,book:String,offset:Long):ByteArray=synchronized(lock){
+        activeOwner(owner);check(journalInternal(owner,book)!=null)
+        val f=journalBase(owner,book);require(offset>=0 && offset<f.length())
+        RandomAccessFile(f,"r").use{r->ByteArray(minOf(CHUNK.toLong(),f.length()-offset).toInt()).also{r.seek(offset);r.readFully(it)}}
+    }
+    fun journalClear(owner:String,book:String)=synchronized(lock){
+        activeOwner(owner)
+        journalFile(owner,book).delete()
+        journalBase(owner,book).delete()
+    }
+    fun journalPending(owner:String,book:String):Boolean=synchronized(lock){
+        activeOwner(owner); journalInternal(owner,book)!=null
+    }
+    private fun cleanUp(entry: Entry) {
+        folder(entry.owner,entry.book).listFiles()?.filter { it.name.endsWith(".pdf") && it.name!=entry.generation+".pdf" }
+            ?.forEach { it.delete() }
+    }
+    fun store(owner: String,book: String,source: File,name: String,base: Long,mode: String,expected: String?,moveSource:Boolean=false): Entry = synchronized(lock) {
+        activeOwner(owner); require(base>=0 && source.isFile && source.length() in 1..MAX_LOCAL)
+        val old=infoInternal(owner,book)
+        require(old?.generation==expected) { "This book changed on the tablet. Reopen before saving; your existing copy is safe." }
+        require(mode in setOf("cache","local","annotate","replaceCloud"))
+        if(mode!="annotate")check(journalInternal(owner,book)==null){"Open and finish pending ink before replacing this PDF."}
+        if (mode=="cache" && old!=null && old.state!="clean") error("Local PDF has unsynced changes")
+        if (mode=="local" && old!=null && old.state in setOf("pending","auth","conflict"))
+            error("Resolve the unsynced PDF before replacing it.")
+        if (mode=="replaceCloud") check("$owner/$book" !in active) { "Book is syncing; try again in a moment" }
+        val newBase=if (mode=="annotate") old?.base ?: base else base
+        val state=when {
+            mode=="cache" || mode=="replaceCloud" -> "clean"
+            owner=="guest" || source.length()>MAX_CLOUD || mode=="local" -> "local"
+            old?.state=="conflict" -> "conflict"
+            else -> "pending"
+        }
+        val entry=Entry(owner,book,randomId(),if(mode=="annotate") old?.lineage ?: randomId() else randomId(),
+            name.take(200),source.length(),newBase,state)
+        val dest=pdf(entry)
+        try {
+            // Flush staged bytes before moving them in place. Cache and no-backup
+            // directories usually share a filesystem; fall back to a flushed copy.
+            val moved=if(moveSource) {
+                RandomAccessFile(source,"rw").use { it.fd.sync() }
+                source.renameTo(dest)
+            } else false
+            if(!moved) FileOutputStream(dest).use { out -> source.inputStream().use { it.copyTo(out) }; out.fd.sync() }
+            check(dest.length()==entry.size)
+            writeMeta(entry)
+        } catch (e:Exception) { dest.delete(); throw e }
+        cleanUp(entry)
+        entry
+    }
+
+    /** Rebase only after explicit selection of the current server revision by the owner. */
+    fun queue(owner: String,book: String,expected: String,base: Long): Entry = synchronized(lock) {
+        activeOwner(owner); require(owner!="guest" && base>=0)
+        val old=infoInternal(owner,book) ?: error("Book not stored")
+        require(old.generation==expected && old.size<=MAX_CLOUD)
+        check(journalInternal(owner,book)==null){"Open and finish pending ink first."}
+        check("$owner/$book" !in active) { "Book is syncing; try again in a moment" }
+        val next=old.copy(base=base,state="pending",lineage=randomId())
+        writeMeta(next); next
+    }
+    fun useCloud(owner: String,book: String,expected: String): Unit = synchronized(lock) {
+        activeOwner(owner)
+        val old=infoInternal(owner,book) ?: return@synchronized
+        require(old.generation==expected)
+        check(journalInternal(owner,book)==null){"Open and finish pending ink first."}
+        check("$owner/$book" !in active) { "Book is syncing; try again in a moment" }
+        metadata(owner,book).delete()
+        folder(owner,book).listFiles()?.filter { it.name.endsWith(".pdf") }?.forEach{it.delete()}
+    }
+    fun input(owner: String,book: String,generation: String): File = synchronized(lock) {
+        val e=info(owner,book) ?: error("Book not stored")
+        require(e.generation==generation) { "Book changed. Reopen it." }
+        pdf(e)
+    }
+    fun part(owner: String,book: String,generation: String,offset: Long,chunk:Int=CHUNK): ByteArray = synchronized(lock) {
+        val f=input(owner,book,generation)
+        require(offset>=0 && offset<f.length() && chunk in 1..BINARY_CHUNK)
+        val n=minOf(chunk.toLong(),f.length()-offset).toInt()
+        RandomAccessFile(f,"r").use { r -> ByteArray(n).also { r.seek(offset);r.readFully(it) } }
+    }
+    fun pending(owner: String): List<Entry> = synchronized(lock) {
+        if (session().owner!=owner) return@synchronized emptyList()
+        ids.mapNotNull{infoInternal(owner,it)}.filter{it.state=="pending"}
+    }
+    fun begin(e: Entry): Lease? = synchronized(lock) {
+        if (session().owner!=e.owner) return@synchronized null
+        val now=infoInternal(e.owner,e.book) ?: return@synchronized null
+        if (now!=e || !active.add("${e.owner}/${e.book}")) return@synchronized null
+        try { Lease(e,FileInputStream(pdf(e))) }
+        catch(err:Exception) { active.remove("${e.owner}/${e.book}"); throw err }
+    }
+    fun finish(e: Entry,remoteRevision: Long?=null,errorState: String?=null) = synchronized(lock) {
+        try {
+            val current=infoInternal(e.owner,e.book) ?: return@synchronized
+            // A newer local save derived from this same PDF contains the previous ink, too.
+            if (current.lineage!=e.lineage || current.base!=e.base) return@synchronized
+            if (remoteRevision!=null) {
+                writeMeta(current.copy(base=remoteRevision,
+                    state=if(current.generation==e.generation) "clean" else "pending"))
+            } else if(errorState!=null && current.state=="pending") {
+                writeMeta(current.copy(state=errorState))
+            }
+        } finally { active.remove("${e.owner}/${e.book}") }
+    }
+
+    data class Progress(val owner:String,val generation:String,val base:Long,val payload:JSONObject,val state:String,
+                        val basePayload:JSONObject?=null,val uiBase:Long=base,val uiPayload:JSONObject=payload,
+                        val lastSync:Long=0) {
+        fun json()=JSONObject().put("generation",generation).put("base",base).put("payload",payload).put("state",state)
+            .put("basePayload",basePayload).put("uiBase",uiBase).put("uiPayload",uiPayload).put("lastSync",lastSync)
+    }
+    private fun progressFile(owner:String):AtomicFile {
+        require(ownerOK(owner) && owner!="guest")
+        val dir=File(root,owner).apply{mkdirs()}
+        return AtomicFile(File(dir,"progress.json"))
+    }
+    private fun progressInternal(owner:String):Progress? {
+        if(owner=="guest")return null
+        val f=progressFile(owner);if(!f.baseFile.exists())return null
+        val j=JSONObject(String(f.readFully(),Charsets.UTF_8))
+        val payload=j.getJSONObject("payload")
+        return Progress(owner,j.getString("generation"),j.getLong("base"),payload,j.getString("state"),
+            j.optJSONObject("basePayload"),j.optLong("uiBase",j.getLong("base")),j.optJSONObject("uiPayload")?:payload,j.optLong("lastSync",0))
+    }
+    fun progress(owner:String):Progress?=synchronized(lock){activeOwner(owner);progressInternal(owner)}
+    fun progressInfo(owner:String):JSONObject=synchronized(lock){
+        activeOwner(owner)
+        val p=progressInternal(owner)
+        JSONObject().put("state",if(owner in activeProgress)"syncing" else p?.state?:"none")
+            .put("base",p?.base?:0).put("lastSync",p?.lastSync?:0)
+    }
+    private fun writeProgress(p:Progress){
+        val f=progressFile(p.owner);val out=f.startWrite()
+        try{out.write(p.json().toString().toByteArray(Charsets.UTF_8));f.finishWrite(out)}
+        catch(e:Exception){f.failWrite(out);throw e}
+    }
+    fun stageProgress(owner:String,base:Long,payload:JSONObject,basePayload:JSONObject?=null):Progress=synchronized(lock){
+        activeOwner(owner);require(owner!="guest" && base>=0 && payload.toString().length<256*1024)
+        require(basePayload==null || basePayload.toString().length<256*1024)
+        val old=progressInternal(owner)
+        // The WebView may retain an older baseline while background writes commit.
+        // Apply only the new UI delta to the durable snapshot, preserving remote edits.
+        val matching=old!=null && old.uiBase==base
+        val stale=old!=null && base<old.base
+        val next=when{
+            stale && old?.state=="conflict" && basePayload!=null -> ProgressMerge.merge(basePayload,payload,old!!.payload)
+            stale && old?.state=="conflict" -> old!!.payload
+            matching -> ProgressMerge.merge(old!!.uiPayload,payload,old.payload)
+            stale && basePayload!=null -> ProgressMerge.merge(basePayload,payload,old!!.payload)
+            stale -> old!!.payload // keep both durable snapshot and new UI snapshot for foreground
+            else -> payload
+        }
+        val revision=maxOf(base,old?.base?:0)
+        val baseline=if(old!=null && revision==old.base)old.basePayload?:if(base==revision)basePayload else null else basePayload
+        val state=when{
+            stale && basePayload==null && (!matching || old?.state=="conflict") -> "conflict"
+            baseline!=null && ProgressMerge.equal(next,baseline) -> "clean"
+            else -> "pending"
+        }
+        if(old!=null && old.base==revision && old.state==state && ProgressMerge.equal(old.payload,next) &&
+            old.uiBase==base && ProgressMerge.equal(old.uiPayload,payload) && ProgressMerge.equal(old.basePayload,baseline))return@synchronized old
+        val p=Progress(owner,randomId(),revision,next,state,baseline,base,payload,old?.lastSync?:0)
+        writeProgress(p);p
+    }
+    fun beginProgress(owner:String):Progress?=synchronized(lock){
+        if(session().owner!=owner)return@synchronized null
+        val p=progressInternal(owner)?.takeIf{it.state=="pending"}?:return@synchronized null
+        if(!activeProgress.add(owner))return@synchronized null
+        p
+    }
+    fun endProgress(owner:String)=synchronized(lock){activeProgress.remove(owner)}
+    fun finishProgress(p:Progress,revision:Long?,status:String?,committed:JSONObject=p.payload)=synchronized(lock){
+        val current=progressInternal(p.owner)?:return@synchronized
+        if(current.base!=p.base)return@synchronized
+        if(revision!=null && revision>=current.base){
+            val next=if(current.generation==p.generation)committed else ProgressMerge.merge(p.payload,current.payload,committed)
+            writeProgress(current.copy(base=revision,basePayload=committed,payload=next,
+                state=if(ProgressMerge.equal(next,committed))"clean" else "pending",lastSync=System.currentTimeMillis()))
+        }else if(status!=null && current.generation==p.generation)writeProgress(current.copy(state=status))
+    }
+    fun acknowledgeProgress(owner:String,payload:JSONObject,revision:Long,submitted:JSONObject=payload)=synchronized(lock){
+        activeOwner(owner);require(owner!="guest" && revision>=0)
+        val current=progressInternal(owner)
+        if(current==null){
+            writeProgress(Progress(owner,randomId(),revision,payload,"clean",payload,revision,payload,System.currentTimeMillis()))
+            return@synchronized
+        }
+        if(revision<current.base)return@synchronized
+        val next=if(ProgressMerge.equal(submitted,current.uiPayload) || ProgressMerge.equal(payload,current.payload))payload
+            else ProgressMerge.merge(submitted,current.uiPayload,payload)
+        writeProgress(current.copy(base=revision,basePayload=payload,payload=next,
+            state=if(ProgressMerge.equal(next,payload))"clean" else "pending",
+            uiBase=if(ProgressMerge.equal(next,payload))revision else current.uiBase,
+            uiPayload=if(ProgressMerge.equal(next,payload))payload else current.uiPayload,lastSync=System.currentTimeMillis()))
+    }
+
+    fun schedule() {
+        if (session().token==null) return
+        val request=OneTimeWorkRequestBuilder<BookSyncWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,30,TimeUnit.SECONDS).build()
+        WorkManager.getInstance(app).enqueueUniqueWork(WORK,ExistingWorkPolicy.APPEND_OR_REPLACE,request)
+    }
+}
+
+/** Background upload without a WebView, using the current account's encrypted session. */
+class BookSyncWorker(context: Context, params: WorkerParameters): Worker(context,params) {
+    private val shelf=OfflineBooks(applicationContext)
+    private val api="https://api.societyofmind.co"
+    private fun connection(path:String, token:String, method:String):HttpURLConnection =
+        (URL(api+path).openConnection() as HttpURLConnection).apply {
+            requestMethod=method; instanceFollowRedirects=false;connectTimeout=15000;readTimeout=120000
+            setRequestProperty("Authorization","Bearer $token")
+        }
+    override fun doWork(): Result {
+        val session=shelf.session()
+        val token=session.token ?: return Result.success()
+        if (shelf.pending(session.owner).isEmpty() && runCatching{shelf.progress(session.owner)?.state}.getOrNull()!="pending") return Result.success()
+        // Ensure the credential belongs to the owner recorded in the queue.
+        val me=connection("/me",token,"GET")
+        try {
+            when(me.responseCode) {
+                401,403 -> { shelf.pending(session.owner).forEach { shelf.finish(it,errorState="auth") };runCatching{shelf.progress(session.owner)}.getOrNull()?.takeIf{it.state=="pending"}?.let{shelf.finishProgress(it,null,"auth")};return Result.success() }
+                200 -> {
+                    val uid=JSONObject(me.inputStream.bufferedReader().use{it.readText()}).getJSONObject("user").getLong("id").toString()
+                    if(uid!=session.owner) return Result.success()
+                }
+                else -> return Result.retry()
+            }
+        } catch(e:Exception){return Result.retry()} finally{me.disconnect()}
+        var retry=false
+        for (entry in shelf.pending(session.owner)) {
+            if(isStopped || shelf.session()!=session) break
+            val lease=shelf.begin(entry) ?: continue
+            var revision:Long?=null
+            var errorState:String?=null
+            val conn=connection("/books/${entry.book}?base=${entry.base}",token,"PUT")
+            try {
+                conn.doOutput=true;conn.setFixedLengthStreamingMode(entry.size)
+                conn.setRequestProperty("Content-Type","application/pdf")
+                conn.setRequestProperty("X-Book-Name",URLEncoder.encode(entry.name,"UTF-8"))
+                lease.input.use{input->conn.outputStream.use{out->input.copyTo(out)}}
+                when(val code=conn.responseCode){
+                    in 200..299 -> revision=JSONObject(conn.inputStream.bufferedReader().use{it.readText()}).getLong("updated")
+                    409 -> errorState="conflict"
+                    401,403 -> errorState="auth"
+                    413,507 -> errorState="local"
+                    else -> if(code>=500 || code==429 || code==408) retry=true else errorState="conflict"
+                }
+            } catch(e:Exception){retry=true}
+            finally{
+                runCatching{lease.input.close()}
+                conn.disconnect()
+                shelf.finish(entry,revision,errorState)
+            }
+        }
+        if(!isStopped && shelf.session()==session) {
+            val p=shelf.beginProgress(session.owner)
+            if(p!=null) try{
+                // A CAS retry always recomputes the edit from the original baseline.
+                // A legacy queue lacking that snapshot can submit only its exact revision.
+                var completed=false
+                for(attempt in 0 until 3){
+                    if(isStopped || shelf.session()!=session)break
+                    val get=connection("/state",token,"GET")
+                    val head:JSONObject
+                    try{
+                        when(get.responseCode){
+                            200 -> head=JSONObject(get.inputStream.bufferedReader().use{it.readText()})
+                            401,403 -> {shelf.finishProgress(p,null,"auth");completed=true;break}
+                            else -> {retry=true;break}
+                        }
+                    }finally{get.disconnect()}
+                    if(!head.optBoolean("conditional",false)){shelf.finishProgress(p,null,"foreground");completed=true;break}
+                    val revision=head.getLong("updated")
+                    val remote=head.optJSONObject("data")?:JSONObject()
+                    if(revision!=p.base && p.basePayload==null){shelf.finishProgress(p,null,"conflict");completed=true;break}
+                    val merged=if(revision==p.base)p.payload else ProgressMerge.merge(p.basePayload!!,p.payload,remote)
+                    if(ProgressMerge.equal(merged,remote)){
+                        shelf.finishProgress(p,revision,null,merged);completed=true;break
+                    }
+                    if(isStopped || shelf.session()!=session)break
+                    val conn=connection("/state?base=$"+"revision",token,"PUT")
+                    try{
+                        val bytes=JSONObject().put("data",merged).toString().toByteArray(Charsets.UTF_8)
+                        conn.doOutput=true;conn.setFixedLengthStreamingMode(bytes.size)
+                        conn.setRequestProperty("Content-Type","application/json")
+                        conn.outputStream.use{it.write(bytes)}
+                        when(val code=conn.responseCode){
+                            in 200..299 -> {
+                                shelf.finishProgress(p,JSONObject(conn.inputStream.bufferedReader().use{it.readText()}).getLong("updated"),null,merged)
+                                completed=true;break
+                            }
+                            409 -> continue
+                            401,403 -> {shelf.finishProgress(p,null,"auth");completed=true;break}
+                            else -> {
+                                if(code>=500||code==429||code==408)retry=true
+                                else {shelf.finishProgress(p,null,"foreground");completed=true}
+                                break
+                            }
+                        }
+                    }finally{conn.disconnect()}
+                }
+                if(!completed && !isStopped && shelf.session()==session)retry=true
+            }catch(e:Exception){retry=true}finally{shelf.endProgress(p.owner)}
+        }
+        return if(retry) Result.retry() else Result.success()
+    }
+}
