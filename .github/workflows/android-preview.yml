@@ -29,7 +29,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs && node tests/offline-progress.mjs && node tests/progress-cas.mjs && node tests/updates.mjs
+      - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs && node tests/annotation-import.mjs && node tests/offline-progress.mjs && node tests/progress-cas.mjs && node tests/updates.mjs
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest
       - name: Sign private Android preview
         id: sign

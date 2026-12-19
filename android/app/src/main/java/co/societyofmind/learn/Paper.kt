@@ -3,6 +3,8 @@ package co.societyofmind.learn
 import android.content.Context
 import android.graphics.*
 import android.graphics.pdf.PdfRenderer
+import android.graphics.pdf.RenderParams
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
@@ -131,7 +133,19 @@ internal class Paper(context: Context, private val pdf: PdfRenderer, val key: St
                     val h = min(tileSize, ceil(size.y*scale).toInt() - tile.y)
                     Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
                         eraseColor(Color.WHITE)
-                        page.render(this, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        // Ink and Highlight are drawn as editable overlays; do not also
+                        // bake them into cached tiles. Keep other supported annotation
+                        // types visible on the newer Android renderer.
+                        if (Build.VERSION.SDK_INT >= 35) {
+                            // Stamp and free-text flags require Android 36.1; the
+                            // current compileSdk only targets 36.
+                            val flags = RenderParams.FLAG_RENDER_TEXT_ANNOTATIONS
+                            val params = RenderParams.Builder(PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                .setRenderFlags(flags).build()
+                            page.render(this, null, matrix, params)
+                        } else {
+                            page.render(this, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        }
                     }
                 }
             }.onFailure { main.post { failed.add(tile.page) } }.getOrNull() else null
