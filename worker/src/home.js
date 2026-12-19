@@ -7,8 +7,8 @@ export const COURSES = [
     eyebrow: "18-day course",
     title: "C++ refresh",
     tagline: "Rebuild the basics in four days, then apply modern C++17/20 to robotics. Combine nine builds into Waypoint, a navigation system for a simulated vehicle.",
-    stats: [["18", "days"], ["6–8 h", "a day"], ["92", "videos"], ["9", "project builds"]],
-    topics: ["RAII and move semantics", "Templates and concepts", "Concurrency", "Real-time C++", "Quaternions", "State estimation", "Planning", "Control", "ROS 2", "Interview practice"],
+    stats: [["18", "days"], ["6–8 h", "a day"], ["91", "videos"], ["9", "project builds"]],
+    topics: ["RAII and move semantics", "Templates and concepts", "Concurrency", "Real-time C++", "Quaternions", "State estimation", "Planning", "Control", "ROS 2", "Engineering review"],
     code: "auto pose = filter.update(z);\nfor (auto& [id, wp] : route)\n  co_await reach(wp);"
   },
   {
@@ -109,8 +109,8 @@ export function homePage() {
 document.querySelectorAll(".course[data-key]").forEach(function (a) {
   try {
     var s = JSON.parse(localStorage.getItem(a.getAttribute("data-key")) || "{}");
-    var n = Object.keys(s.checks || {}).length;
-    if (n) { a.querySelector(".go").textContent = "Continue"; a.querySelector(".prog").textContent = n + " item" + (n === 1 ? "" : "s") + " ticked"; }
+    var n = Object.values(s.checks || {}).filter(Boolean).length;
+    if (n) { a.querySelector(".go").textContent = "Continue"; a.querySelector(".prog").textContent = "View course progress"; }
   } catch (e) {}
 });
 </script>

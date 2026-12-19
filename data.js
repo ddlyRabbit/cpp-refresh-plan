@@ -1,6 +1,6 @@
 window.PLAN = {
  "title": "C++ refresher with a robotics flavor",
- "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in.",
+ "lead": "Every day is a 6 to 8 hour day. Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan. Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and engineering review. Nine of the builds join into one showcase project, Waypoint; the rest are practice. Each day's first video is the most visual way in.",
  "days": [
   {
    "n": "w1",
@@ -304,7 +304,7 @@ window.PLAN = {
     3
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Practice.</strong></span><ul class=\"bl\"><li>Write your own <code>UniquePtr&lt;T&gt;</code> and a <code>SharedPtr&lt;T&gt;</code> with an atomic refcount control block (<a href=\"https://akcube.github.io/blog/smart-pointers\" target=\"_blank\" rel=\"noopener\">smart pointer walkthrough</a> · <a href=\"https://devblogs.microsoft.com/oldnewthing/20230814-00/?p=108597\" target=\"_blank\" rel=\"noopener\">shared_ptr layout</a>).</li><li>Then a template <code>HashMap&lt;K, V&gt;</code> with open addressing, tombstones and rehash, a common interview question (<a href=\"https://craftinginterpreters.com/hash-tables.html\" target=\"_blank\" rel=\"noopener\">hash tables</a>).</li></ul>",
+   "build": "<span class=\"lead\"><strong>Practice.</strong></span><ul class=\"bl\"><li>Write your own <code>UniquePtr&lt;T&gt;</code> and a <code>SharedPtr&lt;T&gt;</code> with an atomic refcount control block (<a href=\"https://akcube.github.io/blog/smart-pointers\" target=\"_blank\" rel=\"noopener\">smart pointer walkthrough</a> · <a href=\"https://devblogs.microsoft.com/oldnewthing/20230814-00/?p=108597\" target=\"_blank\" rel=\"noopener\">shared_ptr layout</a>).</li><li>Then a template <code>HashMap&lt;K, V&gt;</code> with open addressing, tombstones and rehash (<a href=\"https://craftinginterpreters.com/hash-tables.html\" target=\"_blank\" rel=\"noopener\">hash tables</a>).</li></ul>",
    "depth": "Effective Modern C++ Items 14, 18–21, 23–25, 29",
    "refs": [
     {
@@ -660,7 +660,12 @@ window.PLAN = {
     "<a href=\"https://leetcode.com/problems/sum-of-two-integers/\" target=\"_blank\" rel=\"noopener\">371 Sum of Two Integers</a>",
     "<a href=\"https://leetcode.com/problems/single-number/\" target=\"_blank\" rel=\"noopener\">136 Single Number</a>"
    ],
-   "done": "<ul class=\"bl\"><li>Jitter is measured and explained.</li><li>You have a 2-minute answer for FreeRTOS vs bare metal.</li><li>You have a 2-minute answer for no-allocation design.</li></ul>"
+   "done": "<ul class=\"bl\"><li>Jitter is measured and explained.</li><li>A written comparison identifies when an RTOS or bare-metal loop is appropriate and what assumptions each choice makes.</li><li>The rationale and trade-offs for avoiding dynamic allocation are recorded.</li></ul>",
+   "slots": {
+    "done": [
+     "eng-v1-0"
+    ]
+   }
   },
   {
    "n": 7,
@@ -693,7 +698,7 @@ window.PLAN = {
     1
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Practice.</strong></span><ul class=\"bl\"><li>Code review drill: take 10 buggy snippets from your week 1 code and find every bug in 20 minutes, checked against <a href=\"https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines\" target=\"_blank\" rel=\"noopener\">C++ Core Guidelines</a> sections R, C, CP and ES.</li><li>Run the same review over the Waypoint code so far.</li><li>Then write a small type-erased <code>Callback</code> with small-buffer storage (<a href=\"https://www.modernescpp.com/index.php/type-erasure/\" target=\"_blank\" rel=\"noopener\">type erasure</a>).</li></ul>",
+   "build": "<span class=\"lead\"><strong>Practice.</strong></span><ul class=\"bl\"><li>Code review lab: take 10 buggy snippets from your Week 1 code. Record each defect, evidence and correction, checked against <a href=\"https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines\" target=\"_blank\" rel=\"noopener\">C++ Core Guidelines</a> sections R, C, CP and ES.</li><li>Run the same review over the Waypoint code so far.</li><li>Then write a small type-erased <code>Callback</code> with small-buffer storage (<a href=\"https://www.modernescpp.com/index.php/type-erasure/\" target=\"_blank\" rel=\"noopener\">type erasure</a>).</li></ul>",
    "depth": "Effective Modern C++ Items 31–32; C++ Concurrency in Action ch. 11",
    "refs": [
     {
@@ -722,9 +727,23 @@ window.PLAN = {
     "<a href=\"https://leetcode.com/problems/implement-trie-prefix-tree/\" target=\"_blank\" rel=\"noopener\">208 Implement Trie</a>",
     "<a href=\"https://leetcode.com/problems/insert-delete-getrandom-o1/\" target=\"_blank\" rel=\"noopener\">380 Insert Delete GetRandom O(1)</a>",
     "<a href=\"https://leetcode.com/problems/lfu-cache/\" target=\"_blank\" rel=\"noopener\">460 LFU Cache</a>",
-    "Rapid-fire bank out loud"
+    "Concept review: explain each answer before revealing it"
    ],
-   "done": "<ul class=\"bl\"><li>Rapid-fire bank answered once.</li><li>Week 1 gaps written down.</li></ul>"
+   "done": "<ul class=\"bl\"><li>Concept review completed; incorrect answers annotated.</li><li>Week 1 gaps written down.</li></ul>",
+   "slots": {
+    "problems": [
+     0,
+     1,
+     2,
+     "eng-v1-0"
+    ],
+    "done": [
+     "eng-v1-0"
+    ],
+    "build": [
+     "eng-v1-0"
+    ]
+   }
   },
   {
    "n": 8,
@@ -806,7 +825,7 @@ window.PLAN = {
     2
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: Estimation.</strong></span><ul class=\"bl\"><li><code>est::KalmanFilter&lt;NX, NZ&gt;</code> with fixed-size Eigen matrices and no heap, tested on a constant-velocity tracker; then <code>est::Ekf2d</code> fusing IMU from the bus with GPS, and range-bearing landmarks for when GPS drops (<a href=\"https://bstaber.github.io/cppxplorers/kf_linear.html\" target=\"_blank\" rel=\"noopener\">templated KF in C++</a>).</li><li>Prepare EKF vs UKF and a GPS-denied answer.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Estimation.</strong></span><ul class=\"bl\"><li><code>est::KalmanFilter&lt;NX, NZ&gt;</code> with fixed-size Eigen matrices and no heap, tested on a constant-velocity tracker; then <code>est::Ekf2d</code> fusing IMU from the bus with GPS, and range-bearing landmarks for when GPS drops (<a href=\"https://bstaber.github.io/cppxplorers/kf_linear.html\" target=\"_blank\" rel=\"noopener\">templated KF in C++</a>).</li><li>Write a learning note comparing the assumptions and computational trade-offs of EKF and UKF; record unresolved questions and limitations.</li></ul>",
    "depth": "Probabilistic Robotics ch. 3 (3.2 KF, 3.3 EKF, 3.4 UKF) and 7.4 EKF localization; <a href=\"https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python\" target=\"_blank\" rel=\"noopener\">Labbe's free book</a> ch. 10–11",
    "refs": [
     {
@@ -865,7 +884,12 @@ window.PLAN = {
     "<a href=\"https://leetcode.com/problems/course-schedule/\" target=\"_blank\" rel=\"noopener\">207 Course Schedule</a>",
     "<a href=\"https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/\" target=\"_blank\" rel=\"noopener\">378 Kth Smallest in Sorted Matrix</a>"
    ],
-   "done": "<ul class=\"bl\"><li>The filter is allocation-free and tested.</li><li>You can write predict and update from memory.</li></ul>"
+   "done": "<ul class=\"bl\"><li>The filter is allocation-free and tested.</li><li>You can write predict and update from memory.</li></ul>",
+   "slots": {
+    "build": [
+     "eng-v1-0"
+    ]
+   }
   },
   {
    "n": 10,
@@ -932,7 +956,7 @@ window.PLAN = {
   {
    "n": 11,
    "num": 15,
-   "theme": "Kinematics and control (take-home rehearsal)",
+   "theme": "Kinematics and control: simulation lab",
    "week": 2,
    "label": "Day 15",
    "short": "Day 15",
@@ -956,7 +980,7 @@ window.PLAN = {
     3
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: Sim and guidance</strong> (timed 3 h, like a take-home).</span><ul class=\"bl\"><li><code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 8 PID.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Sim and guidance</strong>.</span><ul class=\"bl\"><li><code>sim::Vehicle</code> fixed-timestep kinematic model that also generates noisy IMU and GPS on the bus (<a href=\"https://gafferongames.com/post/fix_your_timestep/\" target=\"_blank\" rel=\"noopener\">Fix your timestep</a>); <code>guide::PurePursuit</code> turns the A* path into a heading command for the Day 8 PID.</li></ul><ul class=\"bl\"><li>Use repeatable initial conditions and record expected versus observed results. Test stationary, straight-line, and curved motion in the simulation. Document assumptions and discrepancies in a short test report.</li></ul>",
    "depth": "Modern Robotics ch. 11 and 13; Probabilistic Robotics ch. 5",
    "refs": [
     {
@@ -987,7 +1011,15 @@ window.PLAN = {
     "<a href=\"https://leetcode.com/problems/robot-bounded-in-circle/\" target=\"_blank\" rel=\"noopener\">1041 Robot Bounded in Circle</a>",
     "<a href=\"https://leetcode.com/problems/walking-robot-simulation/\" target=\"_blank\" rel=\"noopener\">874 Walking Robot Simulation</a>"
    ],
-   "done": "<ul class=\"bl\"><li>Submitted to yourself within 3 hours.</li><li>Reviewed against your Day 11 bug list.</li></ul>"
+   "done": "<ul class=\"bl\"><li>The simulation produces repeatable results from the same initial conditions.</li><li>Stationary, straight-line and curved-motion cases have recorded expected and observed results.</li><li>Unexpected behavior and remaining limitations are documented.</li></ul>",
+   "slots": {
+    "build": [
+     "eng-v1-0"
+    ],
+    "done": [
+     "eng-v1-0"
+    ]
+   }
   },
   {
    "n": 12,
@@ -1003,7 +1035,7 @@ window.PLAN = {
     "<a href=\"https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html\" target=\"_blank\" rel=\"noopener\">QoS</a>",
     "<a href=\"https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Different-Middleware-Vendors.html\" target=\"_blank\" rel=\"noopener\">DDS middleware</a>",
     "<a href=\"https://docs.px4.io/main/en/concept/architecture.html\" target=\"_blank\" rel=\"noopener\">PX4 architecture</a>",
-    "<a href=\"https://bytebytego.com/courses/system-design-interview/a-framework-for-system-design-interviews\" target=\"_blank\" rel=\"noopener\">System design framework</a>"
+    "<a href=\"https://design.ros2.org/articles/node_lifecycle.html\" target=\"_blank\" rel=\"noopener\">ROS 2 managed node lifecycle</a>"
    ],
    "videos": [
     "<strong>Start here:</strong> <a href=\"https://www.youtube.com/watch?v=mjrxf8EFSb8\" target=\"_blank\" rel=\"noopener\">What is ROS (DigiKey)</a>",
@@ -1012,8 +1044,7 @@ window.PLAN = {
     "<a href=\"https://vimeo.com/378916125\" target=\"_blank\" rel=\"noopener\">Composable nodes (ROSCon 2019)</a>",
     "<a href=\"https://www.youtube.com/watch?v=orvng_11ngQ\" target=\"_blank\" rel=\"noopener\">PX4 module flow, sensors to motors (PX4 Summit 2020)</a>",
     "<a href=\"https://vimeo.com/649648070\" target=\"_blank\" rel=\"noopener\">ROS 2 with PX4 (Auterion)</a>",
-    "<a href=\"https://vimeo.com/649649793\" target=\"_blank\" rel=\"noopener\">ROS 2 and DDS networks</a>",
-    "<a href=\"https://www.youtube.com/watch?v=i7twT3x5yv8\" target=\"_blank\" rel=\"noopener\">System design interview steps (ByteByteGo)</a>"
+    "<a href=\"https://vimeo.com/649649793\" target=\"_blank\" rel=\"noopener\">ROS 2 and DDS networks</a>"
    ],
    "vk": [
     100,
@@ -1022,11 +1053,10 @@ window.PLAN = {
     0,
     6,
     4,
-    3,
-    5
+    3
    ],
    "starthere": true,
-   "build": "<span class=\"lead\"><strong>Waypoint: Integration.</strong></span><ul class=\"bl\"><li>Run the full loop on the Day 10 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim.</li><li>Inject a GPS dropout and show the EKF and landmarks holding the track.</li><li>Add logging and replay with the Day 10 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea).</li><li>Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Integration.</strong></span><ul class=\"bl\"><li>Run the full loop on the Day 10 runtime: sim sensors, bus, EKF, A*, pure pursuit, PID, back to sim.</li><li>Inject a GPS dropout and show the EKF and landmarks holding the track.</li><li>Add logging and replay with the Day 10 telemetry format (<a href=\"https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html\" target=\"_blank\" rel=\"noopener\">ros2 bag</a> shows the idea).</li><li>Write <code>docs/design.md</code>: modules, rates, threads, failure handling, tests. Include component lifecycle and interface contracts (inputs, outputs, units and error propagation).</li></ul>",
    "depth": "C++ Concurrency in Action ch. 8",
    "refs": [
     {
@@ -1040,72 +1070,128 @@ window.PLAN = {
    "problems": [
     "<a href=\"https://leetcode.com/problems/time-based-key-value-store/\" target=\"_blank\" rel=\"noopener\">981 Time Based Key-Value Store</a>",
     "<a href=\"https://leetcode.com/problems/design-underground-system/\" target=\"_blank\" rel=\"noopener\">1396 Design Underground System</a>",
-    "2 timed mediums of your choice"
+    "Trace a message from producer to consumer in your architecture diagram; identify ownership, queueing and error boundaries."
    ],
-   "done": "<ul class=\"bl\"><li>The full loop runs on the runtime with a GPS dropout.</li><li>It replays from a log.</li><li>The design doc is written.</li></ul>"
+   "done": "<ul class=\"bl\"><li>The full loop runs on the runtime with a GPS dropout.</li><li>It replays from a log.</li><li>The design doc includes component boundaries, interface contracts, lifecycle assumptions and evidence from the tests.</li></ul>",
+   "slots": {
+    "topics": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     "eng-v1-0"
+    ],
+    "build": [
+     "eng-v1-0"
+    ],
+    "problems": [
+     0,
+     1,
+     "eng-v1-0"
+    ],
+    "done": [
+     "eng-v1-0"
+    ]
+   }
   },
   {
    "n": 13,
    "num": 17,
-   "theme": "Presentation, behavioral, timed coding",
+   "theme": "Engineering documentation and reproducible release",
    "week": 2,
    "label": "Day 17",
    "short": "Day 17",
    "kind": "project",
    "topics": [
-    "<a href=\"https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews\" target=\"_blank\" rel=\"noopener\">STAR method</a>",
-    "<a href=\"https://www.ashbyhq.com/resources/engineer-past-projects-deep-dive\" target=\"_blank\" rel=\"noopener\">Past-projects deep dive</a>",
-    "<a href=\"https://functional.works-hub.com/learn/how-to-discuss-a-software-project-in-an-interview-ec9c9\" target=\"_blank\" rel=\"noopener\">Discussing a project</a>"
+    "<a href=\"https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes\" target=\"_blank\" rel=\"noopener\">Writing a useful README (GitHub Docs)</a>",
+    "<a href=\"https://adr.github.io/\" target=\"_blank\" rel=\"noopener\">Architecture decision records</a>",
+    "<a href=\"https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases\" target=\"_blank\" rel=\"noopener\">Versioning and release notes</a>",
+    "<a href=\"https://cmake.org/cmake/help/latest/manual/ctest.1.html\" target=\"_blank\" rel=\"noopener\">CTest: running and reporting tests</a>"
    ],
    "videos": [
-    "<a href=\"https://career.arizona.edu/videos/star-method/\" target=\"_blank\" rel=\"noopener\">STAR method (Univ. of Arizona)</a>",
-    "<a href=\"https://www.youtube.com/watch?v=Twn1q82SKpE\" target=\"_blank\" rel=\"noopener\">Explaining a technical project (mthree)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=eC9-iRN2b04\" target=\"_blank\" rel=\"noopener\">Modern CMake patterns for modular design (CppCon)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=NDfTwOvWIao\" target=\"_blank\" rel=\"noopener\">Simple CMake strategies (CppCon)</a>"
    ],
    "vk": [
-    0,
-    1
+    100,
+    101
    ],
    "starthere": false,
-   "build": "<span class=\"lead\"><strong>Waypoint: Package it (first 1.5 h).</strong></span><ul class=\"bl\"><li>README with the architecture diagram, build steps and results; CI badge with tests and sanitizers green; a demo plot or GIF of the GPS-dropout run with jitter and error numbers; tag v0.1 and pin the repo.</li><li><strong>Then (1 h):</strong> the 45 to 60 min past-work talk on two projects, with Waypoint as the live demo: problem, constraints, design, hard bugs, results.</li><li>Rehearse with a timer; write six STAR stories in the review block.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Waypoint: Document, verify and package.</strong></span><ul class=\"bl\"><li>Write a README explaining the project, prerequisites, clean build and test steps and how to reproduce the recorded simulation run. Create an architecture diagram linking components and interfaces.</li><li>Run the documented commands from a clean checkout; record toolchain versions and test output. Add a small results table or plot with measured error and loop timing, units, configuration and limitations. Distinguish observations from claims.</li><li>Write two architecture decision records: context, alternatives, decision, consequences. Add an engineering journal describing a bug or misconception, the evidence that changed your understanding and the next experiment. Tag the verified revision v0.1 and write release notes including known limitations.</li></ul>",
    "depth": "None",
    "refs": [],
    "problems": [
-    "Timed set, 90 min: <a href=\"https://leetcode.com/problems/group-anagrams/\" target=\"_blank\" rel=\"noopener\">49 Group Anagrams</a>",
+    "<a href=\"https://leetcode.com/problems/group-anagrams/\" target=\"_blank\" rel=\"noopener\">49 Group Anagrams</a>",
     "<a href=\"https://leetcode.com/problems/product-of-array-except-self/\" target=\"_blank\" rel=\"noopener\">238 Product Except Self</a>",
     "<a href=\"https://leetcode.com/problems/clone-graph/\" target=\"_blank\" rel=\"noopener\">133 Clone Graph</a>",
     "<a href=\"https://leetcode.com/problems/word-search/\" target=\"_blank\" rel=\"noopener\">79 Word Search</a>"
    ],
-   "done": "<ul class=\"bl\"><li>Repo is public with green CI, README, demo and tag.</li><li>Slides rehearsed.</li><li>Six stories written.</li></ul>"
+   "done": "<ul class=\"bl\"><li>Clean-checkout build and tests are reproducible using only the README.</li><li>Architecture diagram and two decision records explain choices and trade-offs.</li><li>Measured results and limitations are recorded; the tagged revision matches the evidence.</li><li>Engineering journal identifies one changed understanding and a concrete next step.</li></ul>",
+   "slots": {
+    "topics": [
+     "eng-v1-0",
+     "eng-v1-1",
+     "eng-v1-2",
+     "eng-v1-3"
+    ],
+    "build": [
+     "eng-v1-0"
+    ],
+    "done": [
+     "eng-v1-0"
+    ]
+   }
   },
   {
    "n": 14,
    "num": 18,
-   "theme": "Mock interview day",
+   "theme": "Technical mastery lab and learning review",
    "week": 2,
    "label": "Day 18",
    "short": "Day 18",
    "kind": "practice",
    "topics": [
-    "<a href=\"https://pramp.com/\" target=\"_blank\" rel=\"noopener\">Pramp</a>",
-    "<a href=\"https://interviewing.io/\" target=\"_blank\" rel=\"noopener\">interviewing.io</a>",
-    "<a href=\"https://roadmap.sh/questions/cpp\" target=\"_blank\" rel=\"noopener\">30 C++ interview questions</a>"
+    "<a href=\"https://clang.llvm.org/docs/AddressSanitizer.html\" target=\"_blank\" rel=\"noopener\">AddressSanitizer: finding memory errors</a>",
+    "<a href=\"https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html\" target=\"_blank\" rel=\"noopener\">UndefinedBehaviorSanitizer</a>",
+    "<a href=\"https://cmake.org/cmake/help/latest/manual/ctest.1.html\" target=\"_blank\" rel=\"noopener\">CTest: running and reproducing failures</a>"
    ],
    "videos": [
-    "<a href=\"https://www.youtube.com/watch?v=XKu_SEDAykw\" target=\"_blank\" rel=\"noopener\">Example coding interview (Google)</a>",
-    "<a href=\"https://interviewing.io/mocks/faang-cplusplus-number-of-unique-islands\" target=\"_blank\" rel=\"noopener\">C++ mock interview replay (interviewing.io)</a>"
+    "<a href=\"https://www.youtube.com/watch?v=V2_80g0eOMc\" target=\"_blank\" rel=\"noopener\">Sanitize your C++ code (CppCon)</a>",
+    "<a href=\"https://www.youtube.com/watch?v=f5jwucvUWZU\" target=\"_blank\" rel=\"noopener\">Back to basics: code analysis (CppCon)</a>"
    ],
    "vk": [
-    0,
-    1
+    100,
+    101
    ],
    "starthere": false,
-   "build": "<span class=\"lead\"><strong>Practice.</strong></span><ul class=\"bl\"><li>Mock loop: 60 min coding (hash map from scratch plus one graph problem), 45 min C++ rapid-fire, 45 min system design (walk through Waypoint, then GPS-denied fallback or swarm task allocation), 45 min presentation dry run, 30 min behavioral.</li><li>Spend the rest on your three weakest areas.</li></ul>",
+   "build": "<span class=\"lead\"><strong>Mastery lab.</strong></span><ul class=\"bl\"><li>Choose a small standalone C++ container or graph utility from the earlier exercises. Reimplement its core routine and write tests for empty input, boundary cases and invalid input where relevant.</li><li>Reproduce a memory or lifetime bug in a small isolated C++ example. Use compiler warnings and sanitizers to diagnose it, explain the root cause, fix it and add a regression test.</li><li>Review the Waypoint design document against the actual implementation. Record one discrepancy, one limitation and one justified improvement without claiming results you have not measured.</li><li>Identify three learning gaps; revisit the relevant chapters and explain each concept in your own words with a small worked example. Leave a prioritized learning plan.</li></ul>",
    "depth": "Re-read the chapters behind your weakest areas",
    "refs": [],
    "problems": [
-    "Inside the mock"
+    "Implement a hash map or graph traversal from scratch; explain its invariants and complexity.",
+    "Write a unit test that fails before a bug fix and passes afterward.",
+    "Compare two earlier solutions for clarity, resource usage and edge cases; record the trade-off."
    ],
-   "done": "<ul class=\"bl\"><li>Three weakest areas named and worked on.</li></ul>"
+   "done": "<ul class=\"bl\"><li>Standalone exercise and edge-case tests run successfully.</li><li>Bug report includes reproduction, diagnostic evidence, root cause, fix and regression test.</li><li>Design review records discrepancies and limitations.</li><li>Three learning gaps have worked examples and a concrete revision plan.</li></ul>",
+   "slots": {
+    "topics": [
+     "eng-v1-0",
+     "eng-v1-1",
+     "eng-v1-2"
+    ],
+    "build": [
+     "eng-v1-0"
+    ],
+    "problems": [
+     "eng-v1-0",
+     "eng-v1-1",
+     "eng-v1-2"
+    ],
+    "done": [
+     "eng-v1-0"
+    ]
+   }
   }
  ],
  "legacy_start": "2026-12-15",
@@ -1147,7 +1233,7 @@ window.PLAN = {
   }
  ],
  "showcase": {
-  "intro": "Waypoint is a small GPS-denied navigation stack for a simulated vehicle, written in C++20. Nine builds become its modules, and Day 17 packages it as a public GitHub repo you can demo in the presentation round. Days 5, 6, 11 and 18 are pure practice.",
+  "intro": "Waypoint is a small GPS-denied navigation stack for a simulated vehicle, written in C++20. Nine builds become its modules, and Day 17 packages it with reproducible build instructions, test evidence and release notes. Days 5, 6, 11 and 18 are pure practice.",
   "visual": "<svg class=\"wp-fig\" viewBox=\"0 0 980 460\" role=\"img\" aria-labelledby=\"wp-t wp-d\" xmlns=\"http://www.w3.org/2000/svg\"><title id=\"wp-t\">Waypoint demo run, illustration</title><desc id=\"wp-d\">A top-down map with obstacles, the A* path, the vehicle track and the filter estimate through a GPS dropout, next to a plot of position error over time and a histogram of control-loop jitter.</desc><rect class=\"wp-bg\" x=\"0.5\" y=\"0.5\" width=\"979\" height=\"459\" rx=\"16\"/><text class=\"wp-h\" x=\"24\" y=\"34\">Map: plan, track and estimate</text><rect class=\"wp-free\" x=\"24\" y=\"56\" width=\"520\" height=\"340\" rx=\"4\"/><line class=\"wp-gl\" x1=\"24\" y1=\"56\" x2=\"24\" y2=\"396\"/><line class=\"wp-gl\" x1=\"44\" y1=\"56\" x2=\"44\" y2=\"396\"/><line class=\"wp-gl\" x1=\"64\" y1=\"56\" x2=\"64\" y2=\"396\"/><line class=\"wp-gl\" x1=\"84\" y1=\"56\" x2=\"84\" y2=\"396\"/><line class=\"wp-gl\" x1=\"104\" y1=\"56\" x2=\"104\" y2=\"396\"/><line class=\"wp-gl\" x1=\"124\" y1=\"56\" x2=\"124\" y2=\"396\"/><line class=\"wp-gl\" x1=\"144\" y1=\"56\" x2=\"144\" y2=\"396\"/><line class=\"wp-gl\" x1=\"164\" y1=\"56\" x2=\"164\" y2=\"396\"/><line class=\"wp-gl\" x1=\"184\" y1=\"56\" x2=\"184\" y2=\"396\"/><line class=\"wp-gl\" x1=\"204\" y1=\"56\" x2=\"204\" y2=\"396\"/><line class=\"wp-gl\" x1=\"224\" y1=\"56\" x2=\"224\" y2=\"396\"/><line class=\"wp-gl\" x1=\"244\" y1=\"56\" x2=\"244\" y2=\"396\"/><line class=\"wp-gl\" x1=\"264\" y1=\"56\" x2=\"264\" y2=\"396\"/><line class=\"wp-gl\" x1=\"284\" y1=\"56\" x2=\"284\" y2=\"396\"/><line class=\"wp-gl\" x1=\"304\" y1=\"56\" x2=\"304\" y2=\"396\"/><line class=\"wp-gl\" x1=\"324\" y1=\"56\" x2=\"324\" y2=\"396\"/><line class=\"wp-gl\" x1=\"344\" y1=\"56\" x2=\"344\" y2=\"396\"/><line class=\"wp-gl\" x1=\"364\" y1=\"56\" x2=\"364\" y2=\"396\"/><line class=\"wp-gl\" x1=\"384\" y1=\"56\" x2=\"384\" y2=\"396\"/><line class=\"wp-gl\" x1=\"404\" y1=\"56\" x2=\"404\" y2=\"396\"/><line class=\"wp-gl\" x1=\"424\" y1=\"56\" x2=\"424\" y2=\"396\"/><line class=\"wp-gl\" x1=\"444\" y1=\"56\" x2=\"444\" y2=\"396\"/><line class=\"wp-gl\" x1=\"464\" y1=\"56\" x2=\"464\" y2=\"396\"/><line class=\"wp-gl\" x1=\"484\" y1=\"56\" x2=\"484\" y2=\"396\"/><line class=\"wp-gl\" x1=\"504\" y1=\"56\" x2=\"504\" y2=\"396\"/><line class=\"wp-gl\" x1=\"524\" y1=\"56\" x2=\"524\" y2=\"396\"/><line class=\"wp-gl\" x1=\"544\" y1=\"56\" x2=\"544\" y2=\"396\"/><line class=\"wp-gl\" x1=\"24\" y1=\"56\" x2=\"544\" y2=\"56\"/><line class=\"wp-gl\" x1=\"24\" y1=\"76\" x2=\"544\" y2=\"76\"/><line class=\"wp-gl\" x1=\"24\" y1=\"96\" x2=\"544\" y2=\"96\"/><line class=\"wp-gl\" x1=\"24\" y1=\"116\" x2=\"544\" y2=\"116\"/><line class=\"wp-gl\" x1=\"24\" y1=\"136\" x2=\"544\" y2=\"136\"/><line class=\"wp-gl\" x1=\"24\" y1=\"156\" x2=\"544\" y2=\"156\"/><line class=\"wp-gl\" x1=\"24\" y1=\"176\" x2=\"544\" y2=\"176\"/><line class=\"wp-gl\" x1=\"24\" y1=\"196\" x2=\"544\" y2=\"196\"/><line class=\"wp-gl\" x1=\"24\" y1=\"216\" x2=\"544\" y2=\"216\"/><line class=\"wp-gl\" x1=\"24\" y1=\"236\" x2=\"544\" y2=\"236\"/><line class=\"wp-gl\" x1=\"24\" y1=\"256\" x2=\"544\" y2=\"256\"/><line class=\"wp-gl\" x1=\"24\" y1=\"276\" x2=\"544\" y2=\"276\"/><line class=\"wp-gl\" x1=\"24\" y1=\"296\" x2=\"544\" y2=\"296\"/><line class=\"wp-gl\" x1=\"24\" y1=\"316\" x2=\"544\" y2=\"316\"/><line class=\"wp-gl\" x1=\"24\" y1=\"336\" x2=\"544\" y2=\"336\"/><line class=\"wp-gl\" x1=\"24\" y1=\"356\" x2=\"544\" y2=\"356\"/><line class=\"wp-gl\" x1=\"24\" y1=\"376\" x2=\"544\" y2=\"376\"/><line class=\"wp-gl\" x1=\"24\" y1=\"396\" x2=\"544\" y2=\"396\"/><rect class=\"wp-drop\" x=\"234.0\" y=\"56\" width=\"140.0\" height=\"340\"/><text class=\"wp-droplab\" x=\"304.0\" y=\"388\" text-anchor=\"middle\">GPS dropout</text><rect class=\"wp-occ\" x=\"184\" y=\"136\" width=\"40\" height=\"200\" rx=\"2\"/><rect class=\"wp-occ\" x=\"304\" y=\"56\" width=\"40\" height=\"180\" rx=\"2\"/><rect class=\"wp-occ\" x=\"304\" y=\"296\" width=\"40\" height=\"100\" rx=\"2\"/><rect class=\"wp-occ\" x=\"404\" y=\"176\" width=\"100\" height=\"40\" rx=\"2\"/><rect class=\"wp-occ\" x=\"84\" y=\"96\" width=\"60\" height=\"40\" rx=\"2\"/><rect class=\"wp-occ\" x=\"244\" y=\"336\" width=\"40\" height=\"40\" rx=\"2\"/><rect class=\"wp-occ\" x=\"424\" y=\"276\" width=\"40\" height=\"40\" rx=\"2\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"284.5\" y2=\"191.6\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"304.3\" y2=\"197.7\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"329.2\" y2=\"189.9\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"337.8\" y2=\"215.8\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"361.9\" y2=\"221.7\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"367.5\" y2=\"243.4\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"362.9\" y2=\"264.8\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"375.3\" y2=\"285.8\"/><line class=\"wp-ray\" x1=\"291.4\" y1=\"271.0\" x2=\"355.9\" y2=\"301.1\"/><polyline class=\"wp-plan\" points=\"54.0,366.0 174.0,366.0 214.0,366.0 234.0,326.0 274.0,286.0 294.0,266.0 354.0,266.0 394.0,226.0 494.0,226.0 514.0,206.0 514.0,106.0\"/><polyline class=\"wp-true\" points=\"54.0,366.0 59.2,366.0 64.4,366.0 69.5,366.0 74.7,366.0 79.9,366.0 85.1,366.0 90.3,366.0 95.5,366.0 100.6,366.0 105.8,366.0 111.0,366.0 116.2,366.0 121.4,366.0 126.6,366.0 131.7,366.0 136.9,366.0 142.1,366.0 147.3,366.0 152.5,366.0 157.7,366.0 162.8,366.0 168.0,366.0 173.2,366.0 178.4,366.0 183.6,366.0 188.8,366.0 193.9,366.0 199.1,365.7 204.2,364.5 208.9,362.6 213.3,359.8 217.1,356.3 220.3,352.2 223.1,347.8 225.4,343.2 228.0,338.7 230.7,334.3 233.6,330.0 236.6,325.8 239.8,321.7 243.1,317.7 246.5,313.8 250.1,310.0 253.7,306.3 257.4,302.6 261.0,299.0 264.7,295.3 268.3,291.7 272.0,288.0 275.7,284.3 279.3,280.7 283.0,277.0 286.9,273.6 291.4,271.0 296.2,269.2 301.3,267.9 306.4,267.1 311.5,266.5 316.7,266.2 321.9,266.0 327.1,266.0 332.2,265.6 337.4,264.9 342.4,263.9 347.4,262.5 352.3,260.7 357.0,258.5 361.5,256.0 365.8,253.1 369.8,249.9 373.6,246.4 377.4,242.8 381.6,239.7 386.1,237.1 390.7,234.8 395.5,232.9 400.4,231.3 405.4,229.9 410.5,228.9 415.6,227.9 420.7,227.3 425.9,226.7 431.1,226.4 436.2,226.1 441.4,226.0 446.6,226.0 451.8,226.0 457.0,225.8 462.1,225.6 467.3,225.3 472.5,225.0 477.6,224.4 482.8,223.7 487.9,222.8 492.9,221.6 497.8,219.9 502.4,217.5 505.9,213.7 508.2,209.1 509.8,204.2 511.0,199.1 511.8,194.0 512.5,188.9 513.0,183.7 513.4,178.6 513.7,173.4 513.8,168.2 514.0,163.0 514.0,157.8 514.0,152.6 514.0,147.5 514.0,142.3 514.0,137.1 514.0,131.9 514.0,126.7 514.0,121.5 514.0,116.4 514.0,111.2 514.0,106.0\"/><polyline class=\"wp-est\" points=\"53.8,366.1 55.3,366.2 58.2,366.3 60.9,366.2 63.3,365.9 65.8,366.0 68.4,366.6 71.1,366.6 74.0,366.0 76.3,366.1 77.8,366.7 80.5,366.8 84.3,366.5 87.2,366.3 89.2,366.3 91.6,366.3 94.4,366.3 97.1,366.2 99.6,365.8 101.9,365.6 104.0,365.6 106.4,365.8 109.1,366.3 112.0,366.4 114.9,366.2 117.7,366.3 120.3,366.7 122.7,366.7 125.0,366.4 127.4,366.1 129.9,365.8 132.5,366.0 135.2,366.7 137.9,366.7 140.6,365.9 143.1,365.6 145.5,365.6 148.3,365.6 151.5,365.4 154.2,365.9 156.2,367.1 158.8,367.3 161.8,366.7 164.5,366.2 166.9,365.8 169.3,365.7 171.8,365.9 174.3,365.8 176.7,365.3 179.0,365.2 181.3,365.4 184.0,365.8 186.9,366.5 189.6,366.5 192.1,365.9 194.5,365.7 196.8,365.9 199.7,365.5 203.1,364.7 205.8,363.8 207.8,362.9 209.9,361.5 212.0,359.8 214.3,358.3 216.9,356.9 218.7,355.4 219.7,353.7 220.9,351.5 222.3,349.0 223.5,346.6 224.6,344.4 225.8,342.2 227.3,339.9 228.8,337.6 230.1,335.2 231.4,333.1 232.9,331.4 234.6,329.2 236.7,326.4 238.3,324.1 239.3,322.2 241.4,319.9 244.5,316.9 246.7,314.5 248.1,312.8 249.3,311.3 250.2,310.1 252.8,307.6 257.0,303.9 259.4,302.0 260.1,302.0 261.3,301.3 263.0,299.6 264.0,297.5 264.2,295.0 266.1,292.7 269.7,290.8 271.8,289.1 272.6,287.7 272.9,285.0 272.6,280.9 274.8,277.8 279.5,275.5 282.2,273.5 282.9,271.7 287.2,271.4 294.9,272.6 298.5,270.0 297.9,263.3 298.8,260.5 301.2,261.5 302.9,263.0 304.1,264.8 306.1,265.0 308.9,263.5 312.5,263.1 316.8,263.9 320.1,264.8 322.4,265.6 324.4,265.2 326.1,263.6 328.4,263.1 331.5,263.9 333.9,264.0 335.7,263.3 339.0,261.7 343.8,259.0 347.0,259.0 348.5,261.8 349.4,263.0 349.9,262.6 353.3,262.6 359.7,262.8 363.8,261.0 365.6,257.0 366.0,254.5 365.1,253.4 366.9,252.7 371.5,252.3 373.8,252.6 374.0,253.7 375.3,251.7 377.8,246.4 378.8,243.5 378.3,242.9 379.1,242.0 381.1,240.9 383.2,239.6 385.6,238.0 388.1,236.6 390.6,235.3 392.7,234.1 394.5,233.0 396.6,232.2 399.0,231.8 401.5,231.0 404.2,229.8 406.8,228.9 409.3,228.5 411.9,228.5 414.5,228.8 417.3,228.5 420.4,227.6 423.0,226.8 425.2,226.0 427.4,225.7 429.8,225.9 432.2,226.0 434.5,226.0 437.1,226.0 440.1,226.0 442.8,226.1 445.3,226.3 447.7,226.0 450.1,225.0 452.3,225.0 454.5,225.8 457.6,226.1 461.6,225.7 464.5,225.6 466.2,225.6 468.4,225.6 471.2,225.4 473.9,225.3 476.5,225.2 479.3,224.7 482.2,223.6 484.5,223.0 486.2,223.0 488.5,222.6 491.5,221.7 494.0,220.7 496.1,219.4 498.5,218.2 501.2,217.1 503.3,215.8 504.8,214.4 506.2,212.5 507.6,209.9 508.8,207.1 509.8,204.1 510.3,201.9 510.4,200.3 511.1,198.0 512.2,195.2 512.7,192.6 512.7,190.3 512.9,188.1 513.5,185.9 513.7,183.1 513.6,179.9 513.7,176.6 514.2,173.5 514.2,170.8 513.8,168.8 513.6,166.5 513.6,164.1 514.2,161.7 515.1,159.2 515.1,156.5 514.1,153.5 513.8,150.8 514.3,148.4 514.6,145.8 514.7,142.9 514.6,140.5 514.3,138.5 514.1,136.2 513.9,133.6 513.8,130.9 513.7,128.0 513.6,125.3 513.7,122.9 513.9,120.3 514.3,117.5 514.2,114.9 513.5,112.6 513.6,110.0 514.2,107.1 514.5,105.6\"/><ellipse class=\"wp-cov\" cx=\"86.2\" cy=\"366.3\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 86.2 366.3)\"/><ellipse class=\"wp-cov\" cx=\"146.6\" cy=\"365.7\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 146.6 365.7)\"/><ellipse class=\"wp-cov\" cx=\"208.8\" cy=\"362.4\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 208.8 362.4)\"/><ellipse class=\"wp-cov\" cx=\"248.8\" cy=\"311.9\" rx=\"8.3\" ry=\"5.7\" transform=\"rotate(-25 248.8 311.9)\"/><ellipse class=\"wp-cov\" cx=\"297.6\" cy=\"260.0\" rx=\"16.6\" ry=\"10.9\" transform=\"rotate(-25 297.6 260.0)\"/><ellipse class=\"wp-cov\" cx=\"362.9\" cy=\"263.0\" rx=\"17.1\" ry=\"11.2\" transform=\"rotate(-25 362.9 263.0)\"/><ellipse class=\"wp-cov\" cx=\"405.5\" cy=\"229.1\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 405.5 229.1)\"/><ellipse class=\"wp-cov\" cx=\"467.0\" cy=\"225.6\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 467.0 225.6)\"/><ellipse class=\"wp-cov\" cx=\"512.7\" cy=\"193.7\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 512.7 193.7)\"/><ellipse class=\"wp-cov\" cx=\"513.9\" cy=\"132.3\" rx=\"5.9\" ry=\"4.2\" transform=\"rotate(-25 513.9 132.3)\"/><circle class=\"wp-gps\" cx=\"59.1\" cy=\"363.1\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"79.1\" cy=\"364.8\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"121.5\" cy=\"366.6\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"147.5\" cy=\"366.4\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"179.3\" cy=\"363.1\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"201.0\" cy=\"363.9\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"223.8\" cy=\"337.1\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"371.1\" cy=\"242.1\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"405.9\" cy=\"227.6\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"432.7\" cy=\"224.7\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"465.9\" cy=\"233.8\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"491.4\" cy=\"219.6\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"512.5\" cy=\"183.0\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"507.5\" cy=\"165.4\" r=\"2.4\"/><circle class=\"wp-gps\" cx=\"508.0\" cy=\"131.7\" r=\"2.4\"/><path class=\"wp-lm\" d=\"M254.0 240.0 l6 10 h-12 z\"/><path class=\"wp-lm\" d=\"M294.0 320.0 l6 10 h-12 z\"/><path class=\"wp-lm\" d=\"M374.0 300.0 l6 10 h-12 z\"/><path class=\"wp-lm\" d=\"M354.0 180.0 l6 10 h-12 z\"/><circle class=\"wp-start\" cx=\"54.0\" cy=\"366.0\" r=\"7\"/><text class=\"wp-pin\" x=\"54.0\" y=\"370.0\" text-anchor=\"middle\">S</text><circle class=\"wp-goal\" cx=\"514.0\" cy=\"106.0\" r=\"7\"/><text class=\"wp-pin\" x=\"514.0\" y=\"110.0\" text-anchor=\"middle\">G</text><g transform=\"translate(291.4 271.0) rotate(-26.4)\"><path class=\"wp-veh\" d=\"M10 0 L-7 -6 L-4 0 L-7 6 Z\"/></g><line class=\"wp-plan\" x1=\"24\" y1=\"418\" x2=\"42\" y2=\"418\"/><text class=\"wp-lab\" x=\"48\" y=\"422\">A* plan</text><line class=\"wp-true\" x1=\"119\" y1=\"418\" x2=\"137\" y2=\"418\"/><text class=\"wp-lab\" x=\"143\" y=\"422\">True track</text><line class=\"wp-est\" x1=\"235\" y1=\"418\" x2=\"253\" y2=\"418\"/><text class=\"wp-lab\" x=\"259\" y=\"422\">EKF estimate</text><circle class=\"wp-gps\" cx=\"373\" cy=\"418\" r=\"3\"/><text class=\"wp-lab\" x=\"389\" y=\"422\">GPS fix</text><path class=\"wp-lm\" d=\"M468 412 l6 10 h-12 z\"/><text class=\"wp-lab\" x=\"484\" y=\"422\">Landmark</text><text class=\"wp-h\" x=\"600\" y=\"34\">Position error over the run</text><rect class=\"wp-panel\" x=\"600\" y=\"56\" width=\"352\" height=\"170\" rx=\"6\"/><text class=\"wp-ax\" x=\"606\" y=\"70\">metres</text><rect class=\"wp-drop\" x=\"731.7\" y=\"56\" width=\"88.5\" height=\"170\"/><text class=\"wp-droplab\" x=\"776.0\" y=\"72\" text-anchor=\"middle\">GPS dropout</text><line class=\"wp-gl\" x1=\"610\" y1=\"181.2\" x2=\"942\" y2=\"181.2\"/><text class=\"wp-ax\" x=\"940\" y=\"178.2\" text-anchor=\"end\">0.5</text><line class=\"wp-gl\" x1=\"610\" y1=\"154.4\" x2=\"942\" y2=\"154.4\"/><text class=\"wp-ax\" x=\"940\" y=\"151.4\" text-anchor=\"end\">1.0</text><line class=\"wp-gl\" x1=\"610\" y1=\"127.6\" x2=\"942\" y2=\"127.6\"/><text class=\"wp-ax\" x=\"940\" y=\"124.6\" text-anchor=\"end\">1.5</text><line class=\"wp-gl\" x1=\"610\" y1=\"100.8\" x2=\"942\" y2=\"100.8\"/><text class=\"wp-ax\" x=\"940\" y=\"97.8\" text-anchor=\"end\">2.0</text><polyline class=\"wp-dr\" points=\"610.0,197.3 612.8,195.6 615.5,195.4 618.3,197.7 621.1,194.5 623.8,196.9 626.6,193.8 629.4,193.9 632.1,198.1 634.9,194.9 637.7,193.5 640.4,196.6 643.2,197.5 646.0,197.3 648.7,197.4 651.5,198.0 654.3,198.3 657.0,197.3 659.8,196.1 662.6,194.2 665.3,197.1 668.1,197.4 670.9,197.5 673.6,194.5 676.4,194.9 679.2,194.0 681.9,196.5 684.7,198.0 687.5,195.8 690.2,197.6 693.0,190.3 695.8,197.7 698.5,197.6 701.3,197.0 704.1,195.4 706.8,197.0 709.6,197.4 712.4,196.9 715.1,196.6 717.9,194.5 720.7,195.0 723.4,197.9 726.2,197.9 729.0,198.2 731.7,196.5 734.5,196.1 737.3,190.4 740.0,191.7 742.8,190.4 745.6,187.4 748.3,183.0 751.1,177.8 753.9,178.8 756.6,172.6 759.4,172.0 762.2,165.1 764.9,164.5 767.7,158.3 770.5,157.7 773.2,153.7 776.0,148.5 778.8,144.7 781.5,140.6 784.3,136.2 787.1,134.3 789.8,129.7 792.6,125.2 795.4,120.1 798.1,116.4 800.9,111.7 803.7,106.3 806.4,99.5 809.2,97.6 812.0,88.4 814.7,86.0 817.5,82.3 820.3,79.1 823.0,109.8 825.8,137.6 828.6,152.5 831.3,167.0 834.1,174.0 836.9,178.7 839.6,185.1 842.4,188.1 845.2,192.0 847.9,193.4 850.7,194.6 853.5,195.4 856.2,196.7 859.0,195.2 861.8,197.0 864.5,196.8 867.3,195.0 870.1,193.5 872.8,197.1 875.6,196.3 878.4,198.1 881.1,196.0 883.9,196.8 886.7,197.9 889.4,196.3 892.2,197.6 895.0,191.4 897.7,196.6 900.5,196.4 903.3,197.8 906.0,196.1 908.8,197.9 911.6,198.3 914.3,198.3 917.1,196.1 919.9,196.3 922.6,196.6 925.4,198.3 928.2,198.1 930.9,198.3 933.7,198.2 936.5,197.2 939.2,197.7 942.0,197.9\"/><polyline class=\"wp-estline\" points=\"610.0,197.3 612.8,195.6 615.5,195.4 618.3,197.7 621.1,194.5 623.8,196.9 626.6,193.8 629.4,193.9 632.1,198.1 634.9,194.9 637.7,193.5 640.4,196.6 643.2,197.5 646.0,197.3 648.7,197.4 651.5,198.0 654.3,198.3 657.0,197.3 659.8,196.1 662.6,194.2 665.3,197.1 668.1,197.4 670.9,197.5 673.6,194.5 676.4,194.9 679.2,194.0 681.9,196.5 684.7,198.0 687.5,195.8 690.2,197.6 693.0,190.3 695.8,197.7 698.5,197.6 701.3,197.0 704.1,195.4 706.8,197.0 709.6,197.4 712.4,196.9 715.1,196.6 717.9,194.5 720.7,195.0 723.4,197.9 726.2,197.9 729.0,198.2 731.7,193.9 734.5,194.5 737.3,187.7 740.0,188.8 742.8,187.1 745.6,183.5 748.3,180.1 751.1,175.7 753.9,179.3 756.6,175.1 759.4,177.6 762.2,173.5 764.9,177.1 767.7,174.0 770.5,178.0 773.2,178.9 776.0,177.6 778.8,178.6 781.5,181.7 784.3,182.0 787.1,187.1 789.8,189.3 792.6,190.0 795.4,189.8 798.1,193.8 800.9,195.5 803.7,196.1 806.4,193.7 809.2,196.3 812.0,191.4 814.7,192.0 817.5,194.5 820.3,195.1 823.0,182.7 825.8,189.9 828.6,190.0 831.3,193.8 834.1,193.2 836.9,192.5 839.6,195.0 842.4,195.2 845.2,197.0 847.9,197.0 850.7,197.2 853.5,197.3 856.2,198.0 859.0,196.1 861.8,197.7 864.5,197.3 867.3,195.4 870.1,193.8 872.8,197.3 875.6,196.4 878.4,198.2 881.1,196.1 883.9,196.8 886.7,198.0 889.4,196.4 892.2,197.6 895.0,191.4 897.7,196.6 900.5,196.4 903.3,197.8 906.0,196.1 908.8,197.9 911.6,198.3 914.3,198.3 917.1,196.1 919.9,196.3 922.6,196.6 925.4,198.3 928.2,198.1 930.9,198.3 933.7,198.2 936.5,197.2 939.2,197.7 942.0,197.9\"/><text class=\"wp-ax\" x=\"610\" y=\"222\">0 s</text><text class=\"wp-ax\" x=\"942\" y=\"222\" text-anchor=\"end\">60 s</text><line class=\"wp-estline\" x1=\"600\" y1=\"244\" x2=\"618\" y2=\"244\"/><text class=\"wp-lab\" x=\"624\" y=\"248\">EKF with landmarks</text><line class=\"wp-dr\" x1=\"770\" y1=\"244\" x2=\"788\" y2=\"244\"/><text class=\"wp-lab\" x=\"794\" y=\"248\">IMU only</text><text class=\"wp-h\" x=\"600\" y=\"294\">Control loop jitter, 200 Hz</text><rect class=\"wp-panel\" x=\"600\" y=\"316\" width=\"352\" height=\"96\" rx=\"6\"/><text class=\"wp-ax\" x=\"606\" y=\"330\">count</text><rect class=\"wp-bar\" x=\"611.0\" y=\"397.0\" width=\"11.3\" height=\"1.0\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"624.3\" y=\"396.0\" width=\"11.3\" height=\"2.0\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"637.6\" y=\"394.4\" width=\"11.3\" height=\"3.6\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"650.8\" y=\"391.6\" width=\"11.3\" height=\"6.4\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"664.1\" y=\"387.6\" width=\"11.3\" height=\"10.4\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"677.4\" y=\"381.9\" width=\"11.3\" height=\"16.1\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"690.7\" y=\"374.9\" width=\"11.3\" height=\"23.1\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"704.0\" y=\"366.2\" width=\"11.3\" height=\"31.8\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"717.2\" y=\"356.5\" width=\"11.3\" height=\"41.5\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"730.5\" y=\"349.4\" width=\"11.3\" height=\"48.6\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"743.8\" y=\"342.3\" width=\"11.3\" height=\"55.7\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"757.1\" y=\"333.9\" width=\"11.3\" height=\"64.1\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"770.4\" y=\"336.5\" width=\"11.3\" height=\"61.5\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"783.6\" y=\"335.3\" width=\"11.3\" height=\"62.7\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"796.9\" y=\"340.8\" width=\"11.3\" height=\"57.2\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"810.2\" y=\"350.8\" width=\"11.3\" height=\"47.2\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"823.5\" y=\"356.6\" width=\"11.3\" height=\"41.4\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"836.8\" y=\"365.8\" width=\"11.3\" height=\"32.2\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"850.0\" y=\"374.9\" width=\"11.3\" height=\"23.1\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"863.3\" y=\"381.9\" width=\"11.3\" height=\"16.1\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"876.6\" y=\"387.4\" width=\"11.3\" height=\"10.6\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"889.9\" y=\"391.8\" width=\"11.3\" height=\"6.2\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"903.2\" y=\"394.3\" width=\"11.3\" height=\"3.7\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"916.4\" y=\"395.0\" width=\"11.3\" height=\"3.0\" rx=\"1.5\"/><rect class=\"wp-bar\" x=\"929.7\" y=\"395.0\" width=\"11.3\" height=\"3.0\" rx=\"1.5\"/><line class=\"wp-p99\" x1=\"895.5\" y1=\"324\" x2=\"895.5\" y2=\"398\"/><text class=\"wp-ax\" x=\"891.5\" y=\"334\" text-anchor=\"end\">p99 38 µs</text><text class=\"wp-ax\" x=\"610\" y=\"410\">-50 µs</text><text class=\"wp-ax\" x=\"942\" y=\"410\" text-anchor=\"end\">+50 µs</text><text class=\"wp-stat\" x=\"600\" y=\"442\">0 heap allocations in the loop · tests and sanitizers green</text></svg>",
   "head": [
    "Day",
@@ -1214,7 +1300,7 @@ window.PLAN = {
     "17",
     "Package",
     "README, CI, demo plot or GIF, v0.1 tag",
-    "Your interview presentation and resume link"
+    "Reproducible release, measured results and design rationale"
    ]
   ]
  },
@@ -1352,7 +1438,7 @@ window.PLAN = {
  "leadList": [
   "Every day is a 6 to 8 hour day.",
   "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
-  "Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice.",
+  "Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and engineering review.",
   "Nine of the builds join into one showcase project, Waypoint; the rest are practice.",
   "Each day's first video is the most visual way in."
  ],
@@ -1362,7 +1448,7 @@ window.PLAN = {
    "items": [
     "Every day is a 6 to 8 hour day.",
     "Days 1 to 4 are warm-up days that rebuild the basics by hand; Days 5 to 18 are the main plan.",
-    "Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and interview practice."
+    "Week 1 rebuilds modern C++ (C++17/20); Week 2 applies it to robotics code (estimation, planning, control, ROS 2) and engineering review."
    ],
    "chips": []
   },
@@ -1389,7 +1475,7 @@ window.PLAN = {
     "<strong>Read:</strong> short tutorials and reference pages for each topic.",
     "<strong>Watch:</strong> video explainers; each day's first video is the most visual way in.",
     "<strong>Depth:</strong> book chapters for more detail; add your own copy on the Books page to open them at the right page.",
-    "<strong>Problems:</strong> coding interview problems that use the day's ideas."
+    "<strong>Problems:</strong> coding exercises that use the day's ideas."
    ],
    "chips": []
   }
