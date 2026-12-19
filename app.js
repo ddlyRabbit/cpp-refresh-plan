@@ -37,10 +37,9 @@
   var KEY = KEY_BASE+":"+tabletScope;
   // No start date until a visitor sets one; then each day gets a date in their browser.
   var SECTIONS = [
-    ["topics", "Read", "Short pages for the day's topics"],
-    ["videos", "Watch", "Plays here; timestamps jump to the part"],
+    ["topics", "Learn concepts", "Read or Watch each outcome · one shared checkbox"],
     ["depth", "Depth", "Book chapters"],
-    ["build", "Build (2.5 h)", ""],
+    ["build", "Build", "Apply the day's outcomes"],
     ["problems", "Problems", "Apply concepts through coding exercises"],
     ["done", "Done when", "Tick when this is true"]
   ];
@@ -59,7 +58,8 @@
   // Earlier versions filled in a start date by default; that date no longer fits the plan,
   // so it is cleared. A date you picked yourself stays.
   function fix(s) {
-    return { checks: normalizeDepthChecks(s.checks || {}), notes: s.notes || {},
+    var migrated = migrateCourseProgress(s.checks || {}, s.notes || {});
+    return { checks: normalizeDepthChecks(migrated.checks), notes: migrated.notes,
       start: (s.start && s.start !== PLAN.legacy_start) ? s.start : "",
       off: Array.isArray(s.off) ? s.off.filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x); }).sort() : [] };
   }
@@ -77,6 +77,28 @@
     return e;
   }
   function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function migrateCourseProgress(checks,notes) {
+    var out = Object.assign({},checks), n = Object.assign({},notes), m = PLAN.migration;
+    if (!m) return {checks:out,notes:n};
+    var own = function(k){return Object.prototype.hasOwnProperty.call(out,k);};
+    function copy(id,oldIds) {
+      if(own(id)) return;
+      var found = oldIds.filter(own);
+      if(found.length) out[id] = found.every(function(k){return !!out[k];}) ? 1 : 0;
+    }
+    PLAN.days.forEach(function(d){
+      (d.concepts||[]).forEach(function(c){copy(c.id,c.legacy||[]);});
+      (d.refs||[]).forEach(function(r){
+        var key=r.b+":"+r.k+":"+r.x, entries=m.depth[key]||[];
+        copy(depthId(d,r),entries.map(function(e){return own(e.id)?e.id:e.aggregate;}));
+      });
+      (d.slots&&d.slots.problems||[]).forEach(function(id){
+        if(String(id).startsWith("leetcode-"))copy("d"+d.n+"-problems-"+id,m.problems[String(id).slice(9)]||[]);
+      });
+    });
+    out["course-schema-v2"]=1;
+    return {checks:out,notes:n};
+  }
   function depthRefs(d) { return d.refs || []; }
   function depthId(d,r) { return "d" + d.n + "-depth-" + r.b + ":" + r.k + ":" + r.x; }
   function legacyDepthId(d) { return "d" + d.n + "-depth-0"; }
@@ -117,12 +139,16 @@
     return depthRefs(d).length && /<a\b|\bskim\b|paper above/i.test(d.depth) ?
       '<p class="muted depth-note">' + d.depth + '</p>' : "";
   }
+  function conceptSummary(c){return "<strong>"+esc(c.title)+"</strong>";}
   function list(d, key) {
+    if(key==="topics"&&d.concepts) return d.concepts.map(conceptSummary);
     if (key === "depth" && depthRefs(d).length) return depthRefs(d).map(depthText);
+    if (key==="depth" && !depthRefs(d).length) return [];
     return Array.isArray(d[key]) ? d[key] : [d[key]];
   }
   // Video ticks use a stable slot number, so reordering videos keeps ticks on the same video.
   function sid(d, sec, i) {
+    if(sec==="topics"&&d.concepts&&d.concepts[i])return d.concepts[i].id;
     if (sec === "depth" && depthRefs(d)[i]) return depthId(d,depthRefs(d)[i]);
     var slot = sec === "videos" && d.vk ? d.vk[i] :
       sec !== "depth" && sec !== "videos" && d.slots && d.slots[sec] && d.slots[sec][i] != null ? d.slots[sec][i] : i;
@@ -143,7 +169,7 @@
     return d.kind === "project" ? (long ? "Waypoint module" : "Waypoint") : "Practice";
   }
   function idx(d) { return PLAN.days.indexOf(d); }
-  function byKey(k) { return PLAN.days.filter(function (x) { return String(x.n) === String(k); })[0]; }
+  function byKey(k) { var key=PLAN.migration&&PLAN.migration.notes[k]||k; return PLAN.days.filter(function (x) { return String(x.n) === String(key); })[0]; }
   function byNum(k) { return PLAN.days.filter(function (x) { return String(x.num) === String(k); })[0]; }
   function dayHref(d) { return "#/day/" + d.num; }
   function ids(d) {
@@ -223,6 +249,39 @@
     return { kind: blocked ? "external" : "page", url: href, src: href };
   }
 
+  // HTML is document data, never injected into the privileged app DOM.
+  function sanitizeReadLesson(html){
+    var template=document.createElement("template");
+    template.innerHTML=html;
+    var out=document.createElement("div"), links=[];
+    var allowed=new Set("article main section div h1 h2 h3 h4 h5 h6 p ul ol li dl dt dd pre code blockquote table caption thead tbody tfoot tr th td strong em b i small sub sup hr br span".split(" "));
+    var drop=new Set("head script style base meta link form iframe frame object embed img video audio source svg math button input textarea select canvas noscript template".split(" "));
+    function visit(node,parent){
+      if(node.nodeType===3){parent.appendChild(document.createTextNode(node.nodeValue));return;}
+      if(node.nodeType!==1)return;
+      var tag=node.localName.toLowerCase();
+      if(drop.has(tag))return;
+      if(tag==="a"){
+        var h=node.getAttribute("href")||"";
+        if(/^#[a-zA-Z0-9_.:-]+$/.test(h)){
+          var a=document.createElement("a");a.setAttribute("href",h);Array.from(node.childNodes).forEach(function(x){visit(x,a);});parent.appendChild(a);return;
+        }
+        try{var u=new URL(h);if(u.protocol==="https:"&&!u.username&&!u.password)links.push({url:u.href,title:node.textContent.trim()||u.hostname});}catch(e){}
+        Array.from(node.childNodes).forEach(function(x){visit(x,parent);});return;
+      }
+      if(!allowed.has(tag)){Array.from(node.childNodes).forEach(function(x){visit(x,parent);});return;}
+      var e=document.createElement(tag), id=node.getAttribute("id");
+      if(id&&/^[a-zA-Z0-9_.:-]+$/.test(id))e.id=id;
+      ["colspan","rowspan"].forEach(function(k){var v=node.getAttribute(k);if(/^[1-9][0-9]?$/.test(v||""))e.setAttribute(k,v);});
+      Array.from(node.childNodes).forEach(function(x){visit(x,e);});parent.appendChild(e);
+    }
+    Array.from(template.content.childNodes).forEach(function(x){visit(x,out);});
+    var dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var css="body{margin:0;padding:24px;max-width:76ch;margin-inline:auto;background:"+(dark?"#151923":"#fff")+";color:"+(dark?"#e8edf5":"#202631")+";font:16px/1.65 system-ui}pre{overflow:auto;background:"+(dark?"#242c3a":"#f2f4f7")+";padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}code{font-family:monospace}table{display:block;overflow:auto;border-collapse:collapse}td,th{border:1px solid #888;padding:6px}a{color:"+(dark?"#a9c1ff":"#3454b0")+"}";
+    var markup=out.innerHTML;
+    return {markup:markup,links:links,document:"<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\"><style>"+css+"</style></head><body>"+markup+"</body></html>"};
+  }
+
   // ---------- nav ----------
   function nav(route) {
     var tabs = document.getElementById("tabs"), t = todayN();
@@ -277,7 +336,7 @@
         return '<li class="' + (state.checks[sid(d, key, i)] ? 'ok' : '') + '">' + html + '</li>';
       });
       return '<section><h4>' + secLabel(d, s) + '</h4><ul class="cell">' + items.join("") + '</ul>' +
-        (key === "depth" ? depthNotes(d) : "") + '</section>';
+        (key === "depth" ? (depthNotes(d) || (!depthRefs(d).length?'<p class="muted">'+esc(d.depth)+'</p>':"")) : "") + '</section>';
     });
     details.innerHTML = '<summary><span class="day-label">' + d.label + '</span>' +
       '<span class="day-theme">' + d.theme + (date ? '<small>' + date + '</small>' : '') + '</span>' +
@@ -296,10 +355,10 @@
     var next = byKey(today) || PLAN.days.find(function (d) { return dayPct(d) < 100; });
     var action = !next ? "Review" : today ? "Today ·" : dayPct(next) ? "Continue" : "Start";
     next = next || PLAN.days[0];
-    var videos = PLAN.days.reduce(function (total, d) { return total + list(d, "videos").length; }, 0);
+    var videos = PLAN.days.reduce(function(total,d){return total+(d.concepts||[]).filter(function(c){return !!c.watch;}).length;},0);
     var hero = el("section", { "class": "plan-hero" },
       '<h1>C++ refresh</h1><p>From modern C++17/20 to robotics and ROS 2.</p>' +
-      '<div class="stats"><span>' + PLAN.days.length + ' days</span><span>6–8 h/day</span><span>' + videos + ' videos</span><span>9 builds</span></div>' +
+      '<div class="stats"><span>' + PLAN.days.length + ' days</span><span>12 h windows</span><span>' + videos + ' video candidates</span><span>48 book anchors</span></div>' +
       '<div class="row"><a class="plan-action" href="' + dayHref(next) + '">' + action + ' ' + next.label + ' →</a>' +
       '<button type="button">Showcase project ↓</button></div>');
     hero.querySelector("button").onclick = function () { document.getElementById("showcase").scrollIntoView(); };
@@ -314,7 +373,7 @@
     v.appendChild(guide);
     var heading = el("div", { "class": "plan-heading" }, '<h2>Full plan</h2><button id="expand">Expand all</button>');
     v.appendChild(heading);
-    ["Warm-up · The basics by hand", "Week 1 · Modern C++", "Week 2 · Robotics in C++"].forEach(function (title, w) {
+    ["Week 1 · C++ foundations", "Week 2 · Applied concepts", "Week 3 · Integration and review"].forEach(function (title, w) {
       var days = PLAN.days.filter(function (d) { return d.week === w; });
       var keys = days.flatMap(ids);
       var pct = Math.round(100 * keys.filter(function (id) { return state.checks[id]; }).length / keys.length);
@@ -343,9 +402,9 @@
     var scPct = scDays.length ? Math.round(scDays.reduce(function (a, d) { return a + dayPct(d); }, 0) / scDays.length) : 0;
     var sc = el("section", { id: "showcase", "class": "week wp-sec" });
     sc.appendChild(el("div", { "class": "week-band" },
-      '<div class="wb-text"><div class="wb-eyebrow">Showcase project · Day 7 to Day 17</div>' +
-      '<h2><span class="wb-k">Waypoint</span></h2>' +
-      '<p class="wb-sub">Build a GPS-denied navigation stack in C++20 and package it for a public demo on Day 17.</p></div>' +
+      '<div class="wb-text"><div class="wb-eyebrow">Engineering portfolio · Day 6 to Day 21</div>' +
+      '<h2><span class="wb-k">Engineering portfolio</span></h2>' +
+      '<p class="wb-sub">Build, test and document general-purpose C++ exercises.</p></div>' +
       '<div class="wb-prog"><div class="wb-pct">' + scPct + '%</div><div class="wb-bar"><i style="width:' + scPct + '%"></i></div><div class="wb-lbl">built</div></div>'));
     var body = el("div", { "class": "week-body wp-body" });
     var top = el("div", { "class": "wp-top" });
@@ -364,7 +423,7 @@
       var tag = /<code>/.test(r[1]) ? '<div class="wm-tag">' + r[1] + "</div>" : "";
       var li = el("li", { "class": "wp-mod" },
         '<div class="wm-head"><span class="wm-step">' + (i + 1) + '</span><span class="wm-day">Day ' + r[0] + "</span></div>" +
-        '<div class="wm-name">' + (WPT[r[0]] || r[1]) + "</div>" + tag +
+        '<div class="wm-name">' + r[1] + "</div>" + tag +
         '<p class="wm-adds">' + r[2] + "</p>" +
         '<p class="wm-feeds"><span aria-hidden="true">→</span> ' + r[3] + "</p>");
       if (d) {
@@ -458,13 +517,13 @@
     var steps = [];
     SECTIONS.forEach(function (s) {
       list(d, s[0]).forEach(function (html, i) {
-        steps.push({ id: sid(d, s[0], i), sec: s[0], label: secLabel(d, s), i: i, html: html, href: firstHref(html), ref: s[0] === "depth" ? depthRefs(d)[i] : null });
+        steps.push({ id: sid(d, s[0], i), sec: s[0], label: secLabel(d, s), i: i, html: html, href: firstHref(html), ref: s[0] === "depth" ? depthRefs(d)[i] : null, concept: s[0] === "topics" && d.concepts ? d.concepts[i] : null });
       });
     });
 
     var date = dateFor(d);
     var hero = el("section", { "class": "plan-hero day-hero" },
-      '<div class="day-meta">' + d.label + ' · ' + badgeText(d, true) + ' · 6–8 hours' +
+      '<div class="day-meta">' + d.label + ' · ' + badgeText(d, true) + ' · 12-hour window' +
       (date ? ' · ' + date : '') + (todayN() === d.n ? ' · Today' : '') + '</div><h1>' + d.theme + '</h1>');
     var startBtn = el("button", { type: "button", "class": "plan-action" });
     hero.appendChild(startBtn);
@@ -527,6 +586,7 @@
     }
     function setCheck(step, on) {
       if (step.ref) setDepthCheck(d,step.ref,on);
+      else if (step.concept || step.sec==="problems") state.checks[step.id] = on?1:0;
       else if (on) state.checks[step.id] = 1; else delete state.checks[step.id];
       var li = lis[step.id];
       li.classList.toggle("checked", on);
@@ -550,6 +610,18 @@
         cb.addEventListener("change", function () { setCheck(step, cb.checked); });
         li.appendChild(cb);
         var txt = el("div", { "class": "txt" }, step.html);
+        if(step.concept){
+          var routes=el("div",{"class":"concept-routes"});
+          var rd=el("button",{type:"button","class":"btn","aria-label":"Read "+step.concept.title},"Read");
+          rd.onclick=function(){open(k,step.concept.read);};
+          var wt=el("button",{type:"button","class":"btn","aria-label":"Watch "+step.concept.title},step.concept.watch?"Watch"+(step.concept.watchTiming&&step.concept.watchTiming.length?" · "+step.concept.watchTiming[0]:""):"Watch unavailable");
+          wt.disabled=!step.concept.watch;
+          wt.title=step.concept.watchEvidence||"Final player and segment review pending";
+          if(step.concept.watch) wt.onclick=function(){open(k,step.concept.watch);};
+          routes.appendChild(rd);routes.appendChild(wt);txt.appendChild(routes);
+          var source=el("small",{"class":"muted"});source.textContent="Read: "+step.concept.readTitle+" · Watch: "+(step.concept.watchTitle||"unavailable");txt.appendChild(source);
+          if(step.concept.watchStatus==="partial")txt.appendChild(el("div",{"class":"muted"},esc(step.concept.watchEvidence)));
+        }
         li.appendChild(txt);
         var go = el("button", { "class": "open", title: "Open here", "aria-label": "Open " + sl + " item " + (step.i + 1) + " here" }, "▸");
         go.addEventListener("click", function () { open(k); });
@@ -559,15 +631,20 @@
       });
       card.appendChild(ul);
       if (s[0] === "depth" && depthNotes(d)) card.appendChild(el("div",null,depthNotes(d)));
+      if(s[0]==="depth"&&!depthRefs(d).length)card.appendChild(el("p",{"class":"muted"},d.depth));
       left.appendChild(card);
     });
 
     var notes = el("section", { "class": "card notes" }, '<div class="sec-h"><h2>Notes and gaps</h2><small>Saved as you type</small></div>');
     addShortcut(notes, "Notes and gaps");
-    var ta = el("textarea", { "aria-label": "Notes and gaps", placeholder: "One-line notes per topic, gaps to revisit on Day 18..." });
+    var ta = el("textarea", { "aria-label": "Notes and gaps", placeholder: "One-line notes per topic, gaps to revisit on Day 20..." });
     ta.value = state.notes[d.n] || "";
     ta.addEventListener("input", function () { state.notes[d.n] = ta.value; save(); });
     notes.appendChild(ta);
+    var older=(d.oldNoteKeys||[]).filter(function(k){return !!state.notes[k];});
+    if(older.length){var archived=el("details",{"class":"guide"},"<summary>Earlier course notes</summary>");
+      older.forEach(function(k){var entry=el("p");entry.textContent=state.notes[k];archived.appendChild(entry);});
+      notes.appendChild(archived);}
     left.appendChild(notes);
 
     var pager = el("div", { "class": "pager" });
@@ -583,33 +660,47 @@
     pane.appendChild(pHead); pane.appendChild(pBody); pane.appendChild(pFoot);
 
     function show(href) {
+      var step=steps[cur], concept=step.concept;
+      if(concept && !href)href=concept.read;
       var r = href ? resource(href) : null;
       pBody.innerHTML = "";
-      var step = steps[cur];
-      var title = href ? plain(step.html).replace(/^Start here:\s*/, "").split(":")[0] : step.label;
+      var title = concept ? concept.title : href ? plain(step.html).replace(/^Start here:\s*/, "").split(":")[0] : step.label;
       pHead.innerHTML = '<div class="p-crumb">' + esc(step.label) + " · item " + (step.i + 1) + " of " + list(d, step.sec).length +
         '</div><div class="p-title">' + esc(title) + "</div>";
       var tools = el("div", { "class": "p-tools" });
-      if (href) tools.appendChild(el("a", { "class": "btn", href: href, target: "_blank", rel: "noopener" }, "Open in new tab ↗"));
+      if (href) tools.appendChild(el("a", { "class": "btn", href: href, target: "_blank", rel: "noopener noreferrer" }, "Open in new tab ↗"));
+      if(concept){
+        var isWatch=(concept.watchOptions||[]).some(function(x){return x.url===href;})||href===concept.watch;
+        var route=isWatch?"Read":"Watch";
+        var alt=el("button",{type:"button","class":"btn"},route);
+        alt.disabled=route==="Watch"&&!concept.watch;
+        alt.onclick=function(){open(cur,route==="Read"?concept.read:concept.watch);};
+        tools.appendChild(alt);
+      }
       var x = el("button", { "class": "btn", "aria-label": "Close viewer" }, "✕");
       x.addEventListener("click", close);
       tools.appendChild(x);
       pHead.appendChild(tools);
 
+      if(concept&&concept.slug&&href===concept.read){
+        showHostedArticle(concept);
+        paneFoot();return;
+      }
       if (r && (r.kind === "video" || r.kind === "page")) {
         var attrs = { src: r.src, title: title, referrerpolicy: "strict-origin-when-cross-origin", loading: "eager" };
         if (r.kind === "video") {
           attrs.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
           attrs.allowfullscreen = "";
         } else {
-          attrs.sandbox = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms";
+          attrs.sandbox = concept ? "allow-scripts allow-popups allow-popups-to-escape-sandbox" : "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms";
         }
         pBody.appendChild(el("iframe", attrs));
         pBody.className = "p-body " + r.kind;
-        if (r.kind === "video") pBody.appendChild(el("div", { "class": "p-note txt" }, step.html));
+        if (r.kind === "video") pBody.appendChild(el("div", { "class": "p-note txt" }, concept?esc(concept.watchEvidence||"Curated video; final playback review pending."):step.html));
       } else {
         pBody.className = "p-body text";
         var c = el("div", { "class": "p-card txt" }, step.html);
+        if(concept&&href)c.appendChild(el("p",null,"<a href=\""+esc(href)+"\" target=\"_blank\" rel=\"noopener noreferrer\">Open selected resource ↗</a>"));
         if (r && r.kind === "external") c.appendChild(el("p", { "class": "muted" }, "This site can't be shown inside another page, so it opens in a new tab."));
         if (step.sec === "problems") c.appendChild(el("p", { "class": "muted" }, "Solve it on LeetCode in another tab, then come back and tick it."));
         if (step.sec === "build") {
@@ -617,8 +708,80 @@
         }
         pBody.appendChild(c);
       }
+      if(concept){
+        var watchSelected=(concept.watchOptions||[]).some(function(x){return x.url===href;});
+        var sources=watchSelected?concept.watchOptions:concept.readOptions;
+        if(sources&&sources.length){
+          var info=el("div",{"class":"p-note"});
+          info.appendChild(el("p",null,esc(watchSelected?concept.watchEvidence:concept.readTitle)));
+          sources.forEach(function(src){
+            var b=el("button",{type:"button","class":"btn"},esc(src.title));
+            b.disabled=src.url===href;b.onclick=function(){open(cur,src.url);};info.appendChild(b);
+          });
+          pBody.appendChild(info);
+        }
+      }
       pBody.scrollTop = 0;
       paneFoot();
+    }
+    async function showHostedArticle(concept){
+      var token=openEpoch, slug=concept.slug;
+      pBody.className="p-body text";
+      var panel=el("div",{"class":"p-card",role:"status"},"Loading hosted article…");
+      pBody.appendChild(panel);
+      function fallback(){
+        if(concept.fallback){
+          var link=el("a",{href:concept.fallback,target:"_blank",rel:"noopener noreferrer","class":"btn"},"External reference ↗");
+          panel.appendChild(link);
+        }
+      }
+      try{
+        if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)||slug.length>96||
+           concept.read!=="https://learn.societyofmind.co/c++/read/lessons/"+slug+".html")throw Error("Invalid lesson");
+        var html, controller;
+        if(tabletMode){
+          var bridge=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Tablet;
+          if(!bridge||!bridge.fetchReadLesson)throw Error("Hosted article requires the updated app bridge.");
+          var result=await bridge.fetchReadLesson({slug:slug});html=result&&result.html;
+        }else{
+          controller=new AbortController();
+          var timer=setTimeout(function(){controller.abort();},15000);
+          try{
+            var response=await fetch(concept.read,{credentials:"omit",redirect:"error",signal:controller.signal});
+            if(!response.ok||!/text\/html/i.test(response.headers.get("content-type")||""))throw Error("Article unavailable");
+            var reader=response.body&&response.body.getReader();
+            if(!reader)throw Error("Response unavailable");
+            var chunks=[],size=0;
+            for(;;){
+              var item=await reader.read();if(item.done)break;
+              size+=item.value.byteLength;if(size>1024*1024){await reader.cancel();throw Error("Article too large");}
+              chunks.push(item.value);
+            }
+            var bytes=new Uint8Array(size),offset=0;
+            chunks.forEach(function(chunk){bytes.set(chunk,offset);offset+=chunk.length;});
+            html=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+          }finally{clearTimeout(timer);}
+        }
+        if(typeof html!=="string"||html.length>1024*1024)throw Error("Invalid article");
+        if(token!==openEpoch||!layout.isConnected)return;
+        var sanitized=sanitizeReadLesson(html);
+        if(!sanitized.markup.trim())throw Error("No readable article");
+        pBody.innerHTML="";pBody.className="p-body page";
+        var frame=el("iframe",{sandbox:"",title:concept.title,referrerpolicy:"no-referrer"});
+        frame.srcdoc=sanitized.document;
+        pBody.appendChild(frame);
+        var references=el("div",{"class":"p-note"});
+        (concept.readOptions||[]).forEach(function(ref){references.appendChild(el("p",null,"<a href=\""+esc(ref.url)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(ref.title)+" ↗</a>"));});
+        sanitized.links.slice(0,30).forEach(function(ref){
+          references.appendChild(el("p",null,"<a href=\""+esc(ref.url)+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+esc(ref.title)+" ↗</a>"));
+        });
+        if(references.childNodes.length)pBody.appendChild(references);
+      }catch(e){
+        if(token!==openEpoch||!layout.isConnected)return;
+        panel.textContent="Hosted article unavailable. Internet access is required; retry or use an external reference.";
+        var retry=el("button",{type:"button","class":"btn"},"Retry");
+        retry.onclick=function(){open(cur,concept.read);};panel.appendChild(retry);fallback();
+      }
     }
     function paneFoot() {
       var step = steps[cur];
@@ -704,7 +867,7 @@
       var li = lis[steps[k].id];
       li.classList.add("current");
       revealViewer();
-      show(href || step.href);
+      show(href || (step.concept?step.concept.read:step.href));
       focusViewer();
       if (ref) {
         pBody.innerHTML = '<div class="p-card">Opening your chapter…</div>';
@@ -779,7 +942,7 @@
         return;
       }
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-      if (a.closest(".depth-note") || a.closest(".p-tools") || a.closest(".pager") || a.getAttribute("href").charAt(0) === "#") return;
+      if (a.closest(".depth-note") || a.closest(".p-tools") || a.closest(".pager") || a.closest(".p-note") || a.getAttribute("href").charAt(0) === "#") return;
       var r = resource(a.href);
       if (!r || r.kind === "external") return;
       e.preventDefault();
@@ -1345,7 +1508,7 @@
     });
     var reset = el("button", { "class": "btn danger" }, "Reset all progress");
     reset.addEventListener("click", function () {
-      if (confirm("Clear every tick and note in this browser?")) { state = { checks: {}, notes: {}, start: state.start, off: state.off }; save(); render(); }
+      if (confirm("Clear every tick and note in this browser?")) { state = { checks: {"course-schema-v2":1}, notes: {}, start: state.start, off: state.off }; save(); render(); }
     });
     [exp, imp, file].forEach(function (b) { row.appendChild(b); });
     c2.appendChild(row); panels.appendChild(c2);
@@ -1394,6 +1557,17 @@
   function baseKey(){return "cpp-progress-base-v2:"+tabletScope;}
   function snapshot(){return JSON.parse(JSON.stringify(bundle()));}
   function normalized(data){return {progress:fix((data&&data.progress)||{}),books:(data&&data.books)||{}};}
+  function modernCheck(k){return /^concept-\d+-\d+$|^dv2-\d+-/.test(k);}
+  function protectLegacyHead(raw,head,submitted,known){
+    var checks=raw&&raw.progress&&raw.progress.checks||{};
+    if(checks["course-schema-v2"])return false;
+    var source=Object.assign({},known&&known.data&&known.data.progress&&known.data.progress.checks||{},submitted.progress.checks);
+    var changed=false;
+    Object.keys(source).forEach(function(k){
+      if(modernCheck(k)&&!Object.prototype.hasOwnProperty.call(checks,k)){head.progress.checks[k]=source[k];changed=true;}
+    });
+    return changed;
+  }
   function baseline(){
     if(baseScope===tabletScope)return baseCache;
     baseScope=tabletScope;
@@ -1440,13 +1614,14 @@
         if(acct!==session)return;
         if(!Number.isSafeInteger(remote.updated)||remote.updated<0)throw new Error("Invalid server revision");
         var head=normalized(remote.data),known=baseline(),submitted=snapshot();
+        var protectedLegacy=protectLegacyHead(remote.data,head,submitted,known);
         // Unknown pre-upgrade baseline: adopt clean remote, otherwise retain local
         // entries and merge additional remote entries without inventing deletions.
         var payload=!remote.data?submitted:session.guestImport?lib.mergeOfflineProgress(normalized(null),head,submitted):known?lib.mergeOfflineProgress(known.data,submitted,head):
           (session.dirty?lib.mergeOfflineProgress(normalized(null),submitted,head):head);
         payload=normalized(payload);
         var revision=remote.updated;
-        if(!lib.equalProgress(payload,head)||!remote.data){
+        if(!lib.equalProgress(payload,head)||!remote.data||protectedLegacy){
           try {
             var path="/state"+(remote.conditional===true?"?base="+encodeURIComponent(revision):"");
             var saved=await(await api(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:payload})})).json();
@@ -1686,8 +1861,8 @@
           var guest=tabletScope==="guest"?snapshot().progress:null;
           switchTabletScope(b);
           var known=baseline(),imported=false;
-          if(guest&&(Object.keys(guest.checks).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy guest study progress into this account? Existing account values keep precedence. The guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
-          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, guestImport: imported, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
+          if(guest&&(Object.keys(guest.checks).filter(function(k){return k!=="course-schema-v2";}).length||Object.keys(guest.notes).length||guest.start||guest.off.length)&&!Object.keys(state.checks).filter(function(k){return k!=="course-schema-v2";}).length&&!Object.keys(state.notes).length&&!state.start&&!state.off.length&&confirm("Copy guest study progress into this account? Existing account values keep precedence. The guest copy stays here.")){state=fix(guest);writeLocal();imported=true;}
+          acct = { token: b.token, user: b.user, dirty: imported||!!known||Object.keys(state.checks).filter(function(k){return k!=="course-schema-v2";}).length>0||Object.keys(state.notes).length>0||!!state.start||state.off.length>0, first: true, guestImport: imported, synced: known?known.revision:0 }; saveAcct(); acctMsg = ""; paintAcct();
           if (tabletMode) tabletSession().catch(function(e){ toast("Offline sync setup: "+e.message,4500); });
           render(); return pull();
         })

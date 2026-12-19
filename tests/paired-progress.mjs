@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {mergeOfflineProgress} from '../progress-sync.mjs';
+import {mergeOfflineProgress as packaged} from '../android/offline-progress.mjs';
+const data=(checks,notes={})=>({progress:{checks,notes,start:'',off:[]},books:{}});
+const base=data({'course-schema-v2':1,'concept-6-2':0,'dv2-2-depth-tour:chapter:2':0,'dv2-2-depth-0':0,'dv2-1-problems-leetcode-1':1,oldDone:1},{note:'old'});
+const remote=data({'d2-videos-1':1,other:1});
+const expected=data({'course-schema-v2':1,'concept-6-2':0,'dv2-2-depth-tour:chapter:2':0,'dv2-2-depth-0':0,'dv2-1-problems-leetcode-1':1,'d2-videos-1':1,other:1});
+assert.deepEqual(mergeOfflineProgress(base,base,remote),expected);
+assert.deepEqual(packaged(base,base,remote),expected);
+const newer=data({'course-schema-v2':1});
+assert.deepEqual(mergeOfflineProgress(base,base,newer).progress.checks,{'course-schema-v2':1});
+console.log('PASS: unsupported old schema retains explicit modern false/true progress; modern deletion and unrelated notes/checks still delete.');

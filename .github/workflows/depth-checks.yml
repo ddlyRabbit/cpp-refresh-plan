@@ -8,6 +8,8 @@ on:
       - tests/depth-checklist.cjs
       - tests/depth-progress.cjs
       - tests/progress-sync.mjs
+      - tests/paired-checklist.cjs
+      - tests/paired-progress.mjs
       - progress-sync.mjs
       - android/tablet.js
       - annotate.mjs
@@ -24,6 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --check app.js && node --check data.js && node tests/depth-progress.cjs && node tests/progress-sync.mjs
+      - run: node --check app.js && node --check data.js && node tests/depth-progress.cjs && node tests/progress-sync.mjs && node tests/paired-progress.mjs
       - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
-      - run: node tests/depth-checklist.cjs && node tests/depth-checklist.cjs --tablet
+      - run: node tests/depth-checklist.cjs && node tests/depth-checklist.cjs --tablet && node tests/paired-checklist.cjs

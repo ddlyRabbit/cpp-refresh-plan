@@ -1,8 +1,8 @@
-# C++ refresher with a robotics flavor
+# C++ refresher · 21-day draft
 
-An 18-day study plan you work through in the browser. Days 1 to 4 are gentle warm-up days that rebuild the basics by hand. Days 5 to 11 cover modern C++17/20, and Days 12 to 18 cover autonomy code (estimation, planning, control, ROS 2) with documentation, testing and engineering review.
+The proposed 21-day plan offers paired concept routes, 48 original book anchors and 58 distinct external coding problems. Video candidates are not equivalent-by-default: missing and unverified video routes are separately disclosed and must not be treated as ready. The first-party Read pages are streamed from their canonical host on Android, not packaged in the APK.
 
-Every day is a 6 to 8 hour day. Each day from Day 5 has short reads, videos (with timestamps where a chapter list confirmed them), a book chapter for depth, a 2.5-hour build, coding exercises (including LeetCode practice) and a "done when" check. Warm-up days swap the build for small hands-on exercises and use three easy problems. Each day's first video is the most visual way into the topic. Nine of the builds join into one showcase project, **Waypoint**, a small GPS-denied navigation stack in C++20. The last two days document reproducible builds and measured results, then consolidate the material through a debugging and learning-review lab.
+The draft retains conceptual robotics readings and references; practical robotics capstone integration is not represented as an equivalent replacement. See `CURRICULUM-DRAFT.md` for review blockers.
 
 ## Use it
 
