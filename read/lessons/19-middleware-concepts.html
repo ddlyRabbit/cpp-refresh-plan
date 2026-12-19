@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>ROS 2 topics, QoS and executors: how messages reach your callbacks</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="ros-2-topics-qos-and-executors-how-messages-reach-your-callbacks">ROS 2 topics, QoS and executors: how messages reach your callbacks</h1>
+<p>A small robot runs two jobs in one process. A control loop must send a speed command every 20 ms, and it stops the robot if anything is closer than half a metre. A mapping job folds each lidar scan into an occupancy grid, which takes about 35 ms per scan. Scans arrive every 10 ms. Written naively, this robot misses its control deadlines, works on scans that are most of a second old, or both.</p>
+<p>ROS 2 gives you three tools to get this right: <strong>topics</strong> to move the data, <strong>QoS</strong> settings that decide which messages are kept, and <strong>executors with callback groups</strong> that decide which callback runs when, and on which thread. This lesson explains each one, shows the effect with a small model you can compile anywhere, and then gives the real <code>rclcpp</code> node.</p>
+<h2 id="nodes-and-topics">Nodes and topics</h2>
+<p>A <strong>node</strong> is a named participant, such as <code>mapper</code> or <code>lidar_driver</code>. A <strong>topic</strong> is a named, typed stream, such as <code>/scan</code> carrying <code>sensor_msgs/msg/LaserScan</code>. Publishers and subscribers never call each other directly. ROS 2 runs on DDS, a middleware that discovers matching publishers and subscribers on the network and connects them.</p>
+<pre class="text"><code>lidar_driver --/scan (LaserScan)--&gt; mapper --/speed_cmd (Float64)--&gt; motor_driver
+                                  (one process, two callbacks)</code></pre>
+<p>A node is not a process. One process can host several nodes, and when intra-process communication is turned on, nodes in the same process can pass messages without serialising them. Splitting nodes into separate processes isolates crashes but costs a copy per message.</p>
+<h2 id="qos-which-messages-survive">QoS: which messages survive</h2>
+<p>Every publisher and subscriber carries a <strong>quality of service</strong> profile. Four settings matter most.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>Choices</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>History</td>
+<td><code>keep_last(n)</code> or <code>keep_all</code></td>
+<td>How many unread messages to keep.</td>
+</tr>
+<tr class="even">
+<td>Reliability</td>
+<td><code>reliable</code> or <code>best_effort</code></td>
+<td>Whether lost messages are resent.</td>
+</tr>
+<tr class="odd">
+<td>Durability</td>
+<td><code>volatile</code> or <code>transient_local</code></td>
+<td>Whether a late joiner receives messages sent before it started.</td>
+</tr>
+<tr class="even">
+<td>Deadline, lifespan, liveliness</td>
+<td>Durations</td>
+<td>Detecting silent publishers and stale data.</td>
+</tr>
+</tbody>
+</table>
+<p>For sensor streams, a new scan replaces the old one, so resending a lost scan only delays the next one. <code>rclcpp::SensorDataQoS()</code> gives <code>best_effort</code> and <code>keep_last(5)</code>. For a map published once, use <code>reliable</code> plus <code>transient_local</code> with <code>keep_last(1)</code>, so a node that starts later still receives the latest map.</p>
+<p>Publisher and subscriber profiles must be <strong>compatible</strong>, or they silently never connect:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Publisher</th>
+<th>Subscriber</th>
+<th>Connects?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>reliable</td>
+<td>best_effort</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>best_effort</td>
+<td>reliable</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>transient_local</td>
+<td>volatile</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>volatile</td>
+<td>transient_local</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>The rule is that the subscriber may ask for less than the publisher offers, never more. When a topic shows up in <code>ros2 topic list</code> but your callback never runs, <code>ros2 topic info /scan --verbose</code> prints each endpoint's QoS, and a mismatch is the usual cause.</p>
+<h2 id="executors-who-runs-your-callback">Executors: who runs your callback</h2>
+<p>Messages that arrive are not handled immediately. They wait in the subscription's history until an <strong>executor</strong> takes a ready callback and runs it. A <code>SingleThreadedExecutor</code> runs one callback at a time on one thread. A <code>MultiThreadedExecutor</code> uses a pool of threads, but it still respects <strong>callback groups</strong>:</p>
+<ul>
+<li>A <strong>mutually exclusive</strong> group never runs two of its callbacks at the same time. Every node has a default group of this kind, which is why adding threads alone changes nothing.</li>
+<li>A <strong>reentrant</strong> group allows its callbacks, even the same one, to run in parallel. Its shared data then needs locking.</li>
+</ul>
+<p>To keep the control timer away from the slow scan callback, put them in two different mutually exclusive groups and spin a multi-threaded executor.</p>
+<h2 id="see-it-in-a-model-first">See it in a model first</h2>
+<p>This program models the robot in virtual time, 1 ms per tick, with no ROS installed. <code>KeepLast</code> behaves like the QoS history: when it is full, the oldest message is dropped. Save as <code>exec_model.cpp</code>:</p>
+<pre class="cpp"><code>// A virtual-time model of a ROS 2 executor: no ROS needed, same output everywhere.
+#include &lt;algorithm&gt;
+#include &lt;cstdio&gt;
+#include &lt;deque&gt;
+#include &lt;vector&gt;
+
+// KEEP_LAST(depth) history: when full, the oldest sample is dropped.
+template&lt;class T&gt;
+class KeepLast {
+public:
+    explicit KeepLast(std::size_t depth) : depth_{depth} {}
+    void push(T v) {
+        if (q_.size() == depth_) { q_.pop_front(); ++dropped_; }
+        q_.push_back(v);
+    }
+    bool pop(T&amp; out) {
+        if (q_.empty()) return false;
+        out = q_.front(); q_.pop_front(); return true;
+    }
+    int dropped() const { return dropped_; }
+private:
+    std::size_t depth_;
+    std::deque&lt;T&gt; q_;
+    int dropped_ = 0;
+};
+
+struct Report { int max_control_late_ms; int worst_scan_age_ms; int scans_dropped; };
+
+// Control timer: every 20 ms, 1 ms of work.
+// Scans: one arrives every 10 ms, each takes 35 ms to fold into the map.
+Report simulate(bool separate_groups, std::size_t depth) {
+    KeepLast&lt;int&gt; scans(depth);
+    int next_control = 0, next_scan = 0;
+    int control_free_at = 0, map_free_at = 0;   // when each worker is idle
+    int max_late = 0, worst_age = 0;
+    for (int t = 0; t &lt; 1000; ++t) {            // 1 s in 1 ms ticks
+        if (t == next_scan) { scans.push(t); next_scan += 10; }
+        // With one mutually exclusive group, both callbacks share one worker.
+        int&amp; map_worker = separate_groups ? map_free_at : control_free_at;
+        if (t &gt;= next_control &amp;&amp; t &gt;= control_free_at) {
+            max_late = std::max(max_late, t - next_control);
+            control_free_at = t + 1;
+            next_control += 20;
+        }
+        int scan;
+        if (t &gt;= map_worker &amp;&amp; scans.pop(scan)) {
+            map_worker = t + 35;
+            worst_age = std::max(worst_age, t - scan);  // scan holds its stamp
+        }
+    }
+    return {max_late, worst_age, scans.dropped()};
+}
+
+int main() {
+    std::printf(&quot;%-26s %14s %15s %14s\n&quot;,
+                &quot;setup&quot;, &quot;max ctrl late&quot;, &quot;worst scan age&quot;, &quot;scans dropped&quot;);
+    const struct { const char* name; bool sep; std::size_t depth; } setups[] = {
+        {&quot;1 group,  keep_last(100)&quot;, false, 100},
+        {&quot;1 group,  keep_last(1)&quot;, false, 1},
+        {&quot;2 groups, keep_last(1)&quot;, true, 1},
+    };
+    for (const auto&amp; s : setups) {
+        const Report r = simulate(s.sep, s.depth);
+        std::printf(&quot;%-26s %11d ms %12d ms %14d\n&quot;, s.name,
+                    r.max_control_late_ms, r.worst_scan_age_ms, r.scans_dropped);
+    }
+}</code></pre>
+<pre class="sh"><code>g++ -std=c++20 -Wall -Wextra -Wpedantic exec_model.cpp -o exec_model
+./exec_model</code></pre>
+<p>Expected output:</p>
+<pre class="text"><code>setup                       max ctrl late  worst scan age  scans dropped
+1 group,  keep_last(100)            34 ms          725 ms              0
+1 group,  keep_last(1)              34 ms            9 ms             72
+2 groups, keep_last(1)               0 ms            5 ms             70</code></pre>
+<p>Read it row by row:</p>
+<ol type="1">
+<li><strong>One group, deep history.</strong> No scan is lost, but the mapper falls further behind every second and ends up working on scans 725 ms old. The control loop is up to 34 ms late, because it has to wait behind a 35 ms scan callback.</li>
+<li><strong>One group, <code>keep_last(1)</code>.</strong> Dropping old scans keeps the map fresh: the newest scan is at most 9 ms old when work starts. But the control loop is still blocked behind the scan callback.</li>
+<li><strong>Two groups.</strong> With its own group and thread, the control loop is never late. Dropping 70 of 100 scans is the right outcome here: the mapper can only process about 29 scans a second, so it should always take the newest one.</li>
+</ol>
+<h2 id="the-real-node">The real node</h2>
+<p>The same design in <code>rclcpp</code> for ROS 2 Jazzy. Each callback gets its own group, the scan subscription keeps only the newest message, and the shared value is protected by a mutex because the two callbacks now run on different threads.</p>
+<pre class="cpp"><code>// mapper_node.cpp: needs ROS 2 Jazzy. Build with colcon (see below).
+#include &lt;algorithm&gt;
+#include &lt;chrono&gt;
+#include &lt;cmath&gt;
+#include &lt;memory&gt;
+#include &lt;mutex&gt;
+
+#include &lt;rclcpp/rclcpp.hpp&gt;
+#include &lt;sensor_msgs/msg/laser_scan.hpp&gt;
+#include &lt;std_msgs/msg/float64.hpp&gt;
+
+using namespace std::chrono_literals;
+
+class Mapper : public rclcpp::Node {
+public:
+    Mapper() : Node(&quot;mapper&quot;) {
+        control_group_ = create_callback_group(
+            rclcpp::CallbackGroupType::MutuallyExclusive);
+        map_group_ = create_callback_group(
+            rclcpp::CallbackGroupType::MutuallyExclusive);
+
+        rclcpp::SubscriptionOptions scan_options;
+        scan_options.callback_group = map_group_;
+        scan_sub_ = create_subscription&lt;sensor_msgs::msg::LaserScan&gt;(
+            &quot;scan&quot;, rclcpp::SensorDataQoS().keep_last(1),
+            [this](sensor_msgs::msg::LaserScan::ConstSharedPtr msg) {
+                on_scan(*msg);
+            },
+            scan_options);
+
+        cmd_pub_ = create_publisher&lt;std_msgs::msg::Float64&gt;(
+            &quot;speed_cmd&quot;, rclcpp::QoS(10).reliable());
+        control_timer_ = create_wall_timer(
+            20ms, [this] { on_control(); }, control_group_);
+    }
+
+private:
+    void on_scan(const sensor_msgs::msg::LaserScan&amp; scan) {
+        // Slow work goes here, such as the Day 10 grid update.
+        float nearest = scan.range_max;
+        for (float r : scan.ranges)
+            if (std::isfinite(r)) nearest = std::min(nearest, r);
+        std::lock_guard lock(mutex_);
+        nearest_m_ = nearest;
+    }
+
+    void on_control() {
+        double nearest;
+        {
+            std::lock_guard lock(mutex_);
+            nearest = nearest_m_;
+        }
+        std_msgs::msg::Float64 cmd;
+        cmd.data = nearest &lt; 0.5 ? 0.0 : 0.3;   // m/s
+        cmd_pub_-&gt;publish(cmd);
+    }
+
+    rclcpp::CallbackGroup::SharedPtr control_group_, map_group_;
+    rclcpp::Subscription&lt;sensor_msgs::msg::LaserScan&gt;::SharedPtr scan_sub_;
+    rclcpp::Publisher&lt;std_msgs::msg::Float64&gt;::SharedPtr cmd_pub_;
+    rclcpp::TimerBase::SharedPtr control_timer_;
+    std::mutex mutex_;
+    double nearest_m_ = 0.0;   // stopped until the first scan arrives
+};
+
+int main(int argc, char** argv) {
+    rclcpp::init(argc, argv);
+    auto node = std::make_shared&lt;Mapper&gt;();
+    rclcpp::executors::MultiThreadedExecutor executor;
+    executor.add_node(node);
+    executor.spin();
+    rclcpp::shutdown();
+}</code></pre>
+<p>Add it to an <code>ament_cmake</code> package with <code>find_package(rclcpp REQUIRED)</code>, <code>find_package(sensor_msgs REQUIRED)</code> and <code>find_package(std_msgs REQUIRED)</code>, then build with <code>colcon build</code>. Two details are easy to miss. The speed defaults to 0 until the first scan arrives, so the robot is stopped rather than driving blind. And the lock is held only to copy one number, never during the slow scan loop.</p>
+<h2 id="record-replay-and-inspect">Record, replay and inspect</h2>
+<ul>
+<li><code>ros2 topic hz /scan</code> and <code>ros2 topic echo /speed_cmd</code> show whether data is flowing at the expected rate.</li>
+<li><code>ros2 bag record /scan /speed_cmd -o run1</code> saves both topics. On Jazzy the default storage format is MCAP.</li>
+<li><code>ros2 bag play run1</code> publishes them again with the original timing. You can then re-run the mapper on the same input as many times as you like, which turns a hard-to-reproduce field bug into a repeatable test.</li>
+</ul>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>A best-effort lidar driver publishes <code>/scan</code>, and your subscriber asks for <code>reliable</code>. What happens, and how would you find out?</li>
+<li>You switch to a <code>MultiThreadedExecutor</code> with 4 threads, but the control timer is still late. What did you forget?</li>
+<li>Why is <code>keep_last(1)</code> the right history for the mapper's scan subscription, even though it drops most scans?</li>
+</ol>
+<h2 id="answers">Answers</h2>
+<ol type="1">
+<li>They never connect, because the subscriber asks for more than the publisher offers. <code>ros2 topic info /scan --verbose</code> shows the mismatched reliability on the two endpoints.</li>
+<li>Both callbacks are still in the node's default mutually exclusive group, so they can never run at the same time. Put the timer and the subscription in separate groups.</li>
+<li>The mapper can process only about 29 scans a second while 100 arrive. A deep history makes it work on ever-older data. Keeping only the newest scan bounds how stale the map can get.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li>ROS 2 Jazzy, <a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html">Understanding topics</a>.</li>
+<li>ROS 2 Jazzy, <a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html">Quality of Service settings</a>, including the compatibility rules.</li>
+<li>ROS 2 Jazzy, <a href="https://docs.ros.org/en/jazzy/How-To-Guides/Using-callback-groups.html">Using callback groups</a> and <a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Executors.html">Executors</a>.</li>
+<li>ROS 2 Jazzy, <a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html">Recording and playing back data</a>.</li>
+</ul>
+<footer><a href="../source/19-middleware-concepts.md">View Markdown source</a> · First-party reading edition</footer>
+</body>
+</html>

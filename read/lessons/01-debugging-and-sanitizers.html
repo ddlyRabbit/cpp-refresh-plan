@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Debugging and sanitizers: make the failure tell its story</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="debugging-and-sanitizers-make-the-failure-tell-its-story">Debugging and sanitizers: make the failure tell its story</h1>
+<p>A crash is often the most useful thing a program can do. It gives you a reproducible observation, an input, and occasionally a precise instruction where something went wrong. A program quietly producing invalid results may be much harder to investigate. The trick is to get the machine to tell you what happened before you make your next change.</p>
+<p>If you have been away from C++ for five years, don't rebuild your old habit of scattering logging statements around a suspicious function. Start with a small failing case and use the tools in the order that makes each question easiest to answer. The compiler tells you whether your source is legal. The debugger lets you inspect a particular execution. Sanitizers insert runtime checks to expose defects that normally escape notice. They complement each other, rather than competing.</p>
+<h2 id="a-useful-mental-model">A useful mental model</h2>
+<pre class="text"><code>source -&gt; compiler -&gt; executable -&gt; running program
+            |             |             |
+         warnings       symbols       values and stack
+                           |             |
+                           +----- debugger
+                                         |
+                              sanitizers detect misuse</code></pre>
+<p>Debug information associates machine instructions and storage locations with source constructs. With adequate symbols, GDB can display function names, source lines and variables instead of just addresses. Optimization can change or eliminate the variables you expect to see. That's why our initial reproduction uses <code>-g -O0</code>, rather than trying to make a highly optimized production binary resemble a source-level trace.</p>
+<p>The optimizer matters because undefined behavior (UB) does not merely mean a crash. It means the language no longer imposes the behavior we were counting on. Reading an element outside a container's valid range can appear to work today and explode with different input, compiler or memory layout. Repeated successful output is not a safety proof.</p>
+<h2 id="work-through-two-failures">Work through two failures</h2>
+<p>Save this file as <code>debug.cpp</code>. It contains two deliberately distinct errors. The first is a deterministic range mistake. The second deliberately exercises invalid memory access for a sanitizer demonstration.</p>
+<pre class="cpp"><code>#include &lt;cassert&gt;
+#include &lt;iostream&gt;
+#include &lt;string_view&gt;
+#include &lt;vector&gt;
+
+int sum(const std::vector&lt;int&gt;&amp; v) {
+    int total = 0;
+    for (std::size_t i = 0; i + 1 &lt; v.size(); ++i) {
+        total += v[i]; // deliberately skips the last value
+    }
+    return total;
+}
+
+void invalid_access() {
+    std::vector&lt;int&gt; v{10, 20, 30};
+    std::cout &lt;&lt; v[v.size()] &lt;&lt; &#39;\n&#39;; // deliberately invalid
+}
+
+int main(int argc, char** argv) {
+    if (argc &gt; 1 &amp;&amp; std::string_view{argv[1]} == &quot;bounds&quot;) {
+        invalid_access();
+        return 0;
+    }
+    const std::vector&lt;int&gt; v{10, 20, 30};
+    const int actual = sum(v);
+    std::cout &lt;&lt; &quot;sum = &quot; &lt;&lt; actual &lt;&lt; std::endl;
+    assert(actual == 60);
+}</code></pre>
+<p>Build with the compiler already available on your Linux machine:</p>
+<pre class="sh"><code>g++ -std=c++20 -g -O0 -Wall -Wextra -Wpedantic debug.cpp -o debug
+./debug</code></pre>
+<p>Expected: <code>sum = 30</code>, followed by a failed assertion and abnormal termination. Warnings won't necessarily catch the loop: the source is legal C++, just not the computation we intended.</p>
+<p>Launch GDB:</p>
+<pre class="sh"><code>gdb ./debug</code></pre>
+<p>At its prompt:</p>
+<pre class="text"><code>break sum
+run
+next
+next
+print i
+print v.size()
+print total
+next
+backtrace</code></pre>
+<p>The precise line on which execution stops can vary. If a variable is outside its scope, advance to the loop before inspecting it. <code>next</code> advances over source statements while <code>step</code> can enter a function call. <code>continue</code> resumes execution until another breakpoint or program termination. <code>backtrace</code> displays the active call chain; <code>frame 1</code> selects a caller if it exists. Write down the expected loop indices before stepping again: three values require visiting 0, 1 and 2. Our condition visits 0 and 1 only.</p>
+<p>Fix the condition to <code>i &lt; v.size()</code>. Rebuild and run. Expected:</p>
+<pre class="text"><code>sum = 60</code></pre>
+<p>Try an empty vector and a single element as additional checks. Their correct sums are zero and that element, respectively. The changed condition handles both. An assertion is useful during development, but it can be removed by <code>NDEBUG</code>, so don't use it as a substitute for validating untrusted input.</p>
+<h2 id="make-invisible-damage-visible">Make invisible damage visible</h2>
+<p>Now build a separate instrumented executable. GCC and Clang support these flags on common desktop targets; the compiler must also link the sanitizer runtime.</p>
+<pre class="sh"><code>g++ -std=c++20 -g -O1 -fno-omit-frame-pointer \
+    -fsanitize=address,undefined debug.cpp -o debug_san
+./debug_san bounds</code></pre>
+<p>Expected for the deliberately invalid access: a sanitizer report, commonly <code>AddressSanitizer: heap-buffer-overflow</code>, pointing to the read in <code>invalid_access</code> and identifying the allocation. Addresses, source locations and exact diagnostic text will differ. The instrumented program should fail; there is no correct numeric answer to an out-of-bounds access.</p>
+<p>AddressSanitizer (ASan) uses compiler-inserted checks and shadow information about accessible memory. In this case, <code>operator[]</code> doesn't do a standard bounds check, but ASan can expose an access past the allocated storage. UBSan adds checks for a different set of language-level mistakes, such as certain invalid arithmetic operations or misaligned accesses. Neither can prove a program free of defects. ASan also cannot reliably diagnose every violation of a container's logical size when the address remains inside an allocated buffer.</p>
+<p>Fix the intentional bug by changing the index to <code>v.size() - 1</code> for this known nonempty vector, or use <code>v.back()</code> after checking <code>!v.empty()</code> for general input. In code where an invalid index is an ordinary possibility, <code>v.at(i)</code> gives defined error behavior by throwing <code>std::out_of_range</code>.</p>
+<p>Run the same instrumented command again: it should print <code>30</code>, with no sanitizer report for this test.</p>
+<h2 id="keep-the-workflow">Keep the workflow</h2>
+<p>The important sequence is: reproduce, state the expectation, inspect the execution, establish the defective assumption, fix it, and replay the same input. A successful test proves the observed case; complementary edge cases establish confidence in the general behavior. Keep sanitizer builds separate from timing benchmarks because instrumentation changes execution costs. Later, when we study concurrency, we'll introduce ThreadSanitizer in another build; don't combine it indiscriminately with ASan.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>A wrong result passes a warning-clean build. Why is that unsurprising, and what is your next step?</li>
+<li>Why might an invalid vector index escape ASan, and how would you add a check at the API boundary?</li>
+</ol>
+<h2 id="answers">Answers</h2>
+<ol type="1">
+<li>A well-formed program can implement the wrong logic. Reproduce the smallest failing input, set a breakpoint and inspect the condition and values against a stated expectation.</li>
+<li>The index may be outside <code>size()</code> but still inside allocated capacity. Check <code>i &lt; size()</code> before unchecked access or use <code>at()</code> where throwing on invalid access is the intended contract.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://sourceware.org/gdb/current/onlinedocs/gdb.html/Sample-Session.html">GNU GDB manual: sample debugging session</a></li>
+<li><a href="https://clang.llvm.org/docs/AddressSanitizer.html">LLVM Clang: AddressSanitizer usage and limitations</a></li>
+<li><a href="https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html">LLVM Clang: UndefinedBehaviorSanitizer</a></li>
+</ul>
+<footer><a href="../source/01-debugging-and-sanitizers.md">View Markdown source</a> · First-party reading edition</footer>
+</body>
+</html>

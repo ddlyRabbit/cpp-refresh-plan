@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Bounded storage: capacity is not object lifetime</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="bounded-storage-capacity-is-not-object-lifetime">Bounded storage: capacity is not object lifetime</h1>
+<p>A fixed-capacity container is a useful thought experiment because it forces us to separate two things that a dynamic vector normally handles on our behalf: the space available for objects and the objects that are actually alive. Imagine an application that collects up to sixteen status records per cycle. You know the upper bound. You want deterministic storage consumption by the collection itself, while preserving the ability to begin with no records and add or remove them later.</p>
+<p>You could use a vector and reserve sixteen entries. But reserve is not a capacity limit; the vector can allocate again when appending a seventeenth record. You could use an array of sixteen records. That fixes the physical size but constructs every record, even if only two records are needed. It may not compile if the record has no default constructor. A bounded-capacity collection is a different abstraction: fixed storage, variable number of active objects.</p>
+<h2 id="storage-and-lifetime-are-different">Storage and lifetime are different</h2>
+<p>C++ objects occupy suitably aligned memory and have lifetimes. Just because enough bytes exist to store a value of type <code>T</code>, you are not automatically entitled to treat those bytes as a live <code>T</code>. Construction establishes the lifetime of an ordinarily constructed class object, and destruction ends it. A storage-owning container must respect both events.</p>
+<pre class="text"><code>capacity = 4, size = 2
+slot:      0      1      2      3
+         [live] [live] [free] [free]
+
+emplace succeeds in slot 2 -&gt; size becomes 3
+emplace throws             -&gt; size must stay 2
+pop last object            -&gt; destroy it, then size becomes 1</code></pre>
+<p>A usable container must know which entries are live and ensure they are destroyed exactly once. If construction can throw, it cannot count an entry as alive before construction succeeds. An invariant for a simple sequential container is that the first <code>size()</code> slots are engaged and all other slots are empty.</p>
+<h2 id="a-safe-c20-teaching-implementation">A safe C++20 teaching implementation</h2>
+<p>Use <code>std::optional&lt;T&gt;</code> inside an array as a first implementation. An empty optional owns storage for a possible <code>T</code> without requiring a live <code>T</code>. It also tracks engagement and performs correct destruction. This lets us explore bounded storage and lifetime invariants without jumping straight to manual placement construction.</p>
+<p>Save this as <code>bounded.cpp</code>:</p>
+<pre class="cpp"><code>#include &lt;array&gt;
+#include &lt;cassert&gt;
+#include &lt;cstddef&gt;
+#include &lt;iostream&gt;
+#include &lt;optional&gt;
+#include &lt;stdexcept&gt;
+#include &lt;type_traits&gt;
+#include &lt;utility&gt;
+
+template&lt;class T, std::size_t N&gt;
+class Bounded {
+    static_assert(std::is_nothrow_destructible_v&lt;T&gt;);
+    std::array&lt;std::optional&lt;T&gt;, N&gt; slots_{};
+    std::size_t size_ = 0;
+
+public:
+    Bounded() = default;
+    // Limit the teaching API: moving or assigning arbitrary T needs
+    // separate analysis of exception guarantees and invariants.
+    Bounded(const Bounded&amp;) = delete;
+    Bounded&amp; operator=(const Bounded&amp;) = delete;
+
+    std::size_t size() const noexcept { return size_; }
+    static constexpr std::size_t capacity() noexcept { return N; }
+
+    template&lt;class... Args&gt;
+    T&amp; emplace(Args&amp;&amp;... args) {
+        if (size_ == N) {
+            throw std::length_error(&quot;full&quot;);
+        }
+        T&amp; result = slots_[size_].emplace(std::forward&lt;Args&gt;(args)...);
+        ++size_; // only after successful construction
+        return result;
+    }
+
+    void pop() {
+        if (size_ == 0) {
+            throw std::out_of_range(&quot;empty&quot;);
+        }
+        slots_[size_ - 1].reset();
+        --size_;
+    }
+
+    const T&amp; back() const {
+        if (size_ == 0) {
+            throw std::out_of_range(&quot;empty&quot;);
+        }
+        return *slots_[size_ - 1];
+    }
+};
+
+struct Record {
+    int value;
+    explicit Record(int n) : value{n} {
+        if (n &lt; 0) {
+            throw std::invalid_argument(&quot;negative value&quot;);
+        }
+    }
+    ~Record() noexcept { std::cout &lt;&lt; &quot;destroy &quot; &lt;&lt; value &lt;&lt; &#39;\n&#39;; }
+};
+
+int main() {
+    Bounded&lt;Record, 2&gt; records;
+    records.emplace(10);
+    try {
+        records.emplace(-1);
+    } catch (const std::invalid_argument&amp;) {
+        std::cout &lt;&lt; &quot;rejected, size=&quot; &lt;&lt; records.size() &lt;&lt; &#39;\n&#39;;
+    }
+    assert(records.size() == 1);
+    records.emplace(20);
+    try {
+        records.emplace(30);
+    } catch (const std::length_error&amp;) {
+        std::cout &lt;&lt; &quot;full, size=&quot; &lt;&lt; records.size() &lt;&lt; &#39;\n&#39;;
+    }
+    assert(records.size() == 2 &amp;&amp; records.back().value == 20);
+    records.pop();
+    std::cout &lt;&lt; &quot;remaining=&quot; &lt;&lt; records.back().value &lt;&lt; &#39;\n&#39;;
+}</code></pre>
+<p>Compile with <code>g++ -std=c++20 -Wall -Wextra -Wpedantic bounded.cpp -o bounded</code> and run. Expected:</p>
+<pre class="text"><code>rejected, size=1
+full, size=2
+destroy 20
+remaining=10
+destroy 10</code></pre>
+<p>Failed construction doesn't print <code>destroy -1</code> because no completed Record object was constructed. The optional remains disengaged, preserving the invariant. The full-capacity check happens before indexing the array, making even <code>Bounded&lt;Record,0&gt;</code> well-defined for attempted insertion. The program relies on its optional members for automatic destruction of engaged elements. The logged destructor is a demonstration; in real types, keep destruction nonthrowing and be cautious with operations that may themselves throw.</p>
+<h2 id="what-this-first-design-does-and-doesnt-promise">What this first design does and doesn't promise</h2>
+<p>This design requires no allocation by the container for its element slots, but a <code>T</code> can allocate internally. A bounded collection of strings might still allocate for its strings. A collection object can itself be on the heap, on the stack, or embedded in another object; fixed capacity does not inherently mean stack allocation.</p>
+<p>Each <code>optional&lt;T&gt;</code> may need an engagement flag, padding and lifetime-management machinery. The active <code>T</code> objects are not guaranteed to form a contiguous array of <code>T</code>. That's a meaningful limitation, not just a micro-optimization. We haven't provided a <code>data()</code> function or iterator interface that would pretend all live records lie next to each other as a C++ array. Copy and assignment are deliberately omitted, and there is no automatic move operation for this teaching class. That keeps the initial guarantees honest.</p>
+<p>A real contiguous static vector requires more careful storage and object-model work. It must address alignment, explicit construction and destruction, pointer validity, exceptions during operations such as insertion and relocation, and correct iterator behavior. The standard library provides <code>std::construct_at</code> and <code>std::destroy_at</code> to express appropriate lifetime operations in C++20, but using them on arbitrary bytes alone is not a proof of correct storage or pointer semantics. Start with the safe optional approach; treat a contiguous implementation as a deeper study. Boost already offers a dedicated static_vector for applications that require the real abstraction, and WG21 papers explain the trade-offs in standardizing a related container.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>Why must the size increment occur after emplace successfully constructs the element? What if the element constructor throws?</li>
+<li>Why can't the optional-based implementation expose T* data() and promise a contiguous range of size() elements? Does bounded capacity rule out heap allocations entirely?</li>
+</ol>
+<h2 id="answers">Answers</h2>
+<ol type="1">
+<li>An increment before construction could report a live object in an empty slot. Because the operation constructs in a previously empty optional, failed construction leaves it empty and the original size is preserved.</li>
+<li>The slots are optional objects, potentially with flags and padding; their contained values are not an array of T. The container itself does not allocate dynamically for its slot storage, but element constructors can allocate, and the container object itself can be dynamically allocated.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.boost.org/doc/libs/1_80_0/doc/html/boost/container/static_vector.html">Boost.Container static_vector documentation</a></li>
+<li><a href="https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0843r2.html">WG21 P0843R2 historical static_vector proposal</a></li>
+<li><a href="https://timsong-cpp.github.io/cppwp/n4861/basic.life">C++20 working draft: object lifetime</a></li>
+<li><a href="https://timsong-cpp.github.io/cppwp/n4861/optional">C++20 working draft: optional object construction</a></li>
+</ul>
+<footer><a href="../source/07-bounded-storage.md">View Markdown source</a> · First-party reading edition</footer>
+</body>
+</html>

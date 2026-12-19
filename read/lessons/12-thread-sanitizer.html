@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>ThreadSanitizer: Seeing the Race You Can't See</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../lesson.css" />
+</head>
+<body>
+<nav class="site-nav"><a href="../index.html">All Read lessons</a> · C++ refresher</nav>
+<h1 id="threadsanitizer-seeing-the-race-you-cant-see">ThreadSanitizer: Seeing the Race You Can't See</h1>
+<p>Two threads each increment a shared counter. You expect a final value of 200,000. Sometimes the result is lower, sometimes it is exactly right. You add a debug print and the problem seems to disappear. You remove the print, run the program again, and get an entirely different result.</p>
+<p>The frustrating part of concurrency is that the source code doesn't tell you which thread will get scheduled first. A successful test may mean the program was correct, or it may simply mean the bug didn't reveal itself that time.</p>
+<p>ThreadSanitizer (TSan) is a dynamic analysis tool that instruments memory accesses and synchronization. While a program is executing, it can report data races that would be difficult to reliably reproduce or spot from output alone.</p>
+<h2 id="data-race-versus-ordinary-scheduling">Data race versus ordinary scheduling</h2>
+<p>Two threads accessing one location are not automatically a problem. Multiple readers of immutable data can coexist. A data race requires conflicting access to the same memory, at least one write, with insufficient synchronization and at least one non-atomic access.</p>
+<p>In C++, such a data race results in undefined behavior. It is not merely a guarantee that some increments will be lost. The compiler is allowed to assume a correctly synchronized program. A plausible final number cannot establish correctness.</p>
+<p>Conceptually, an expression such as <code>++counter</code> may involve reading the previous value, adding one, and writing the result. Two threads could both read the same old value before either writes its increment. But that familiar interleaving is only an illustration, not a complete model of what undefined behavior may do.</p>
+<h2 id="prepare-a-small-deliberate-race">Prepare a small deliberate race</h2>
+<p>This example supports two modes. In the bad mode, two threads modify an ordinary integer without synchronization. In good mode, both use an atomic integer. All variables remain alive until the workers have joined.</p>
+<pre class="cpp"><code>#include &lt;atomic&gt;
+#include &lt;iostream&gt;
+#include &lt;string_view&gt;
+#include &lt;thread&gt;
+
+int main(int argc, char** argv) {
+    const bool bad =
+        argc &gt; 1 &amp;&amp; std::string_view(argv[1]) == &quot;bad&quot;;
+
+    constexpr int increments = 100000;
+    int unsafe_counter = 0;
+    std::atomic&lt;int&gt; safe_counter{0};
+
+    auto worker = [&amp;] {
+        for (int i = 0; i &lt; increments; ++i) {
+            if (bad) {
+                ++unsafe_counter; // intentional data race
+            } else {
+                safe_counter.fetch_add(1);
+            }
+        }
+    };
+
+    std::thread a(worker);
+    std::thread b(worker);
+    a.join();
+    b.join();
+
+    std::cout &lt;&lt; &quot;count: &quot;
+              &lt;&lt; (bad ? unsafe_counter : safe_counter.load())
+              &lt;&lt; &#39;\n&#39;;
+}</code></pre>
+<p>Save as <code>race.cpp</code>. On a supported Linux toolchain with GCC or Clang installed, build with compiler instrumentation:</p>
+<pre class="sh"><code>g++ -std=c++20 -O1 -g -fsanitize=thread -pthread race.cpp -o race
+./race bad
+./race</code></pre>
+<p>The deliberately broken invocation should produce a warning with a stack trace for conflicting accesses if the data race is encountered and the sanitizer runs correctly. The exact diagnostic includes toolchain-dependent paths and addresses; don't expect a particular bad count or line-for-line report. In a correctly supported execution the repaired mode should produce no race diagnostic and report:</p>
+<pre class="text"><code>count: 200000</code></pre>
+<p>The safe mode has a defined result because the atomic operations prevent a data race on the counter, and joining ensures both threads have finished before main reads it.</p>
+<h2 id="how-to-read-a-report">How to read a report</h2>
+<p>A typical TSan diagnostic identifies a memory location, two accesses to that location, the threads involved, and useful stack traces. Debug symbols generated by <code>-g</code> help resolve source locations. Start at the first application frame rather than getting lost in library implementation details.</p>
+<p>Ask what shared object is involved and who owns it. Compare the threads' call paths. Which one writes? Does either protect the access with a mutex, or is it atomic? If a mutex exists, do both use the same mutex? If the ownership model was intended to be exclusive, where was that exclusivity violated?</p>
+<p>A clean fix should express the actual invariant. A single independent counter can be atomic. More complicated state, such as a counter and its corresponding list of items that must remain consistent, may require protecting the related state with a shared mutex. Making each member individually atomic does not automatically make a multi-step invariant atomic.</p>
+<h2 id="what-tsan-can-and-cannot-tell-you">What TSan can and cannot tell you</h2>
+<p>Unlike a functional test checking the number printed at the end, TSan is specifically looking for missing synchronization in executed behavior. It's a powerful complement to tests. But it is not a formal proof that a multithreaded program is correct. A path that never executes cannot be checked on that run. Timing-sensitive failures may require several tests under varied workloads.</p>
+<p>TSan also cannot replace tests for higher-level problems. For example, two properly synchronized updates might still happen in the wrong application-defined order. A thread could wait forever for a condition that will never be true without actually performing a conflicting memory access. Those are distinct logical failures.</p>
+<p>Instrumentation has a cost. Use a dedicated sanitizer build with no performance conclusions drawn from its timings. The official Clang documentation lists supported platforms and typical overhead. Some containers, unsupported operating systems and toolchain builds do not permit TSan to initialize; a runtime initialization failure isn't evidence of a race or of a clean program. Verify the tool runs first, and report such limitations separately.</p>
+<p>Keep sanitizer configurations separate. AddressSanitizer and ThreadSanitizer cannot normally be combined in a single Clang or GCC executable. Run dedicated checks instead of stacking incompatible switches.</p>
+<h2 id="retrieval-prompts">Retrieval prompts</h2>
+<ol type="1">
+<li>A sanitizer-free execution printed the expected count in bad mode. Does that make the program correct?</li>
+<li>Two different atomic variables jointly describe a consistent record. Does atomicity of each necessarily preserve the record's invariant?</li>
+</ol>
+<p>Think before reading on.</p>
+<h3 id="answers">Answers</h3>
+<ol type="1">
+<li>No. Output is not a guarantee of synchronization; the unsynchronized non-atomic increments produce undefined behavior.</li>
+<li>No. Individual atomic accesses don't automatically compose into a single transaction. Protect the entire invariant using an appropriate synchronization design.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li>LLVM, <a href="https://clang.llvm.org/docs/ThreadSanitizer.html">ThreadSanitizer documentation</a>, including usage, supported platforms and limitations.</li>
+<li>Google, <a href="https://github.com/google/sanitizers/wiki/ThreadSanitizerCppManual">ThreadSanitizer C++ manual</a>.</li>
+<li>Greg Law, <a href="https://www.youtube.com/watch?v=SiI3-pJ6MMU">Debugging Race Conditions in C++ &amp; C Programming with ThreadSanitizer</a>.</li>
+</ul>
+<footer><a href="../source/12-thread-sanitizer.md">View Markdown source</a> · First-party reading edition</footer>
+</body>
+</html>
