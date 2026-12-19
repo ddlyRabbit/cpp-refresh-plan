@@ -191,7 +191,10 @@ async function putBook(env, req, user, book) {
   const len = parseInt(req.headers.get("Content-Length") || "", 10);
   if (!(len > 0)) return err(env, req, 411, "The upload needs a size.");
   if (len > MAX_BOOK) return err(env, req, 413, "That PDF is over 100 MB, so it stays in this browser only.");
-  const old = await env.DB.prepare("SELECT size FROM books WHERE uid = ? AND book = ?").bind(user.id, book).first();
+  const old = await env.DB.prepare("SELECT size, updated FROM books WHERE uid = ? AND book = ?").bind(user.id, book).first();
+  const base = new URL(req.url).searchParams.get("base");
+  if (base !== null && base !== String(old ? old.updated : 0))
+    return err(env, req, 409, "Book changed elsewhere. Download your edits before reopening.");
   const tot = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS t FROM books").first();
   if (tot.t - (old ? old.size : 0) + len > MAX_TOTAL) return err(env, req, 507, "Cloud book storage is full right now. Your copy stays in this browser.");
   let name = req.headers.get("X-Book-Name") || "";

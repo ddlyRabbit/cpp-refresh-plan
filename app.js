@@ -567,9 +567,27 @@
       focusViewer();
       Object.keys(lis).forEach(function (k) { lis[k].classList.remove("current"); });
     }
+    // Keep the same iframe mounted while switching between split and full width.
+    var drawer = el("button", { "class": "btn drawer-toggle", type: "button", "aria-controls": left.id },
+      '<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
+      '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16"/><path class="drawer-arrow" d="m17 9-3 3 3 3"/></svg>');
+    function describeDrawer() {
+      var expanded = !layout.classList.contains("collapsed");
+      drawer.title = expanded ? "Hide checklist" : "Show checklist";
+      drawer.setAttribute("aria-label", drawer.title);
+      drawer.setAttribute("aria-expanded", expanded);
+    }
+    drawer.onclick = function () {
+      var hidden = layout.classList.toggle("collapsed");
+      describeDrawer();
+      updateSplit();
+      if (!hidden && cur >= 0) lis[steps[cur].id].scrollIntoView({ block: "nearest" });
+    };
     function focusViewer() {
+      describeDrawer();
+      pHead.prepend(drawer);
       syncViewerFocus();
-      pHead.querySelector("button").focus({ preventScroll: true });
+      pHead.querySelector(".p-tools button").focus({ preventScroll: true });
     }
     function revealViewer() {
       var first = !layout.classList.contains("open");
@@ -594,7 +612,7 @@
       focusViewer();
     }
     // Show the visitor's own copy of a book at the found page.
-    function openBook(k, href, label) {
+    function openBook(k, href, label, id, page) {
       if (k >= 0 && k < steps.length) {
         cur = k;
         Object.keys(lis).forEach(function (id) { lis[id].classList.remove("current"); });
@@ -606,6 +624,12 @@
       tools.appendChild(el("a", { "class": "btn", href: href, target: "_blank", rel: "noopener" }, "Open in new tab ↗"));
       var x = el("button", { "class": "btn", "aria-label": "Close viewer" }, "✕");
       x.addEventListener("click", close); tools.appendChild(x);
+      tools.appendChild(inkButton(id, page, function (url, number) {
+        if (!tools.isConnected) return;
+        var next = url + "#page=" + number;
+        tools.querySelector("a").href = next;
+        pBody.querySelector("iframe").src = next;
+      }));
       pHead.appendChild(tools);
       pBody.innerHTML = ""; pBody.className = "p-body page";
       pBody.appendChild(el("iframe", { src: href, title: label }));
@@ -614,7 +638,7 @@
     }
     function close() {
       var active = cur >= 0 && lis[steps[cur].id];
-      layout.classList.remove("open");
+      layout.classList.remove("open", "collapsed");
       pBody.innerHTML = "";
       document.body.classList.remove("viewing");
       syncViewerFocus();
@@ -638,7 +662,7 @@
         e.preventDefault();
         var bli = bc.closest("li[data-k]"), bk = bli ? parseInt(bli.getAttribute("data-k"), 10) : cur;
         var blabel = bc.textContent.replace(/\s*\?$/, "");
-        openRef(bc.getAttribute("data-b"), bc.getAttribute("data-key"), function (href) { openBook(bk, href, blabel); });
+        openRef(bc.getAttribute("data-b"), bc.getAttribute("data-key"), function (href, f) { openBook(bk, href, blabel, bc.getAttribute("data-b"), f.p); });
         return;
       }
       var a = e.target.closest && e.target.closest("a[href]");
@@ -661,7 +685,7 @@
     document.addEventListener("keydown", escClose);
     function escClose(e) {
       if (!document.body.contains(layout)) { document.removeEventListener("keydown", escClose); return; }
-      if (e.key === "Escape" && layout.classList.contains("open")) close();
+      if (e.key === "Escape" && !document.querySelector(".ink-reader") && layout.classList.contains("open")) close();
     }
     refresh();
   }
@@ -765,23 +789,85 @@
     });
   }
   var urls = {};
-  function bookURL(id) {
-    if (urls[id]) return Promise.resolve(urls[id]);
-    return getBlob(id).then(function (blob) {
-      if (!blob) return null;
-      urls[id] = URL.createObjectURL(blob);
-      return urls[id];
+  function cacheBook(id, blob, revision) {
+    return idb("readwrite", function (st) {
+      st.put(revision, "rev:" + id);
+      return st.put(blob, id);
     });
   }
-  // The PDF from this browser, or from your account when this browser doesn't have it yet.
-  function getBlob(id) {
-    return idb("readonly", function (st) { return st.get(id); }).then(function (blob) {
-      if (blob || !signedIn() || !cloudBooks[id]) return blob || null;
-      toast("Getting your copy of " + bookInfo(id).title + " from your account...");
-      return cloudGetBook(id).then(function (b) {
-        return idb("readwrite", function (st) { return st.put(b, id); }).then(function () { toast(""); return b; });
-      }).catch(function (e) { toast("Couldn't get the book from your account: " + e.message, 6000); return null; });
+  async function bookURL(id) {
+    var blob = await getBlob(id);
+    if (!blob) return null;
+    dropURL(id);
+    return urls[id] = URL.createObjectURL(blob);
+  }
+  async function remoteBook(id) {
+    var list = await (await api("/books", { cache: "no-store" })).json();
+    var row = list.books.find(function (b) { return b.book === id; });
+    if (row) cloudBooks[id] = row;
+    else delete cloudBooks[id];
+    return row;
+  }
+  // Check the object revision even when a previous reader still has a blob URL.
+  async function readBook(id, editing) {
+    var rev;
+    var blob = await idb("readonly", function (st) {
+      rev = st.get("rev:" + id);
+      return st.get(id);
     });
+    var remote;
+    if (signedIn()) {
+      try {
+        remote = await remoteBook(id);
+        if (remote && (!blob || rev.result !== remote.updated)) {
+          if (blob && rev.result === "local") {
+            if (editing) throw new Error("Sync your local replacement from Books before editing.");
+            return { blob: blob };
+          }
+          var fresh = await cloudGetBook(id);
+          await cacheBook(id, fresh, remote.updated);
+          blob = fresh;
+        }
+      } catch (error) {
+        if (editing) throw error;
+        toast(blob ? "Offline copy · couldn’t check for updates." : error.message, 5000);
+      }
+    }
+    return { blob: blob, revision: remote ? remote.updated : 0, name: remote && remote.name };
+  }
+  async function getBlob(id) { return (await readBook(id, false)).blob; }
+
+  function inkButton(id, page, refresh) {
+    var button = el("button", { "class": "btn ink-launch" }, "Annotate");
+    button.onclick = async function () {
+      button.disabled = true;
+      var session = acct;
+      try {
+        if (uploading[id]) throw new Error("Wait for the upload to finish first.");
+        var source = await readBook(id, true);
+        if (!source.blob) throw new Error("Add the PDF again from Books.");
+        var editor = await import("./annotate.mjs?v=34");
+        await editor.openReader(await pdfjs(), source.blob, page, source.name || bookMeta[id].name,
+          signedIn() ? async function (file, number) {
+            if (!signedIn() || acct !== session) throw new Error("Sign in again to save.");
+            if (file.size > MAX_UPLOAD) throw new Error("PDF exceeds 100 MB. Download it to keep your edits.");
+            var current = await remoteBook(id);
+            if ((current ? current.updated : 0) !== source.revision)
+              throw new Error("Book changed elsewhere. Download your edits before reopening.");
+            var saved = await putBook(id, file, source.revision);
+            source.revision = saved.updated;
+            bookMeta[id].size = file.size;
+            bookMeta[id].at = new Date().toISOString();
+            saveBooks();
+            dropURL(id);
+            if (refresh) refresh(urls[id] = URL.createObjectURL(file), number);
+            try { await cacheBook(id, file, saved.updated); bookPlaceAll(); }
+            catch (e) { return "Saved to your account. Device cache full."; }
+          } : null);
+      } catch (error) { toast("Couldn’t open PDF. " + error.message, 6500); }
+      finally { button.disabled = false; }
+    };
+    return button;
   }
   function dropURL(id) { if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; } }
 
@@ -853,6 +939,7 @@
     v.appendChild(el("details", { "class": "guide book-guide" },
       '<summary>How PDF matching and storage work</summary>' +
       '<p>We check bookmarks first, then headings. If a title does not match, check the entry marked “?” and edit its PDF page number. Scans without text need bookmarks or manual page numbers.</p>' +
+      '<p>Choose Annotate here or in a day’s PDF viewer to write with a stylus. Save PDF replaces the book in your signed-in account, including your marks. Download saves a separate copy on this device.</p>' +
       '<p>PDFs stay in this browser. When you sign in, copies up to 100 MB can sync privately to your account for use on other devices.</p>'));
     available.forEach(function (b) {
       var refs = bookRefs(b.id);
@@ -873,7 +960,7 @@
       file.addEventListener("change", function () {
         var f = file.files[0]; if (!f) return;
         add.disabled = true; status.textContent = "Reading " + f.name + "...";
-        idb("readwrite", function (st) { return st.put(f, b.id); }).then(function () {
+        cacheBook(b.id, f, "local").then(function () {
           dropURL(b.id);
           return indexBook(b.id, f, function (p, n) { status.textContent = "Finding pages: " + p + " of " + n + "..."; });
         }).then(function (r) {
@@ -899,12 +986,12 @@
         var rm = el("button", { "class": "btn danger" }, "Remove");
         rm.addEventListener("click", function () {
           if (!confirm("Remove your copy of " + b.title + (signedIn() && cloudBooks[b.id] ? " from this browser and your account?" : " from this browser?"))) return;
-          idb("readwrite", function (st) { return st.delete(b.id); }).then(function () {
+          idb("readwrite", function (st) { st.delete("rev:" + b.id); return st.delete(b.id); }).then(function () {
             dropURL(b.id); delete bookMeta[b.id]; saveBookChanges();
             if (signedIn() && cloudBooks[b.id]) cloudDeleteBook(b.id);
           });
         });
-        row.appendChild(again); row.appendChild(rm);
+        row.appendChild(inkButton(b.id, 1)); row.appendChild(again); row.appendChild(rm);
         var nf = refs.filter(function (r) { return m.pages[r.key]; }).length;
         var nb = refs.filter(function (r) { return m.pages[r.key] && m.pages[r.key].how === "bookmark"; }).length;
         var nq = refs.filter(function (r) { return m.pages[r.key] && !m.pages[r.key].ok; }).length;
@@ -1132,17 +1219,26 @@
       .then(function () { syncing = false; syncNote(); if (location.hash === "#/settings" || location.hash === "#/books") redraw(); });
   }
   function redraw() {
+    if (document.querySelector(".ink-reader")) return;
     // Leave a page alone while someone is typing in it.
     var a = document.activeElement;
     if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) return;
     render();
   }
+  async function putBook(id, blob, base) {
+    var path = "/books/" + id + (base == null ? "" : "?base=" + base);
+    var response = await api(path, { method: "PUT", headers: {
+      "Content-Type": "application/pdf", "X-Book-Name": encodeURIComponent(blob.name || bookMeta[id].name)
+    }, body: blob });
+    var saved = await response.json();
+    cloudBooks[id] = saved;
+    return saved;
+  }
   function uploadBook(id, blob) {
     if (!signedIn() || blob.size > MAX_UPLOAD) return Promise.resolve();
     uploading[id] = true; bookPlaceAll();
-    return api("/books/" + id, { method: "PUT", headers: { "Content-Type": "application/pdf", "X-Book-Name": encodeURIComponent((bookMeta[id] && bookMeta[id].name) || "") }, body: blob })
-      .then(function (r) { return r.json(); })
-      .then(function (b) { cloudBooks[id] = b; })
+    return putBook(id, blob)
+      .then(function (b) { return cacheBook(id, blob, b.updated); })
       .catch(function (e) { toast("Couldn't save " + bookInfo(id).title + " to your account: " + e.message, 6000); })
       .then(function () { delete uploading[id]; bookPlaceAll(); });
   }
@@ -1155,7 +1251,7 @@
       }, Promise.resolve());
     }).catch(function () {});
   }
-  function cloudGetBook(id) { return api("/books/" + id).then(function (r) { return r.blob(); }); }
+  function cloudGetBook(id) { return api("/books/" + id, { cache: "no-store" }).then(function (r) { return r.blob(); }); }
   function cloudDeleteBook(id) {
     return api("/books/" + id, { method: "DELETE" }).then(function () { delete cloudBooks[id]; })
       .catch(function (e) { toast("Couldn't remove it from your account: " + e.message, 6000); });
@@ -1163,8 +1259,12 @@
   // Says on the Books page whether a PDF is in this browser, your account, or both.
   function bookPlace(id, span, row) {
     span.setAttribute("data-place", id);
-    idb("readonly", function (st) { return st.getKey(id); }).then(function (k) {
-      var here = k !== undefined, there = !!cloudBooks[id], m = bookMeta[id];
+    var revision;
+    idb("readonly", function (st) {
+      revision = st.get("rev:" + id);
+      return st.getKey(id);
+    }).then(function (k) {
+      var here = k !== undefined, there = !!cloudBooks[id] && revision.result !== "local", m = bookMeta[id];
       var txt;
       if (uploading[id]) txt = "Saving to your account...";
       else if (!signedIn()) txt = here ? "" : "Not in this browser yet. Add it again here.";
@@ -1178,6 +1278,7 @@
       if (row && signedIn() && here && !there && !uploading[id] && !(m && m.size > MAX_UPLOAD)) {
         var up = el("button", { "class": "btn tocloud" }, "Save to account");
         up.addEventListener("click", function () {
+          if (cloudBooks[id] && !confirm("Replace the PDF in your account with this local copy?")) return;
           idb("readonly", function (st) { return st.get(id); }).then(function (blob) { if (blob) uploadBook(id, blob); });
         });
         row.insertBefore(up, span);

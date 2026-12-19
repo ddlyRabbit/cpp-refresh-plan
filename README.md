@@ -29,6 +29,7 @@ then open http://localhost:8000.
 - `worker/src/home.js`: the course library served at the domain root
 - `learn.css`, `layers.svg` and the WebP illustrations: shared course design, served under `/c++/`
 - `data.js`: the plan content
+- `annotate.mjs` embeds freehand ink and highlights using the bundled PDF.js 4.10 editor format. After updating PDF.js, verify that a saved two-page document reopens with both marks in an independent reader.
 - `books.js`: finds pages in an uploaded book PDF
 - `vendor/pdfjs/`: [PDF.js](https://github.com/mozilla/pdf.js) 4.10.38 (Apache-2.0), used to read the PDFs
 - `worker/`: the Cloudflare Worker for sign-in, sync and book storage
