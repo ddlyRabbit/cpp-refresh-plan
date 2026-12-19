@@ -54,6 +54,8 @@ const server=http.createServer((req,res)=>{
    await page.route('https://www.youtube.com/embed/**', r => r.fulfill({status:200,contentType:'text/html',body:'<p>Video embed fixture</p>'}));
    const local='http://127.0.0.1:'+server.address().port;
    const clip=async (day,title,id,start,end,parts=0)=>{
+     const close=page.locator('.day.open .p-tools [aria-label="Close viewer"]');
+     if(await close.isVisible())await close.click();
      await page.goto(local+'/#/day/'+day);
      const button=page.getByRole('button',{name:'Watch '+title,exact:true});
      const row=button.locator('xpath=ancestor::li');
