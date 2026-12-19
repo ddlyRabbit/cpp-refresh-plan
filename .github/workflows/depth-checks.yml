@@ -1,0 +1,22 @@
+name: Depth checklist checks
+on:
+  pull_request:
+    branches: [main, codex/android-app]
+    paths:
+      - app.js
+      - data.js
+      - tests/depth-progress.cjs
+      - .github/workflows/depth-checks.yml
+permissions:
+  contents: read
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --check app.js && node --check data.js && node tests/depth-progress.cjs
