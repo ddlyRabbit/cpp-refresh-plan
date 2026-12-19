@@ -161,7 +161,7 @@ async function logout(env, req) {
 
 async function getState(env, req, user) {
   const row = await env.DB.prepare("SELECT data, updated FROM user_state WHERE uid = ?").bind(user.id).first();
-  return json(env, req, row ? { data: JSON.parse(row.data), updated: row.updated } : { data: null, updated: 0 });
+  return json(env, req, row ? { data: JSON.parse(row.data), updated: row.updated, conditional: true } : { data: null, updated: 0, conditional: true });
 }
 async function putState(env, req, user) {
   const txt = await req.text();
@@ -169,11 +169,24 @@ async function putState(env, req, user) {
   let body;
   try { body = JSON.parse(txt); } catch (e) { return err(env, req, 400, "Not JSON."); }
   if (!body || typeof body.data !== "object" || body.data === null) return err(env, req, 400, "Missing data.");
+  const payload=JSON.stringify(body.data);
+  const supplied = new URL(req.url).searchParams.get("base");
+  if(supplied !== null) {
+    if(!/^\d+$/.test(supplied) || !Number.isSafeInteger(Number(supplied)))
+      return err(env,req,400,"Invalid progress revision.");
+    const base=Number(supplied);
+    // Conditional INSERT/UPDATE is one atomic D1 statement, including first-write conflict detection.
+    const t=Math.max(now(),base+1);
+    const updated=await env.DB.prepare("INSERT INTO user_state (uid,data,updated) SELECT ?,?,? WHERE ?=0 OR EXISTS (SELECT 1 FROM user_state WHERE uid=? AND updated=?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, updated=excluded.updated WHERE user_state.updated=? RETURNING updated")
+      .bind(user.id,payload,t,base,user.id,base,base).first();
+    if(!updated)return err(env,req,409,"Progress changed elsewhere. Sync again to reconcile both copies.");
+    return json(env,req,{updated:updated.updated,conditional:true});
+  }
+  // Legacy web clients keep their current route. Revisions remain monotonic across all writers.
   const t = now();
-  await env.DB.prepare("INSERT INTO user_state (uid, data, updated) VALUES (?, ?, ?) " +
-    "ON CONFLICT(uid) DO UPDATE SET data = excluded.data, updated = excluded.updated")
-    .bind(user.id, JSON.stringify(body.data), t).run();
-  return json(env, req, { updated: t });
+  const saved=await env.DB.prepare("INSERT INTO user_state (uid,data,updated) VALUES (?,?,?) ON CONFLICT(uid) DO UPDATE SET data=excluded.data, updated=MAX(excluded.updated,user_state.updated+1) RETURNING updated")
+    .bind(user.id,payload,t).first();
+  return json(env, req, { updated: saved.updated });
 }
 
 function objectKey(uid, book) { return "users/" + uid + "/" + book + ".pdf"; }

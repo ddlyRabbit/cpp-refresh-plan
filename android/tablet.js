@@ -6,8 +6,8 @@ document.addEventListener("click", event => {
   window.Capacitor.Plugins.Tablet.login().catch(error => alert(error.message));
 }, true);
 
-// Keep all navigation, synchronization and PDF serialization in the shared course.
-// Android owns the viewport, and sees neither account data nor cloud credentials.
+// The course owns navigation and PDF serialization. The tablet stores PDFs privately
+// and uses an Android Keystore-wrapped account session for background book uploads.
 const tablet = () => window.Capacitor.Plugins.Tablet;
 async function transfer(blob) {
   const chunkSize = 384 * 1024;
@@ -22,9 +22,60 @@ async function transfer(blob) {
   }
 }
 
-window.tabletDownload = async (blob,json=false) => {
-  await transfer(blob);
-  await tablet().download({json,name:blob.name || ""});
+// All file transfers use a single incoming staging file. Never interleave them.
+let transferTail = Promise.resolve();
+function transferThen(blob, action) {
+  const task = transferTail.catch(()=>{}).then(async () => {
+    await transfer(blob);
+    return action();
+  });
+  transferTail = task.catch(()=>{});
+  return task;
+}
+window.tabletDownload = (blob,json=false) =>
+  transferThen(blob, () => tablet().download({json,name:blob.name || ""}));
+
+let lastOfflineSession = null;
+let sessionTail=Promise.resolve();
+window.tabletOffline = {
+  async session(account) {
+    const owner = account?.token && account?.user?.id != null ? String(account.user.id) : "guest";
+    const token = owner === "guest" ? null : account.token;
+    const task=sessionTail.catch(()=>{}).then(async()=>{
+      if (!lastOfflineSession || lastOfflineSession.owner !== owner || lastOfflineSession.token !== token) {
+        await tablet().offlineSession({owner,token});
+        lastOfflineSession = {owner,token};
+      }
+      return owner;
+    });
+    sessionTail=task.catch(()=>{});
+    return task;
+  },
+  async info(owner,book) { return (await tablet().offlineInfo({owner,book})).entry || null; },
+  async put(owner,book,blob,name,base,mode,expected) {
+    return (await transferThen(blob, () => tablet().offlinePut({owner,book,name,base,mode,expected}))).entry;
+  },
+  async blob(entry) {
+    const parts=[];
+    for(let offset=0;offset<entry.size;offset+=384*1024) {
+      const {data}=await tablet().offlinePart({owner:entry.owner,book:entry.book,generation:entry.generation,offset});
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      if(bytes.length !== Math.min(384*1024,entry.size-offset)) throw new Error("Incomplete local PDF transfer");
+      parts.push(bytes);
+    }
+    return new File(parts,entry.name,{type:"application/pdf"});
+  },
+  async queue(entry,base) {
+    return (await tablet().offlineQueue({owner:entry.owner,book:entry.book,generation:entry.generation,base})).entry;
+  },
+  discard(entry) { return tablet().offlineDiscard({owner:entry.owner,book:entry.book,generation:entry.generation}); },
+  retry() { return tablet().offlineRetry(); },
+  progress(owner,base,payload) { return tablet().offlineProgress({owner,base,payload}); },
+  progressAck(owner,base,payload) { return tablet().offlineProgressAck({owner,base,payload}); },
+  async merge(base,local,remote) {
+    const {mergeOfflineProgress}=await import("/offline-progress.mjs");
+    return mergeOfflineProgress(base,local,remote);
+  }
 };
 
 window.tabletBack = () => {
@@ -34,7 +85,7 @@ window.tabletBack = () => {
   return true;
 };
 
-window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor}) => {
+window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor,stored,loadBlob}) => {
   if (document.querySelector(".ink-reader")) return;
   const plugin = tablet();
   const dialog = document.createElement("dialog");
@@ -158,13 +209,14 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor}) => {
     status.textContent = "Preparing PDF…";
     try {
       const {marks} = await control("export");
+      if (!blob) blob = await loadBlob();
       const file = await editor.writeTabletInk(await pdfjs(),blob,marks,name);
       if (download) {
         await window.tabletDownload(file);
         status.textContent = "PDF saved to Downloads.";
       } else {
-        status.textContent = "Saving PDF to your account…";
-        status.textContent = await save(file,current) || "Saved to your account.";
+        status.textContent = "Saving PDF on this tablet…";
+        status.textContent = await save(file,current) || "Saved.";
         saved = true;
         dirty = false;
       }
@@ -189,23 +241,24 @@ window.tabletReader = async ({id,blob,page,name,save,pdfjs,editor}) => {
     }));
     listeners.push(await plugin.addListener("edits", event => {
       dirty = event.dirty;
-      if (dirty) status.textContent = save ? "Unsaved ink · Save PDF updates your account." : "Download to keep your marks.";
+      if (dirty) status.textContent = save ? "Unsaved ink · Save PDF keeps your marks on this tablet." : "Download to keep your marks.";
       else if (!busy) status.textContent = "No unsaved marks.";
       controls();
     }));
-    await transfer(blob);
-    const {count} = await plugin.open({...bounds(),key:id + "-" + name, page});
+    const {count} = stored ? await plugin.openStored({...bounds(),owner:stored.owner,book:stored.book,generation:stored.generation,key:stored.owner+"-"+id+"-"+name,page}) :
+      await transferThen(blob, () => plugin.open({...bounds(),key:id+"-"+name,page}));
     opened = true;
     input.max = count;
     $("#count").textContent = "/ " + count;
     observer.observe(paper);
     busy = false;
     controls();
-    status.textContent = "Write with S Pen · Scroll and pinch with fingers" + (save ? "" : " · Sign in before editing to sync");
+    status.textContent = "Write with S Pen · Scroll and pinch with fingers" + (save ? " · Save PDF works offline" : " · Download to keep your marks");
   } catch (e) {
     if (opened) await control("close").catch(()=>{});
     cleanup();
     // Retain a working PDF.js reader for documents the platform renderer rejects.
+    if(!blob) blob = await loadBlob();
     await editor.openReader(await pdfjs(),blob,page || 1,name,save);
   }
 };
