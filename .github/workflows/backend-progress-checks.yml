@@ -1,0 +1,22 @@
+name: Backend progress checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/backend-progress-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  progress-cas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check worker/src/index.js
+      - run: node worker/tests/progress-cas.mjs
