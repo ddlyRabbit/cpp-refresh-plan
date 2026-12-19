@@ -20,9 +20,11 @@ function make(title,extra=false){
   }
   return b;
 }
-let fixture=null,release,started;
+let fixture=null,release,started,releaseFirst,startedFirst;
 const startedRequest=new Promise(resolve=>{started=resolve;});
 const staleRequest=new Promise(resolve=>{release=resolve;});
+const firstRequested=new Promise(resolve=>{startedFirst=resolve;});
+const firstResponse=new Promise(resolve=>{releaseFirst=resolve;});
 const mime={".js":"text/javascript",".mjs":"text/javascript",".json":"application/json",".html":"text/html",".css":"text/css"};
 const server=createServer(async(req,res)=>{
   try{
@@ -30,6 +32,7 @@ const server=createServer(async(req,res)=>{
     if(url.pathname==="/test")return res.writeHead(200,{"Content-Type":"text/html"}).end("<!doctype html><title>Course cache test</title>");
     if(url.pathname==="/fixture"){
       let response=fixture;
+      if(url.searchParams.get("hold")==="yes"){startedFirst();await firstResponse;response=make("Deferred lesson");}
       if(url.searchParams.get("stale")==="yes"){started();await staleRequest;response=make("Stale response");}
       if(!response)return res.writeHead(503).end();
       return res.writeHead(200,{"Content-Type":"application/json"}).end(JSON.stringify(response));
@@ -47,11 +50,18 @@ const server=createServer(async(req,res)=>{
  try{
   const context=await browser.newContext({viewport:{width:412,height:867}});
   await context.addInitScript(()=>{window.Capacitor={Plugins:{Tablet:{
-    fetchCourseCatalog:async()=>{const r=await fetch("/fixture"+(location.search.includes("stale")?"?stale=yes":""));if(!r.ok)throw Error("Offline");return {json:await r.text()};},
+    fetchCourseCatalog:async()=>{const r=await fetch("/fixture"+(location.search.includes("stale")?"?stale=yes":location.search.includes("hold")?"?hold=yes":""));if(!r.ok)throw Error("Offline");return {json:await r.text()};},
     offlineSession:async()=>{},versionInfo:async()=>({versionCode:1,versionName:"debug"}),offlineInfo:async()=>({entry:null})
   }}};});
   const page=await context.newPage();page.setDefaultTimeout(8000);
   await page.goto(url+"/c++/index.html#/day/1");await page.waitForSelector(".day .checklist");
+  await page.goto(url+"/c++/index.html?hold=1#/day/1");
+  await firstRequested;
+  await page.waitForSelector(".day .checklist");
+  assert.equal(await page.evaluate(()=>window.PLAN.days[0].concepts[0].title),base.courses[0].plan.days[0].concepts[0].title);
+  releaseFirst();
+  await page.waitForFunction(async()=>{const m=await import("/course-cache.mjs");return (await m.cachedCatalog()).courses[0].plan.days[0].concepts[0].title==="Deferred lesson";});
+  assert.notEqual(await page.evaluate(()=>window.PLAN.days[0].concepts[0].title),"Deferred lesson");
   fixture=make("Updated A");
   await page.goto(url+"/c++/index.html?fixture=1#/day/1");
   await page.waitForFunction(()=>window.PLAN.days[0].concepts[0].title==="Updated A");
@@ -88,5 +98,5 @@ const server=createServer(async(req,res)=>{
   await page.setViewportSize({width:1973,height:1210});await page.goto(url+"/");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),true);
   console.log("PASS: bundled course A→B, second course, navigation, retry, racing stale response, offline snapshots, isolated progress and tablet width.");
- }finally{release();await browser.close();server.close();}
+ }finally{releaseFirst();release();await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

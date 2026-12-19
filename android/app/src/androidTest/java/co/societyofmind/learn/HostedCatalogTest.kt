@@ -81,7 +81,7 @@ class HostedCatalogTest {
                     (async()=>{
                       const native=await Capacitor.Plugins.Tablet.fetchCourseCatalog();
                       window.fixtureNativeTitle=JSON.parse(native.json).courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
-                      const cache=await import('/course-cache.mjs');
+                      const cache=await import(new URL('/course-cache.mjs',location.href).href);
                       const downloaded=await cache.refreshCatalog();
                       window.fixtureCacheTitle=downloaded.courses.find(c=>c.id==='cpp').plan.days[0].concepts[0].title;
                     })().catch(e=>window.catalogProblem=e.message);true
@@ -96,7 +96,7 @@ class HostedCatalogTest {
                 waitFor("JSON.parse(localStorage.getItem('cpp-refresh-progress-v1:guest')).checks[$firstId]===1")
                 js("""
                     (async()=> {
-                      const root='/c++/', lib=await import(root+'vendor/pdfjs/pdf.min.mjs');
+                      const root=new URL('/c++/',location.href).href, lib=await import(root+'vendor/pdfjs/pdf.min.mjs');
                       lib.GlobalWorkerOptions.workerSrc=root+'vendor/pdfjs/pdf.worker.min.mjs';
                       const {writeTabletInk}=await import(root+'annotate.mjs');
                       const pdf=new Blob([Uint8Array.from(atob('$fixturePdf'),c=>c.charCodeAt(0))],{type:'application/pdf'});
@@ -130,8 +130,8 @@ class HostedCatalogTest {
                 waitFor("window.PLAN?.days[0].concepts[0].title==='Fixture edition B' && document.querySelector('.checklist input')?.checked")
                 js("""
                     (async()=> {
-                      const lib=await import('/c++/vendor/pdfjs/pdf.min.mjs');
-                      lib.GlobalWorkerOptions.workerSrc='/c++/vendor/pdfjs/pdf.worker.min.mjs';
+                      const lib=await import(new URL('/c++/vendor/pdfjs/pdf.min.mjs',location.href).href);
+                      lib.GlobalWorkerOptions.workerSrc=new URL('/c++/vendor/pdfjs/pdf.worker.min.mjs',location.href).href;
                       const entry=await tabletOffline.info('guest','emc');
                       const file=await tabletOffline.blob(entry);
                       const reopened=await lib.getDocument({data:await file.arrayBuffer()}).promise;

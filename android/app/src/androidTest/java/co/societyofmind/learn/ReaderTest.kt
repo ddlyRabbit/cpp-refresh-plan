@@ -101,7 +101,7 @@ class ReaderTest {
             waitFor("window.transferVerified && window.binaryVerified")
             js("location.hash='#/day/1'")
             waitFor("document.querySelector('.day .checklist')")
-            js("document.querySelector('.checklist input').click()")
+            js("(()=>{const c=document.querySelector('.checklist input');if(!c.checked)c.click();})()")
             waitFor("document.querySelector('.checklist input').checked")
             val stream = ByteArrayOutputStream()
             val doc = PdfDocument()
