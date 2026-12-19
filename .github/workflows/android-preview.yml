@@ -29,9 +29,41 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js
+      - run: npm ci --ignore-scripts && node --check tablet.js && node --check ../app.js && node tests/pdf-ink.mjs
       - run: gradle --console=plain :app:assembleRelease :app:assembleDebugAndroidTest
+      - name: Sign private Android preview
+        id: sign
+        env:
+          PREVIEW_KEYSTORE_B64: ${{ secrets.ANDROID_PREVIEW_KEYSTORE_B64 }}
+          PREVIEW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PREVIEW_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PREVIEW_KEYSTORE_B64" ] || [ -z "$PREVIEW_KEYSTORE_PASSWORD" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Preview signing secrets unavailable; uploading unsigned APK."
+            exit 0
+          fi
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$PREVIEW_KEYSTORE_B64" | base64 --decode > "$key"
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          test -x "$signer"
+          "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias kf-preview \
+            --ks-pass env:PREVIEW_KEYSTORE_PASSWORD \
+            --out app/build/outputs/apk/release/app-release-signed.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" verify --verbose app/build/outputs/apk/release/app-release-signed.apk
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.signed == 'true'
+        with:
+          name: android-preview-apk
+          path: android/app/build/outputs/apk/release/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.signed != 'true'
         with:
           name: android-preview-unsigned
           path: android/app/build/outputs/apk/release/*unsigned.apk

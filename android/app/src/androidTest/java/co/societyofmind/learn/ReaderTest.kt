@@ -40,13 +40,16 @@ class ReaderTest {
             js("document.querySelector('.checklist input').click()")
             waitFor("document.querySelector('.checklist input').checked")
             val stream = ByteArrayOutputStream()
-            PdfDocument().use { doc ->
+            val doc = PdfDocument()
+            try {
                 for (i in 1..3) {
                     val page = doc.startPage(PdfDocument.PageInfo.Builder(612,792,i).create())
                     page.canvas.drawText("Chapter $i",50f,70f,Paint().apply { textSize = 24f })
                     doc.finishPage(page)
                 }
                 doc.writeTo(stream)
+            } finally {
+                doc.close()
             }
             val data = Base64.encodeToString(stream.toByteArray(),Base64.NO_WRAP)
             js("""
