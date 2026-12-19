@@ -2534,14 +2534,14 @@ window.PLAN = {
    "problems": [
     "<a href=\"https://leetcode.com/problems/time-based-key-value-store/\" target=\"_blank\" rel=\"noopener\">981 Time Based Key-Value Store</a>",
     "<a href=\"https://leetcode.com/problems/design-underground-system/\" target=\"_blank\" rel=\"noopener\">1396 Design Underground System</a>",
-    "Trace a message from producer to consumer and identify boundaries."
+    "Trace a message from producer to consumer in your architecture diagram; identify ownership, queueing and error boundaries."
    ],
    "done": "<p>Neutral message example and interface contracts documented.</p>",
    "slots": {
     "problems": [
      "leetcode-981",
      "leetcode-1396",
-     "local-19"
+     "retained-local-16-2"
     ]
    },
    "oldNoteKeys": [
@@ -2693,12 +2693,12 @@ window.PLAN = {
     }
    ],
    "problems": [
-    "Concept review; add failing-before/passing-after regression and compare previous utility implementations."
+    "Concept review: explain each answer before revealing it"
    ],
    "done": "<p>Report root cause, fix and regression evidence.</p>",
    "slots": {
     "problems": [
-     "local-20"
+     "retained-local-11-3"
     ]
    },
    "oldNoteKeys": [
@@ -2783,12 +2783,16 @@ window.PLAN = {
    "depth": "Application and source review; no duplicate book checklist.",
    "refs": [],
    "problems": [
-    "Write a unit test and compare a previous solution; reflect on evidence."
+    "Implement a hash map or graph traversal from scratch; explain its invariants and complexity.",
+    "Write a unit test that fails before a bug fix and passes afterward.",
+    "Compare two earlier solutions for clarity, resource usage and edge cases; record the trade-off."
    ],
    "done": "<p>Reproducible documentation and tests match the tagged revision.</p>",
    "slots": {
     "problems": [
-     "local-21"
+     "retained-local-18-0",
+     "retained-local-18-1",
+     "retained-local-18-2"
     ]
    },
    "oldNoteKeys": [
@@ -3581,6 +3585,23 @@ window.PLAN = {
    "w2": "v2-2",
    "w4": "v2-4",
    "w3": "v2-5"
+  },
+  "localProblems": {
+   "retained-local-16-2": [
+    "d12-problems-eng-v1-0"
+   ],
+   "retained-local-11-3": [
+    "d7-problems-eng-v1-0"
+   ],
+   "retained-local-18-0": [
+    "d14-problems-eng-v1-0"
+   ],
+   "retained-local-18-1": [
+    "d14-problems-eng-v1-1"
+   ],
+   "retained-local-18-2": [
+    "d14-problems-eng-v1-2"
+   ]
   }
  },
  "curriculumEvidence": {

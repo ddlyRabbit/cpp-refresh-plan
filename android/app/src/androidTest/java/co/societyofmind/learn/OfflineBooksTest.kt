@@ -75,7 +75,7 @@ class OfflineBooksTest {
     }
 
     @Test fun olderClientCannotDeleteModernExplicitChecks() {
-        val base=snapshot("""{"course-schema-v2":1,"concept-6-2":0,"dv2-2-depth-tour:chapter:2":0,"dv2-1-problems-leetcode-1":1,"oldDone":1}""","""{"note":"old"}""")
+        val base=snapshot("""{"course-schema-v2":1,"concept-6-2":0,"dv2-2-depth-tour:chapter:2":0,"dv2-2-depth-0":0,"dv2-1-problems-leetcode-1":1,"oldDone":1}""","""{"note":"old"}""")
         val local=base
         val remote=snapshot("""{"d2-videos-1":1,"other":1}""","{}")
         val expected=snapshot("""{"course-schema-v2":1,"concept-6-2":0,"dv2-2-depth-tour:chapter:2":0,"dv2-2-depth-0":0,"dv2-1-problems-leetcode-1":1,"d2-videos-1":1,"other":1}""","{}")

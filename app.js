@@ -94,6 +94,7 @@
       });
       (d.slots&&d.slots.problems||[]).forEach(function(id){
         if(String(id).startsWith("leetcode-"))copy("d"+d.n+"-problems-"+id,m.problems[String(id).slice(9)]||[]);
+        else if(m.localProblems&&m.localProblems[id])copy("d"+d.n+"-problems-"+id,m.localProblems[id]);
       });
     });
     out["course-schema-v2"]=1;

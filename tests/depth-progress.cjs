@@ -64,8 +64,9 @@ assert.equal(new Set(all).size,58);
 const concepts=ctx.PLAN.days.flatMap(d=>d.concepts);
 assert.equal(concepts.length,55);
 assert.equal(concepts.filter(c=>c.slug).length,15);
-assert.equal(new Set(concepts.map(c=>c.id)).size,63);
+assert.equal(new Set(concepts.map(c=>c.id)).size,55);
 assert.equal(concepts.filter(c=>!c.watch).length,0);
+assert.equal(Object.keys(ctx.PLAN.migration.localProblems).length,5);
 
 assert.match(app,/openRef\(ref\.b,ref\.k \+ ":" \+ ref\.x,function/);
 assert.match(app,/if \(window\.tabletReader\)[\s\S]*?openRef\(ref\.b,key\)/);

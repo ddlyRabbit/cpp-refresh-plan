@@ -1,13 +1,17 @@
 const { chromium }=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
+let home;
 const server=http.createServer((req,res)=>{
+ if(req.url==="/home"){res.writeHead(200,{"content-type":"text/html"});res.end(home);return;}
+ if(req.url.startsWith("/c++/learn.css")){res.writeHead(200,{"content-type":"text/css"});fs.createReadStream(path.join(root,"learn.css")).pipe(res);return;}
  const file=path.join(root,new URL(req.url,'http://localhost').pathname==='/'?'index.html':new URL(req.url,'http://localhost').pathname);
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}
  const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html'};
  res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
 });
 (async()=>{
+ home=(await import('../worker/src/home.js')).homePage();
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
  const hostile='<html><body><h1>Hosted article</h1><pre><code>int x = 1;</code></pre><script>window.parent.compromised=true</script><img src="https://invalid.example/test" onerror="window.parent.compromised=true"><a href="javascript:alert(1)" onclick="window.parent.compromised=true">bad</a><a href="https://example.com/reference">ref</a></body></html>';
@@ -20,6 +24,9 @@ const server=http.createServer((req,res)=>{
       window.Capacitor={Plugins:{Tablet:{fetchReadLesson:async({slug})=>{window.readSlug=slug;return {html};}}}};
    },hostile);
    else await page.route('https://learn.societyofmind.co/c++/read/lessons/01-debugging-and-sanitizers.html',route=>route.fulfill({status:200,contentType:'text/html',headers:{'access-control-allow-origin':'*'},body:hostile}));
+   await page.goto('http://127.0.0.1:'+server.address().port+'/home');
+   assert.equal(await page.getByRole('link',{name:'visit the blog'}).getAttribute('href'),'https://societyofmind.co/');
+   assert.equal(await page.locator('header a.brand').getAttribute('href'),'/');
    await page.goto('http://127.0.0.1:'+server.address().port+'/#/day/1');
    assert.equal(await page.locator('.sec-videos').count(),0);
    const rows=page.locator('.sec-topics li[data-k]');assert.equal(await rows.count(),3);
@@ -37,6 +44,13 @@ const server=http.createServer((req,res)=>{
    await page.locator('.p-tools [aria-label="Close viewer"]').click();
    await page.reload();
    assert.equal(await rows.nth(2).locator('input').isChecked(),true);
+   await rows.nth(2).locator('input').uncheck();
+   if(mode==='tablet')await page.evaluate(()=>{window.Capacitor.Plugins.Tablet.fetchReadLesson=async()=>{throw Error("offline");};});
+   else{await page.unroute('https://learn.societyofmind.co/c++/read/lessons/01-debugging-and-sanitizers.html');await page.route('https://learn.societyofmind.co/c++/read/lessons/01-debugging-and-sanitizers.html',r=>r.abort());}
+   await rows.nth(2).getByRole('button',{name:'Read GDB and ASan'}).click();
+   await page.getByText('Hosted article unavailable.',{exact:false}).waitFor();
+   assert.equal(await rows.nth(2).locator('input').isChecked(),false);
+   assert.ok(await page.getByRole('button',{name:'Retry'}).isVisible());
    await page.close();
   }
  }finally{await browser.close();server.close();}
