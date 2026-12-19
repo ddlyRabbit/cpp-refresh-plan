@@ -1319,7 +1319,7 @@
         var head=normalized(remote.data),known=baseline(),submitted=snapshot();
         // Unknown pre-upgrade baseline: adopt clean remote, otherwise retain local
         // entries and merge additional remote entries without inventing deletions.
-        var payload=session.guestImport?lib.mergeOfflineProgress(normalized(null),head,submitted):known?lib.mergeOfflineProgress(known.data,submitted,head):
+        var payload=!remote.data?submitted:session.guestImport?lib.mergeOfflineProgress(normalized(null),head,submitted):known?lib.mergeOfflineProgress(known.data,submitted,head):
           (session.dirty?lib.mergeOfflineProgress(normalized(null),submitted,head):head);
         payload=normalized(payload);
         var revision=remote.updated;
